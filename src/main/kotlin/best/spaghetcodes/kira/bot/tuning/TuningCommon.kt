@@ -1,7 +1,5 @@
 package best.spaghetcodes.kira.bot.tuning
 
-import kotlin.math.ln
-import kotlin.math.max
 import kotlin.math.min
 
 // ========================== REWARD WEIGHTS ==========================
@@ -141,75 +139,7 @@ fun computeRewardAdvanced(
     win: Boolean,
     mistakes: MistakeSummary,
     context: MatchContext,
-): Double {
-    val qualityFactor = mistakes.qualityScore()
-
-    // 1. Base reward from outcome
-    val outcomeBase = if (win) BASE_WIN_REWARD else BASE_LOSS_REWARD
-
-    // 2. Win quality bonus (better play = more reward)
-    val winBonus = if (win) {
-        WIN_BONUS_MAX * qualityFactor
-    } else 0.0
-
-    // 3. Rod accuracy bonus
-    val rodBonus = mistakes.rodAccuracy()?.let { accuracy ->
-        val attemptsWeight = min(1.0, mistakes.rodAttempts / 5.0)
-        accuracy * attemptsWeight * ROD_ACCURACY_BONUS_MAX * qualityFactor
-    } ?: 0.0
-
-    // 4. Bow discipline bonus
-    val bowDisciplineBonus = if (mistakes.mistakesBow == 0 && mistakes.bowShots > 0) {
-        BOW_DISCIPLINE_BONUS * qualityFactor
-    } else 0.0
-
-    // 5. Clean play bonus (no mistakes at all)
-    val cleanPlayBonus = if (mistakes.totalMistakes == 0) CLEAN_PLAY_BONUS else 0.0
-
-    // 6. Clean loss bonus (played well but lost)
-    val cleanLossBonus = if (!win && qualityFactor >= CLEAN_LOSS_BONUS_THRESHOLD) {
-        val factor = (qualityFactor - CLEAN_LOSS_BONUS_THRESHOLD) /
-            (1.0 - CLEAN_LOSS_BONUS_THRESHOLD)
-        factor * CLEAN_LOSS_BONUS_MAX
-    } else 0.0
-
-    // 7. Combo bonus (good combos indicate effective play)
-    val comboBonus = if (context.maxCombo > 0) {
-        val comboScore = min(1.0, context.maxCombo / 8.0)
-        comboScore * COMBO_BONUS_MAX * qualityFactor
-    } else 0.0
-
-    // 8. Damage efficiency bonus
-    val damageBonus = if (context.damageDealt > 0 || context.damageReceived > 0) {
-        val efficiency = context.damageEfficiency()
-        (efficiency - 0.5) * 2.0 * DAMAGE_EFFICIENCY_BONUS_MAX * qualityFactor
-    } else 0.0
-
-    // 9. Quick win bonus (efficient victories)
-    val quickWinBonus = if (win && context.isQuickMatch()) {
-        QUICK_WIN_BONUS_MAX * qualityFactor
-    } else 0.0
-
-    // Sum all components
-    var reward = outcomeBase * qualityFactor +
-        winBonus +
-        rodBonus +
-        bowDisciplineBonus +
-        cleanPlayBonus +
-        cleanLossBonus +
-        comboBonus +
-        damageBonus +
-        quickWinBonus
-
-    // Apply opponent skill modifier
-    reward *= when {
-        context.opponentSkillFactor > 1.2 -> STRONGER_OPPONENT_MULTIPLIER
-        context.opponentSkillFactor < 0.8 -> WEAKER_OPPONENT_MULTIPLIER
-        else -> 1.0
-    }
-
-    return reward.coerceIn(0.0, 1.0)
-}
+): Double = computeRewardWithBreakdown(win, mistakes, context).total
 
 // ========================== REWARD ANALYSIS ==========================
 
