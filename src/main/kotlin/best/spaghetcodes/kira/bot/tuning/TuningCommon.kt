@@ -106,7 +106,7 @@ data class MatchContext(
     fun damageEfficiency(): Double {
         val total = damageDealt + damageReceived
         if (total <= 0) return 0.5
-        return (damageDealt / total).coerceIn(0.0, 1.0).toDouble()
+        return (damageDealt.toDouble() / total).coerceIn(0.0, 1.0)
     }
 
     fun bowAccuracy(): Double? {
