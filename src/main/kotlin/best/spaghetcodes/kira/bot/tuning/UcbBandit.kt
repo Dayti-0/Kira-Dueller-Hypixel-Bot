@@ -372,7 +372,7 @@ class UcbBandit(
         }
 
         fun fromState(state: UcbBanditState): UcbBandit =
-            UcbBandit(
+            restore(
                 state.plays.size,
                 state.totalPlays,
                 state.plays,
@@ -384,7 +384,7 @@ class UcbBandit(
             )
 
         fun fromDto(dto: UcbBanditDto): UcbBandit =
-            UcbBandit(
+            restore(
                 dto.armCount,
                 dto.totalPlays,
                 dto.plays,
@@ -394,6 +394,33 @@ class UcbBandit(
                 dto.strategy,
                 dto.explorationFactor,
             )
+
+        /**
+         * Gson ignore les valeurs par défaut de Kotlin : un réglage absent d'une ancienne sauvegarde
+         * arrive ici à 0 ou à null. On reprend alors la valeur par défaut au lieu de perdre l'apprentissage.
+         */
+        private fun restore(
+            armCount: Int,
+            totalPlays: Long,
+            plays: LongArray,
+            rewards: DoubleArray,
+            minReward: Double,
+            maxReward: Double,
+            strategy: Strategy?,
+            explorationFactor: Double,
+        ): UcbBandit {
+            val validRange = maxReward > minReward
+            return UcbBandit(
+                armCount,
+                totalPlays,
+                plays,
+                rewards,
+                if (validRange) minReward else 0.0,
+                if (validRange) maxReward else 1.0,
+                strategy ?: Strategy.UCB1,
+                if (explorationFactor > 0) explorationFactor else 2.0,
+            )
+        }
     }
 
     /**

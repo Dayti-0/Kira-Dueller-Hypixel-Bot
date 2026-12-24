@@ -410,4 +410,17 @@ class UcbBanditTest {
         assertEquals(dto1, dto2)
         assertEquals(dto1.hashCode(), dto2.hashCode())
     }
+
+    @Test
+    fun `fromState falls back to defaults for settings missing from old saves`() {
+        // Ce que Gson produit quand le fichier ne contient ni bornes ni explorationFactor
+        val old = UcbBanditState(30, longArrayOf(10, 20), doubleArrayOf(4.0, 15.0), 0.0, 0.0, explorationFactor = 0.0)
+
+        val restored = UcbBandit.fromState(old)
+
+        assertEquals(30, restored.totalPlays)
+        assertEquals(1, restored.bestArmIndex())
+        assertEquals(1.0, restored.maxReward)
+        assertEquals(2.0, restored.explorationFactor)
+    }
 }
