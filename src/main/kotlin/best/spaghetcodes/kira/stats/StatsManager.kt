@@ -1,8 +1,6 @@
 package best.spaghetcodes.kira.stats
 
 import best.spaghetcodes.kira.kira
-import com.google.gson.GsonBuilder
-import com.google.gson.reflect.TypeToken
 import java.io.File
 
 object StatsManager {
@@ -22,39 +20,10 @@ object StatsManager {
         }
     }
 
-    private val gson = GsonBuilder().setPrettyPrinting().create()
-    private val statsFile = File(kira.kiraConfigDir, "stats.json")
+    private val store = StatsStore(File(kira.kiraConfigDir, "stats.json"))
 
-    private val globalStats: MutableMap<String, StatsSnapshot> = mutableMapOf()
+    private val globalStats: MutableMap<String, StatsSnapshot> = store.load().toMutableMap()
     private val sessionStats: MutableMap<String, StatsSnapshot> = mutableMapOf()
-
-    init {
-        load()
-    }
-
-    private fun load() {
-        try {
-            statsFile.parentFile?.mkdirs()
-            if (!statsFile.exists()) return
-
-            val type = object : TypeToken<Map<String, StatsSnapshot>>() {}.type
-            val loaded: Map<String, StatsSnapshot>? = statsFile.reader().use { gson.fromJson(it, type) }
-            if (loaded != null) {
-                globalStats.putAll(loaded)
-            }
-        } catch (e: Exception) {
-            println("Failed to load stats: ${e.message}")
-        }
-    }
-
-    private fun save() {
-        try {
-            statsFile.parentFile?.mkdirs()
-            statsFile.writeText(gson.toJson(globalStats))
-        } catch (e: Exception) {
-            println("Failed to save stats: ${e.message}")
-        }
-    }
 
     private fun mutate(map: MutableMap<String, StatsSnapshot>, category: String, win: Boolean) {
         val current = map[category] ?: StatsSnapshot()
@@ -68,16 +37,16 @@ object StatsManager {
 
             mutate(globalStats, GLOBAL_CATEGORY, win)
             mutate(globalStats, category, win)
-            save()
+            store.save(globalStats)
         }
     }
 
     fun getSessionStats(category: String): StatsSnapshot {
-        return sessionStats[category] ?: StatsSnapshot()
+        return synchronized(this) { sessionStats[category] } ?: StatsSnapshot()
     }
 
     fun getGlobalStats(category: String): StatsSnapshot {
-        return globalStats[category] ?: StatsSnapshot()
+        return synchronized(this) { globalStats[category] } ?: StatsSnapshot()
     }
 
     fun getStatsForDisplay(category: String): StatsSnapshot {
