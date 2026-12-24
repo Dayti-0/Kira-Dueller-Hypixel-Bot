@@ -1,14 +1,7 @@
 package best.spaghetcodes.kira.bot.tuning
 
-import best.spaghetcodes.kira.kira
 import best.spaghetcodes.kira.utils.RandomUtils
-import com.google.gson.Gson
-import com.google.gson.GsonBuilder
-import com.google.gson.reflect.TypeToken
 import java.io.File
-import java.io.IOException
-import java.text.SimpleDateFormat
-import java.util.Date
 import kotlin.math.round
 
 object ClassicV2Tuner {
@@ -229,22 +222,7 @@ object ClassicV2Tuner {
     private var loaded = false
     private var state = StoredState()
 
-    private val localGson: Gson by lazy { GsonBuilder().setPrettyPrinting().create() }
-    private val gson: Gson
-        get() = try {
-            kira.gson
-        } catch (_: Throwable) {
-            localGson
-        }
-
-    private fun configDir(): File {
-        return try {
-            kira.tunerDir
-        } catch (_: Throwable) {
-            File(File(File(System.getProperty("user.home"), ".kira"), "config"), "Kira/Tuner")
-        }
-    }
-    private fun file(): File = File(configDir(), "classicv2_tuner.json")
+    private fun file(): File = TunerStorage.file("classicv2_tuner.json")
 
     // ----------- Normalisation anti-crash des paires -----------
     private fun MutableMap<String, Double>.order(a: String, b: String) {
@@ -608,43 +586,8 @@ object ClassicV2Tuner {
     }
 
     @Synchronized
-    private fun load(): StoredState {
-        val f = file()
-        if (!f.exists()) return StoredState()
-        return try {
-            f.reader().use { r ->
-                val type = object : TypeToken<StoredState>() {}.type
-                gson.fromJson<StoredState>(r, type) ?: StoredState()
-            }
-        } catch (ex: Exception) {
-            tryBackupCorrupt(f, ex)
-            StoredState()
-        }
-    }
+    private fun load(): StoredState = TunerStorage.load(file(), { TunerStorage.parse<StoredState>(it) }) ?: StoredState()
 
     @Synchronized
-    private fun save() {
-        val f = file()
-        try {
-            f.parentFile?.mkdirs()
-            val tmp = File(f.parentFile, f.name + ".tmp")
-            tmp.writer().use { w -> gson.toJson(state, w) }
-            if (!tmp.renameTo(f)) {
-                tmp.copyTo(f, overwrite = true)
-                tmp.delete()
-            }
-        } catch (_: Exception) {
-        }
-    }
-
-    private fun tryBackupCorrupt(f: File, ex: Exception) {
-        try {
-            val sdf = SimpleDateFormat("yyyyMMdd_HHmmss")
-            val bak = File(f.parentFile, f.nameWithoutExtension + "_corrupt_" + sdf.format(Date()) + ".bak.json")
-            f.copyTo(bak, overwrite = true)
-            f.delete()
-        } catch (_: IOException) {
-        }
-        ex.printStackTrace()
-    }
+    private fun save() = TunerStorage.save(file(), state)
 }

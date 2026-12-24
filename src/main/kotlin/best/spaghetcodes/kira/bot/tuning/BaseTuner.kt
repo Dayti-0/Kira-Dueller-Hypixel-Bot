@@ -1,14 +1,7 @@
 package best.spaghetcodes.kira.bot.tuning
 
-import best.spaghetcodes.kira.kira
 import best.spaghetcodes.kira.utils.RandomUtils
-import com.google.gson.Gson
-import com.google.gson.GsonBuilder
-import com.google.gson.reflect.TypeToken
 import java.io.File
-import java.io.IOException
-import java.text.SimpleDateFormat
-import java.util.Date
 import kotlin.math.abs
 import kotlin.math.round
 
@@ -191,15 +184,6 @@ abstract class BaseTuner<P>(
     // Last picked params for reference
     private var lastPickedParams: P? = null
     private var lastPickedValues: Map<String, Double> = emptyMap()
-
-    // Gson instance
-    private val localGson: Gson by lazy { GsonBuilder().setPrettyPrinting().create() }
-    private val gson: Gson
-        get() = try {
-            kira.gson
-        } catch (_: Throwable) {
-            localGson
-        }
 
     // ========================== PUBLIC API ==========================
 
@@ -658,15 +642,7 @@ abstract class BaseTuner<P>(
 
     // ========================== PERSISTENCE ==========================
 
-    private fun configDir(): File {
-        return try {
-            kira.tunerDir
-        } catch (_: Throwable) {
-            File(File(File(System.getProperty("user.home"), ".kira"), "config"), "Kira/Tuner")
-        }
-    }
-
-    private fun file(): File = File(configDir(), fileName)
+    private fun file(): File = TunerStorage.file(fileName)
 
     @Synchronized
     private fun ensureLoaded() {
@@ -677,21 +653,8 @@ abstract class BaseTuner<P>(
     }
 
     @Synchronized
-    private fun load(): StoredState {
-        val f = file()
-        if (!f.exists()) return StoredState()
-
-        return try {
-            f.reader().use { r ->
-                val type = object : TypeToken<StoredState>() {}.type
-                val loadedState = gson.fromJson<StoredState>(r, type)
-                normalizeLoadedState(loadedState ?: StoredState())
-            }
-        } catch (ex: Exception) {
-            tryBackupCorrupt(f, ex)
-            StoredState()
-        }
-    }
+    private fun load(): StoredState =
+        TunerStorage.load(file(), { TunerStorage.parse<StoredState>(it)?.let(::normalizeLoadedState) }) ?: StoredState()
 
     private fun normalizeLoadedState(stored: StoredState): StoredState {
         for ((_, ps) in stored.params) {
@@ -710,33 +673,7 @@ abstract class BaseTuner<P>(
     }
 
     @Synchronized
-    private fun save() {
-        val f = file()
-        try {
-            f.parentFile?.mkdirs()
-            val tmp = File(f.parentFile, f.name + ".tmp")
-            tmp.writer().use { w -> gson.toJson(state, w) }
-            if (!tmp.renameTo(f)) {
-                tmp.copyTo(f, overwrite = true)
-                tmp.delete()
-            }
-        } catch (ex: Exception) {
-            // Log error but don't crash
-            ex.printStackTrace()
-        }
-    }
-
-    private fun tryBackupCorrupt(f: File, ex: Exception) {
-        try {
-            val sdf = SimpleDateFormat("yyyyMMdd_HHmmss")
-            val bak = File(f.parentFile, f.nameWithoutExtension + "_corrupt_" + sdf.format(Date()) + ".bak.json")
-            f.copyTo(bak, overwrite = true)
-            f.delete()
-        } catch (_: IOException) {
-            // Ignore backup failures
-        }
-        ex.printStackTrace()
-    }
+    private fun save() = TunerStorage.save(file(), state)
 
     /**
      * Force reload from disk (useful for testing or manual edits).

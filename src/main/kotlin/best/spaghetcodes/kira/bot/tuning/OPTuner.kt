@@ -1,8 +1,6 @@
 package best.spaghetcodes.kira.bot.tuning
 
-import best.spaghetcodes.kira.kira
 import best.spaghetcodes.kira.utils.RandomUtils
-import com.google.gson.reflect.TypeToken
 import java.io.File
 import kotlin.math.abs
 import kotlin.math.ln
@@ -510,35 +508,13 @@ object OPTuner {
             return newState
         }
 
-        val json = try {
-            f.readText()
-        } catch (_: Exception) {
-            return StoredState()
-        }
-
-        return try {
-            val type = object : TypeToken<StoredState>() {}.type
-            val loadedState = kira.gson.fromJson<StoredState>(json, type)
-            if (loadedState?.version == CURRENT_VERSION) {
-                normalize(loadedState)
-            } else {
-                migrateLegacy(json)
-            }
-        } catch (_: Exception) {
-            migrateLegacy(json)
-        }
+        return TunerStorage.load(f, ::readCurrent, ::migrateFromLegacyV3, ::migrateFromLegacyV2) ?: StoredState()
     }
 
-    private fun save() {
-        try {
-            val f = file()
-            f.parentFile?.mkdirs()
-            f.writer().use { writer ->
-                kira.gson.toJson(state, writer)
-            }
-        } catch (_: Exception) {
-        }
-    }
+    private fun readCurrent(json: String): StoredState? =
+        TunerStorage.parse<StoredState>(json)?.takeIf { it.version == CURRENT_VERSION }?.let(::normalize)
+
+    private fun save() = TunerStorage.save(file(), state)
 
     private fun normalize(stored: StoredState): StoredState {
         for ((_, ps) in stored.params) {
@@ -555,16 +531,9 @@ object OPTuner {
         return stored
     }
 
-    private fun migrateLegacy(json: String): StoredState {
-        migrateFromLegacyV3(json)?.let { return it }
-        migrateFromLegacyV2(json)?.let { return it }
-        return StoredState()
-    }
-
     private fun migrateFromLegacyV3(json: String): StoredState? {
         return try {
-            val type = object : TypeToken<LegacyStoredStateV3>() {}.type
-            val legacy = kira.gson.fromJson<LegacyStoredStateV3>(json, type) ?: return null
+            val legacy = TunerStorage.parse<LegacyStoredStateV3>(json) ?: return null
             if (legacy.params.isEmpty()) return null
 
             val migrated = StoredState()
@@ -600,8 +569,7 @@ object OPTuner {
 
     private fun migrateFromLegacyV2(json: String): StoredState? {
         return try {
-            val type = object : TypeToken<LegacyStoredState>() {}.type
-            val legacy = kira.gson.fromJson<LegacyStoredState>(json, type) ?: return null
+            val legacy = TunerStorage.parse<LegacyStoredState>(json) ?: return null
             if (legacy.params.isEmpty()) return null
 
             val migrated = StoredState()
@@ -660,15 +628,7 @@ object OPTuner {
 
     private fun emptyBandit(size: Int) = UcbBandit(size, 0, LongArray(size), DoubleArray(size))
 
-    private fun file(): File = File(configDir(), "op_tuner.json")
-
-    private fun configDir(): File {
-        return try {
-            kira.tunerDir
-        } catch (_: Throwable) {
-            File(File(File(System.getProperty("user.home"), ".kira"), "config"), "Kira/Tuner")
-        }
-    }
+    private fun file(): File = TunerStorage.file("op_tuner.json")
 
     fun printStats() {
         println("=== OPTuner Statistics ===")

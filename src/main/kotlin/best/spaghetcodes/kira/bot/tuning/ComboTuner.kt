@@ -1,8 +1,6 @@
 package best.spaghetcodes.kira.bot.tuning
 
-import best.spaghetcodes.kira.kira
 import best.spaghetcodes.kira.utils.RandomUtils
-import com.google.gson.reflect.TypeToken
 import java.io.File
 import kotlin.math.max
 import kotlin.math.round
@@ -352,56 +350,19 @@ object ComboTuner {
         return state
     }
 
-    private fun load(): StoredState {
-        val f = file()
-        if (!f.exists()) return StoredState()
+    private fun load(): StoredState =
+        TunerStorage.load(file(), ::readCurrent, ::readLegacyV3, ::readLegacyV2) ?: StoredState()
 
-        return try {
-            f.reader().use { reader ->
-                val type = object : TypeToken<StoredState>() {}.type
-                val loadedState = kira.gson.fromJson<StoredState>(reader, type)
-                if (loadedState != null && loadedState.version == CURRENT_VERSION) {
-                    normalize(loadedState)
-                } else {
-                    tryLegacy(f) ?: StoredState()
-                }
-            }
-        } catch (_: Exception) {
-            tryLegacy(f) ?: StoredState()
-        }
-    }
+    private fun readCurrent(json: String): StoredState? =
+        TunerStorage.parse<StoredState>(json)?.takeIf { it.version == CURRENT_VERSION }?.let(::normalize)
 
-    private fun tryLegacy(f: File): StoredState? {
-        return try {
-            f.reader().use { reader ->
-                val legacyV3Type = object : TypeToken<LegacyStoredStateV3>() {}.type
-                val legacyV2Type = object : TypeToken<LegacyStoredState>() {}.type
-                kira.gson.fromJson<LegacyStoredStateV3>(reader, legacyV3Type)?.let { normalize(StoredState(it.version, it.params)) }
-                    ?: kira.gson.fromJson<LegacyStoredState>(reader, legacyV2Type)?.let { migrateLegacy(it) }
-            }
-        } catch (_: Exception) {
-            null
-        }
-    }
+    private fun readLegacyV3(json: String): StoredState? =
+        TunerStorage.parse<LegacyStoredStateV3>(json)?.let { normalize(StoredState(it.version, it.params)) }
 
-    private fun save() {
-        try {
-            val f = file()
-            f.parentFile?.mkdirs()
-            f.writer().use { writer ->
-                kira.gson.toJson(state, writer)
-            }
-        } catch (_: Exception) {
-        }
-    }
+    private fun readLegacyV2(json: String): StoredState? =
+        TunerStorage.parse<LegacyStoredState>(json)?.let(::migrateLegacy)
 
-    private fun file(): File = File(configDir(), "combo_tuner.json")
+    private fun save() = TunerStorage.save(file(), state)
 
-    private fun configDir(): File {
-        return try {
-            kira.tunerDir
-        } catch (_: Throwable) {
-            File(File(File(System.getProperty("user.home"), ".kira"), "config"), "Kira/Tuner")
-        }
-    }
+    private fun file(): File = TunerStorage.file("combo_tuner.json")
 }

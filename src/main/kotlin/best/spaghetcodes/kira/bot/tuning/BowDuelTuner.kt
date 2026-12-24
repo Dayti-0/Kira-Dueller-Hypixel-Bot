@@ -1,8 +1,6 @@
 package best.spaghetcodes.kira.bot.tuning
 
-import best.spaghetcodes.kira.kira
 import best.spaghetcodes.kira.utils.RandomUtils
-import com.google.gson.reflect.TypeToken
 import java.io.File
 import kotlin.math.round
 
@@ -291,54 +289,16 @@ object BowDuelTuner {
         return state
     }
 
-    private fun load(): StoredState {
-        val f = file()
-        if (!f.exists()) return StoredState()
+    private fun load(): StoredState =
+        TunerStorage.load(file(), ::readCurrent, ::readLegacyV2) ?: StoredState()
 
-        return try {
-            f.reader().use { reader ->
-                val type = object : TypeToken<StoredState>() {}.type
-                val loadedState = kira.gson.fromJson<StoredState>(reader, type)
-                if (loadedState != null && loadedState.version == CURRENT_VERSION) {
-                    normalize(loadedState)
-                } else {
-                    tryLegacy(f) ?: StoredState()
-                }
-            }
-        } catch (_: Exception) {
-            tryLegacy(f) ?: StoredState()
-        }
-    }
+    private fun readCurrent(json: String): StoredState? =
+        TunerStorage.parse<StoredState>(json)?.takeIf { it.version == CURRENT_VERSION }?.let(::normalize)
 
-    private fun tryLegacy(f: File): StoredState? {
-        return try {
-            f.reader().use { reader ->
-                val type = object : TypeToken<LegacyStoredState>() {}.type
-                kira.gson.fromJson<LegacyStoredState>(reader, type)?.let { migrateLegacy(it) }
-            }
-        } catch (_: Exception) {
-            null
-        }
-    }
+    private fun readLegacyV2(json: String): StoredState? =
+        TunerStorage.parse<LegacyStoredState>(json)?.let(::migrateLegacy)
 
-    private fun save() {
-        try {
-            val f = file()
-            f.parentFile?.mkdirs()
-            f.writer().use { writer ->
-                kira.gson.toJson(state, writer)
-            }
-        } catch (_: Exception) {
-        }
-    }
+    private fun save() = TunerStorage.save(file(), state)
 
-    private fun file(): File = File(configDir(), "bowduel_tuner.json")
-
-    private fun configDir(): File {
-        return try {
-            kira.tunerDir
-        } catch (_: Throwable) {
-            File(File(File(System.getProperty("user.home"), ".kira"), "config"), "Kira/Tuner")
-        }
-    }
+    private fun file(): File = TunerStorage.file("bowduel_tuner.json")
 }
