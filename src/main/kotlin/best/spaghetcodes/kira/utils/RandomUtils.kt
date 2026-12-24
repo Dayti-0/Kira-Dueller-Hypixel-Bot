@@ -1,6 +1,5 @@
 package best.spaghetcodes.kira.utils
 
-import java.util.*
 import java.util.concurrent.ThreadLocalRandom
 
 object RandomUtils {
@@ -31,8 +30,7 @@ object RandomUtils {
      * @return double
      */
     fun randomDoubleInRange(min: Double, max: Double): Double {
-        val r = Random()
-        return min + (max - min) * r.nextDouble()
+        return min + (max - min) * ThreadLocalRandom.current().nextDouble()
     }
 
     /**
@@ -40,8 +38,7 @@ object RandomUtils {
      * @return bool
      */
     fun randomBool(): Boolean {
-        val r = Random()
-        return r.nextBoolean()
+        return ThreadLocalRandom.current().nextBoolean()
     }
 
 }
