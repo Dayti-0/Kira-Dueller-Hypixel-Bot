@@ -131,6 +131,10 @@ Combat:
   </table>
 </div>
 
+### 📒 Historique des parties
+Chaque partie terminée ajoute une ligne (date, heure, mode, résultat) dans `config/Kira/history.csv`, à ouvrir avec Excel ou LibreOffice.
+Les totaux restent dans `config/Kira/stats.json`. Si ce fichier ou une sauvegarde de réglages devient illisible, il est gardé à côté sous un nom contenant `_corrupt_` au lieu d'être effacé.
+
 ### ⚔️ Gestion intelligente des objets
 - **Épée 🗡️** — *parade automatique* pour bloquer les flèches adverses  
 - **Arc & canne à pêche 🎯** — pression et contrôle de distance  
@@ -148,10 +152,18 @@ Kira-Dueller-Hypixel-Bot/
 │   ├── bot/           # Logique des bots
 │   ├── core/          # Configuration & keybinds
 │   ├── gui/           # Interface utilisateur
+│   ├── stats/         # Victoires, défaites et historique
 │   ├── utils/         # Utilitaires
+├── src/test/kotlin/   # Tests (sans Minecraft)
 ├── src/main/resources/
 ├── build.gradle.kts
 └── README.md
+```
+
+### 🧪 Tests et construction
+```bash
+./gradlew test    # tests seuls
+./gradlew build   # tests + fichier .jar dans build/libs/
 ```
 
 ### 🛠️ Stack

@@ -21,6 +21,7 @@ object StatsManager {
     }
 
     private val store = StatsStore(File(kira.kiraConfigDir, "stats.json"))
+    private val history = MatchHistory(File(kira.kiraConfigDir, "history.csv"))
 
     private val globalStats: MutableMap<String, StatsSnapshot> = store.load().toMutableMap()
     private val sessionStats: MutableMap<String, StatsSnapshot> = mutableMapOf()
@@ -38,6 +39,7 @@ object StatsManager {
             mutate(globalStats, GLOBAL_CATEGORY, win)
             mutate(globalStats, category, win)
             store.save(globalStats)
+            history.add(win, category)
         }
     }
 
