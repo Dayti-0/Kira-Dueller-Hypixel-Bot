@@ -7,6 +7,7 @@ import best.spaghetcodes.kira.utils.Tasks
 /** Déplacements du bot : touches tenues, sauts, relance du sprint et pas de côté. */
 object Movement {
 
+    private var wantsForward = false
     private var wTap: Task? = null
     private var hop: Task? = null
 
@@ -21,8 +22,17 @@ object Movement {
     val isSprinting: Boolean get() = Keys.isHeld(Key.SPRINT)
     val isSneaking: Boolean get() = Keys.isHeld(Key.SNEAK)
 
-    fun startForward() = Keys.press(Key.FORWARD)
-    fun stopForward() = Keys.release(Key.FORWARD)
+    /** Pendant un [wTap], attend la fin du geste. */
+    fun startForward() {
+        wantsForward = true
+        if (!wTap.isPending) Keys.press(Key.FORWARD)
+    }
+
+    fun stopForward() {
+        wantsForward = false
+        Keys.release(Key.FORWARD)
+    }
+
     fun startBackward() = Keys.press(Key.BACK)
     fun stopBackward() = Keys.release(Key.BACK)
     fun startLeft() = Keys.press(Key.LEFT)
@@ -42,7 +52,7 @@ object Movement {
 
     /** Arrête les sauts en continu. Un [singleJump] en cours va au bout. */
     fun stopJumping() {
-        if (hop?.isCancelled != false) Keys.release(Key.JUMP)
+        if (!hop.isPending) Keys.release(Key.JUMP)
     }
 
     fun singleJump(holdMs: Int) {
@@ -59,9 +69,12 @@ object Movement {
 
     /** Lâche « avancer » un court instant pour relancer le sprint, et donc le recul du prochain coup. */
     fun wTap(durationMs: Int) {
-        stopForward()
         wTap?.cancel()
-        wTap = Tasks.match.after(durationMs, ::startForward)
+        wantsForward = true
+        Keys.release(Key.FORWARD)
+        wTap = Tasks.match.after(durationMs) {
+            if (wantsForward) Keys.press(Key.FORWARD)
+        }
     }
 
     fun clearLeftRight() {
@@ -82,7 +95,7 @@ object Movement {
     /** Change de côté tout seul, à un intervalle tiré dans [minMs]..[maxMs]. */
     fun startRandomStrafe(minMs: Int, maxMs: Int) {
         randomStrafeMs = minMs..maxMs
-        if (randomStrafe?.isCancelled != false) strafeAgain()
+        if (!randomStrafe.isPending) strafeAgain()
     }
 
     fun stopRandomStrafe() {
@@ -101,4 +114,7 @@ object Movement {
         }
         randomStrafe = Tasks.match.after(RandomUtils.randomIntInRange(randomStrafeMs.first, randomStrafeMs.last), ::strafeAgain)
     }
+
+    private val Task?.isPending: Boolean
+        get() = this != null && isPending
 }

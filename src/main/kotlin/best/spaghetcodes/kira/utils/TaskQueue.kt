@@ -15,8 +15,14 @@ class Task internal constructor(
     var isCancelled = false
         private set
 
+    /** Vrai tant que la tâche doit encore se lancer : ni faite, ni annulée. */
+    @Volatile
+    var isPending = true
+        internal set
+
     fun cancel() {
         isCancelled = true
+        isPending = false
     }
 }
 
@@ -59,6 +65,7 @@ class TaskQueue(
 
         for (task in due) {
             if (task.isCancelled) continue
+            task.isPending = task.period > 0L
             try {
                 task.action()
             } catch (e: Exception) {
