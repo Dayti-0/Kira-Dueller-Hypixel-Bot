@@ -1,0 +1,68 @@
+name: Build Kira
+
+on:
+  # Chaque pull request est compilée et testée ; le lancement manuel reste possible.
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Compilation et tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Installer Java 17 (Gradle)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Vérifie aussi l'intégrité du Gradle Wrapper
+      - name: Préparer Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      # Télécharge Minecraft, Forge et les mappings. Seule cette étape dépend du réseau :
+      # elle est réessayée, la compilation et les tests ne le sont pas.
+      - name: Préparer l'espace de travail
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew --no-daemon -q help && exit 0
+            echo "::warning::Préparation interrompue (essai $attempt sur 3)"
+            sleep $((attempt * 15))
+          done
+          exit 1
+
+      - name: Compiler et tester
+        run: ./gradlew --no-daemon --stacktrace build
+
+      - name: Publier les rapports de test
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rapports-de-test
+          path: |
+            build/reports/tests
+            build/test-results
+          if-no-files-found: ignore
+
+      - name: Publier le mod compilé
+        uses: actions/upload-artifact@v7
+        with:
+          name: kira-mod
+          path: build/libs/*.jar
+          if-no-files-found: error
