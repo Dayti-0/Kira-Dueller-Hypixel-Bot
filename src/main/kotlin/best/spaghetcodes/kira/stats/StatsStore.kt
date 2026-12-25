@@ -1,6 +1,6 @@
 package best.spaghetcodes.kira.stats
 
-import best.spaghetcodes.kira.stats.StatsManager.StatsSnapshot
+import best.spaghetcodes.kira.core.KiraLog
 import best.spaghetcodes.kira.utils.SafeFiles
 import com.google.gson.GsonBuilder
 import com.google.gson.reflect.TypeToken
@@ -14,32 +14,32 @@ internal class StatsStore(private val file: File) {
 
     private val gson = GsonBuilder().setPrettyPrinting().create()
 
-    fun load(): Map<String, StatsSnapshot> {
+    fun load(): Map<String, WinLoss> {
         val json = try {
             if (!file.exists()) return emptyMap()
             file.readText()
         } catch (e: IOException) {
-            println("Failed to load stats: ${e.message}")
+            KiraLog.error("Lecture des statistiques impossible", e)
             return emptyMap()
         }
 
         return try {
-            val type = object : TypeToken<Map<String, StatsSnapshot?>>() {}.type
-            val loaded: Map<String, StatsSnapshot?>? = gson.fromJson(json, type)
+            val type = object : TypeToken<Map<String, WinLoss?>>() {}.type
+            val loaded: Map<String, WinLoss?>? = gson.fromJson(json, type)
             loaded.orEmpty().mapNotNull { (category, stats) -> stats?.let { category to it } }.toMap()
         } catch (e: RuntimeException) {
-            println("Failed to load stats: ${e.message}")
+            KiraLog.error("Statistiques illisibles", e)
             // Sans cette copie, la partie suivante écraserait tout l'historique
             SafeFiles.setAside(file)
             emptyMap()
         }
     }
 
-    fun save(stats: Map<String, StatsSnapshot>) {
+    fun save(stats: Map<String, WinLoss>) {
         try {
             SafeFiles.write(file, gson.toJson(stats))
-        } catch (e: Exception) {
-            println("Failed to save stats: ${e.message}")
+        } catch (e: IOException) {
+            KiraLog.error("Écriture des statistiques impossible", e)
         }
     }
 }

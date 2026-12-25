@@ -1,82 +1,64 @@
 package best.spaghetcodes.kira
 
-import best.spaghetcodes.kira.bot.BotBase
-import best.spaghetcodes.kira.bot.StateManager
-import best.spaghetcodes.kira.bot.bots.Sumo
-import best.spaghetcodes.kira.bot.player.LobbyMovement
-import best.spaghetcodes.kira.bot.player.Mouse
-import best.spaghetcodes.kira.commands.ConfigCommand
+import best.spaghetcodes.kira.bot.Bot
+import best.spaghetcodes.kira.bot.BotMode
+import best.spaghetcodes.kira.commands.KiraCommand
 import best.spaghetcodes.kira.core.CameraController
 import best.spaghetcodes.kira.core.Config
+import best.spaghetcodes.kira.core.DefaultSettings
 import best.spaghetcodes.kira.core.KeyBindings
-import best.spaghetcodes.kira.gui.StatsOverlay
-import best.spaghetcodes.kira.events.packet.PacketListener
+import best.spaghetcodes.kira.core.KiraLog
+import best.spaghetcodes.kira.core.Settings
+import best.spaghetcodes.kira.core.mc
+import best.spaghetcodes.kira.gui.Hud
 import best.spaghetcodes.kira.monitor.RemoteMonitor
-import com.google.gson.Gson
-import net.minecraft.client.Minecraft
+import best.spaghetcodes.kira.stats.Stats
+import best.spaghetcodes.kira.utils.Background
+import net.minecraftforge.client.ClientCommandHandler
 import net.minecraftforge.common.MinecraftForge
 import net.minecraftforge.fml.common.Mod
 import net.minecraftforge.fml.common.event.FMLInitializationEvent
 import java.io.File
 
+/** Point d'entrée du mod : charge les fichiers, puis branche chaque partie sur les évènements de Forge. */
 @Mod(
-    modid = kira.MOD_ID,
-    name = kira.MOD_NAME,
-    version = kira.VERSION
+    modid = Kira.MOD_ID,
+    name = Kira.MOD_NAME,
+    version = BuildInfo.VERSION,
+    clientSideOnly = true,
+    acceptedMinecraftVersions = "[1.8.9]"
 )
-class kira {
-
-    companion object {
-        const val MOD_ID = "kira"
-        const val MOD_NAME = "kira"
-        const val VERSION = "0.1.0"
-
-        val mc: Minecraft = Minecraft.getMinecraft()
-        private val configDir = File(mc.mcDataDir, "config")
-        val kiraConfigDir: File = File(configDir, "Kira")
-        val tunerDir: File = File(kiraConfigDir, "Tuner")
-        val configLocation: String = File(kiraConfigDir, "kira.toml").absolutePath
-        val gson = Gson()
-        var config: Config? = null
-        var bot: BotBase? = null
-
-        val isTunerEnabled: Boolean
-            get() = config?.enableTuner != false
-
-        fun swapBot(b: BotBase) {
-            if (bot != null) MinecraftForge.EVENT_BUS.unregister(bot)
-            bot = b
-            MinecraftForge.EVENT_BUS.register(bot)
-            RemoteMonitor.markDirty()
-        }
-    }
+class Kira {
 
     @Mod.EventHandler
     @Suppress("UNUSED_PARAMETER")
     fun init(event: FMLInitializationEvent) {
-        configDir.mkdirs()
-        kiraConfigDir.mkdirs()
         tunerDir.mkdirs()
-        config = Config()
-        config?.preload()
+        settings = Config(File(folder, "kira.toml"))
+        Stats.load(folder)
 
-        ConfigCommand().register()
         KeyBindings.register()
+        ClientCommandHandler.instance.registerCommand(KiraCommand)
+        listOf(Bot, KeyBindings, CameraController, RemoteMonitor, Hud).forEach(MinecraftForge.EVENT_BUS::register)
 
-        MinecraftForge.EVENT_BUS.register(PacketListener())
-        MinecraftForge.EVENT_BUS.register(StateManager)
-        MinecraftForge.EVENT_BUS.register(Mouse)
-        MinecraftForge.EVENT_BUS.register(LobbyMovement)
-        MinecraftForge.EVENT_BUS.register(KeyBindings)
-        MinecraftForge.EVENT_BUS.register(CameraController)
-        MinecraftForge.EVENT_BUS.register(StatsOverlay())
-        RemoteMonitor.init()
+        Runtime.getRuntime().addShutdownHook(Thread { settings.save(); Background.flush() })
+        KiraLog.info("Kira ${BuildInfo.VERSION} prêt, mode ${settings.mode.displayName}")
+    }
 
-        // Utilise l’accès typé -> aucun Any ici.
-        val idx = config?.currentBot ?: 0
-        val chosen = config?.getBot(idx) ?: Sumo()
-        swapBot(chosen)
+    companion object {
+        const val MOD_ID = "kira"
+        const val MOD_NAME = "Kira"
 
-        Runtime.getRuntime().addShutdownHook(Thread { config?.writeData() })
+        val folder: File by lazy { File(mc.mcDataDir, "config/Kira") }
+        val tunerDir: File by lazy { File(folder, "Tuner") }
+
+        /** Les valeurs d'origine tant que kira.toml n'est pas chargé, et dans les tests. */
+        var settings: Settings = DefaultSettings()
+
+        fun changeMode(mode: BotMode) {
+            if (settings.mode == mode) return
+            settings.mode = mode
+            settings.save()
+        }
     }
 }

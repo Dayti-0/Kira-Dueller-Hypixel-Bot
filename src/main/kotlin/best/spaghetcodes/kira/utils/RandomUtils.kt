@@ -4,41 +4,18 @@ import java.util.concurrent.ThreadLocalRandom
 
 object RandomUtils {
 
-    /**
-     * Get a random integer in a certain range
-     * @param min
-     * @param max
-     * @return int
-     */
+    /** Entier tiré entre [min] et [max] compris, dans n'importe quel ordre. */
     fun randomIntInRange(min: Int, max: Int): Int {
         if (min == max) return min
-
-        val low = min.coerceAtMost(max)
-        val highExclusive = min.coerceAtLeast(max).toLong() + 1
-
-        return if (highExclusive > Int.MAX_VALUE) {
-            ThreadLocalRandom.current().nextLong(low.toLong(), highExclusive).toInt()
-        } else {
-            ThreadLocalRandom.current().nextInt(low, highExclusive.toInt())
-        }
+        val low = minOf(min, max)
+        val high = maxOf(min, max).toLong() + 1
+        return ThreadLocalRandom.current().nextLong(low.toLong(), high).toInt()
     }
 
-    /**
-     * Get a random double in a certain range
-     * @param min
-     * @param max
-     * @return double
-     */
-    fun randomDoubleInRange(min: Double, max: Double): Double {
-        return min + (max - min) * ThreadLocalRandom.current().nextDouble()
-    }
+    fun randomIntInRange(range: IntRange): Int = randomIntInRange(range.first, range.last)
 
-    /**
-     * Get a random boolean value
-     * @return bool
-     */
-    fun randomBool(): Boolean {
-        return ThreadLocalRandom.current().nextBoolean()
-    }
+    fun randomDoubleInRange(min: Double, max: Double): Double =
+        min + (max - min) * ThreadLocalRandom.current().nextDouble()
 
+    fun randomBool(): Boolean = ThreadLocalRandom.current().nextBoolean()
 }

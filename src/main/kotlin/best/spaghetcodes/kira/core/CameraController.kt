@@ -1,117 +1,73 @@
 package best.spaghetcodes.kira.core
 
-import best.spaghetcodes.kira.kira
-import net.minecraft.client.Minecraft
-import net.minecraft.client.renderer.EntityRenderer
+import best.spaghetcodes.kira.Kira
+import net.minecraft.client.renderer.GlStateManager
+import net.minecraft.entity.Entity
+import net.minecraft.util.Vec3
+import net.minecraftforge.client.event.EntityViewRenderEvent
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent
 import net.minecraftforge.fml.common.gameevent.TickEvent
-import net.minecraftforge.fml.relauncher.ReflectionHelper
-import org.apache.logging.log4j.LogManager
-import java.lang.reflect.Field
+import kotlin.math.cos
+import kotlin.math.sin
 
+/**
+ * Caméra cinématique : filme le combat de côté, d'un peu plus haut et de plus loin.
+ *
+ * Avant, elle passait par une modification du code de Minecraft que le .jar publié n'arrivait pas à
+ * appliquer : seule la distance changeait. Tout passe maintenant par l'évènement prévu par Forge.
+ */
 object CameraController {
-    private val mc: Minecraft = Minecraft.getMinecraft()
 
-    private val logger = LogManager.getLogger("Kira")
-
-    private var storedThirdPersonView: Int? = null
-    private var storedDistances: DistanceSnapshot? = null
-
-    private const val CINEMATIC_DISTANCE = 12f
-    private const val PITCH_OFFSET = 12f
+    private const val BEHIND_PLAYER = 1
     private const val YAW_OFFSET = 90f
-    private const val VERTICAL_OFFSET = 0.6f
+    private const val PITCH = 12f
+    private const val DISTANCE = 12.0
+    private const val HEIGHT = 0.6
+    private const val WALL_MARGIN = 0.4
 
-    private data class DistanceSnapshot(
-        val distance: Float,
-        val temp: Float
-    )
+    /** Distance déjà appliquée par Minecraft en troisième personne. */
+    private const val VANILLA_DISTANCE = 4.0
+
+    /** Vue choisie par le joueur, à remettre quand la caméra est désactivée. */
+    private var previousView: Int? = null
 
     @SubscribeEvent
     fun onClientTick(event: TickEvent.ClientTickEvent) {
         if (event.phase != TickEvent.Phase.END) return
-        val config = kira.config ?: return
-        val renderer = mc.entityRenderer ?: return
-
-        if (config.cinematicCamera) {
-            applyCinematicSettings(renderer)
+        if (Kira.settings.cinematicCamera && mc.theWorld != null) {
+            if (previousView == null) previousView = mc.gameSettings.thirdPersonView
+            mc.gameSettings.thirdPersonView = BEHIND_PLAYER
         } else {
-            restore(renderer)
+            previousView?.let { mc.gameSettings.thirdPersonView = it }
+            previousView = null
         }
     }
 
-    private fun applyCinematicSettings(renderer: EntityRenderer) {
-        if (storedThirdPersonView == null) {
-            storedThirdPersonView = mc.gameSettings.thirdPersonView
-            storedDistances = DistanceAccess.snapshot(renderer)
-        }
-
-        mc.gameSettings.thirdPersonView = 2
-
-        DistanceAccess.apply(renderer, CINEMATIC_DISTANCE, CINEMATIC_DISTANCE)
+    @SubscribeEvent
+    fun onCameraSetup(event: EntityViewRenderEvent.CameraSetup) {
+        if (previousView == null || mc.gameSettings.thirdPersonView != BEHIND_PLAYER) return
+        event.yaw += YAW_OFFSET
+        event.pitch = PITCH
+        val distance = freeDistance(event.entity, event.yaw, event.renderPartialTicks)
+        GlStateManager.translate(0.0, -HEIGHT, VANILLA_DISTANCE - distance)
     }
 
-    private fun restore(renderer: EntityRenderer) {
-        storedThirdPersonView?.let { mc.gameSettings.thirdPersonView = it }
-        storedDistances?.let {
-            DistanceAccess.apply(renderer, it.distance, it.temp)
-        }
-
-        storedThirdPersonView = null
-        storedDistances = null
-    }
-
-    fun adjustRotation(angle: Float, axisX: Float, axisY: Float, axisZ: Float): Float {
-        if (!isActive() || mc.gameSettings.thirdPersonView <= 0) return angle
-        if (axisX == 1.0f && axisY == 0.0f && axisZ == 0.0f) {
-            return angle - PITCH_OFFSET
-        }
-
-        if (axisX == 0.0f && axisY == 1.0f && axisZ == 0.0f) {
-            return angle + YAW_OFFSET
-        }
-
-        return angle
-    }
-
-    fun verticalOffset(): Float = if (isActive()) VERTICAL_OFFSET else 0f
-
-    fun isActive(): Boolean = kira.config?.cinematicCamera == true
-
-    private object DistanceAccess {
-        private val distanceField = resolve("thirdPersonDistance", "field_78490_B", "q")
-        private val tempField = resolve("thirdPersonDistanceTemp", "field_78491_C", "r")
-
-        fun snapshot(renderer: EntityRenderer): DistanceSnapshot? {
-            val distance = read(distanceField, renderer)
-            val temp = read(tempField, renderer)
-            return if (distance != null && temp != null) DistanceSnapshot(distance, temp) else null
-        }
-
-        fun apply(renderer: EntityRenderer, distance: Float, temp: Float) {
-            write(distanceField, renderer, distance)
-            write(tempField, renderer, temp)
-        }
-
-        private fun resolve(vararg names: String): Field? = try {
-            ReflectionHelper.findField(EntityRenderer::class.java, *names).apply { isAccessible = true }
-        } catch (throwable: ReflectionHelper.UnableToFindFieldException) {
-            logger.error("Failed to resolve cinematic camera field {}", names.joinToString(", "), throwable)
-            null
-        }
-
-        private fun read(field: Field?, renderer: EntityRenderer): Float? = field?.let {
-            runCatching { it.getFloat(renderer) }.getOrElse { error ->
-                logger.error("Failed to read cinematic camera distance from {}", it.name, error)
-                null
-            }
-        }
-
-        private fun write(field: Field?, renderer: EntityRenderer, value: Float) {
-            field ?: return
-            runCatching { field.setFloat(renderer, value) }.onFailure { error ->
-                logger.error("Failed to update cinematic camera distance for {}", field.name, error)
-            }
-        }
+    /** Recul possible sans passer derrière un mur. */
+    private fun freeDistance(entity: Entity, cameraYaw: Float, partialTicks: Double): Double {
+        val eye = Vec3(
+            entity.prevPosX + (entity.posX - entity.prevPosX) * partialTicks,
+            entity.prevPosY + (entity.posY - entity.prevPosY) * partialTicks + entity.eyeHeight,
+            entity.prevPosZ + (entity.posZ - entity.prevPosZ) * partialTicks
+        )
+        // cameraYaw contient déjà le demi-tour de Minecraft : il pointe de la cible vers la caméra
+        val yaw = Math.toRadians(cameraYaw.toDouble())
+        val pitch = Math.toRadians(PITCH.toDouble())
+        val camera = eye.addVector(
+            -sin(yaw) * cos(pitch) * DISTANCE,
+            sin(pitch) * DISTANCE + HEIGHT,
+            cos(yaw) * cos(pitch) * DISTANCE
+        )
+        val hit = mc.theWorld?.rayTraceBlocks(eye, camera)?.hitVec ?: return DISTANCE
+        return (hit.distanceTo(eye) - WALL_MARGIN).coerceIn(1.0, DISTANCE)
     }
 }

@@ -5,13 +5,11 @@ import net.minecraft.util.Vec3
 
 object Extensions {
 
-    fun Vec3.scale (x: Double): Vec3 {
-        return Vec3(this.xCoord * x, this.yCoord * x, this.zCoord * x)
-    }
+    fun Vec3.scale(factor: Double): Vec3 = Vec3(xCoord * factor, yCoord * factor, zCoord * factor)
 
-    // i found entity.motionXYZ to be unreliable, so i made my own
-    fun Entity.getVelocity(): Vec3 {
-        return Vec3(this.posX - this.prevPosX, this.posY - this.prevPosY, this.posZ - this.prevPosZ)
-    }
+    /** Tourne vers la gauche de [degrees] degrés, vu de dessus. `Vec3.rotateYaw` attend des radians. */
+    fun Vec3.rotateLeft(degrees: Double): Vec3 = rotateYaw(Math.toRadians(degrees).toFloat())
 
+    /** Déplacement pendant le dernier tick : motionX et motionZ ne sont pas fiables pour les autres joueurs. */
+    fun Entity.getVelocity(): Vec3 = Vec3(posX - prevPosX, posY - prevPosY, posZ - prevPosZ)
 }

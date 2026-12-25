@@ -1,99 +1,80 @@
 package best.spaghetcodes.kira.monitor
 
-import best.spaghetcodes.kira.bot.Session
-import best.spaghetcodes.kira.bot.StateManager
-import best.spaghetcodes.kira.kira
-import com.google.gson.annotations.SerializedName
+import best.spaghetcodes.kira.Kira
+import best.spaghetcodes.kira.bot.Bot
+import best.spaghetcodes.kira.bot.Phase
+import best.spaghetcodes.kira.core.KiraLog
+import best.spaghetcodes.kira.core.mc
+import best.spaghetcodes.kira.stats.Stats
+import best.spaghetcodes.kira.utils.Background
+import best.spaghetcodes.kira.utils.SafeFiles
+import com.google.gson.Gson
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent
 import net.minecraftforge.fml.common.gameevent.TickEvent
-import net.minecraftforge.common.MinecraftForge
-import org.apache.logging.log4j.LogManager
 import java.io.File
+import java.io.IOException
 
+/**
+ * Écrit l'état du bot dans kira/kira_status.json, pour un script ou un écran externe.
+ *
+ * Le fichier est mis à jour à chaque changement, et au moins toutes les [HEARTBEAT_SECONDS]
+ * secondes : un horodatage qui n'avance plus veut dire que le jeu est fermé.
+ */
 object RemoteMonitor {
 
-    private const val WRITE_INTERVAL_MS = 500L
-    private val logger = LogManager.getLogger("Kira")
+    private const val HEARTBEAT_SECONDS = 5L
 
-    private val monitorDir = File(kira.mc.mcDataDir, "kira")
-    private val statusFile = File(monitorDir, "kira_status.json")
-    private val tempFile = File(monitorDir, "kira_status.tmp")
+    // Les noms de ces champs sont ceux du fichier : des scripts les lisent
+    private data class Status(
+        val botEnabled: Boolean,
+        val currentMode: String,
+        val phase: String,
+        val opponent: Opponent,
+        val wins: Int,
+        val losses: Int
+    )
 
+    private data class Opponent(val name: String?)
+
+    private val gson = Gson()
+    private val file by lazy { File(mc.mcDataDir, "kira/kira_status.json") }
+
+    private var lastStatus: Status? = null
     private var lastWriteAt = 0L
-
-    fun init() {
-        MinecraftForge.EVENT_BUS.register(this)
-    }
-
-    fun markDirty() {
-    }
 
     @SubscribeEvent
     fun onClientTick(event: TickEvent.ClientTickEvent) {
-        if (event.phase != TickEvent.Phase.END) return
-        if (kira.config?.remoteMonitoringEnabled != true) return
-
-        val now = System.currentTimeMillis()
-        if (now - lastWriteAt < WRITE_INTERVAL_MS) return
-
-        val status = buildStatus(now)
-        val json = kira.gson.toJson(status)
-
-        writeStatus(json)
-        lastWriteAt = now
+        if (event.phase != TickEvent.Phase.END || !Kira.settings.remoteMonitoringEnabled) return
+        val status = currentStatus()
+        val seconds = System.currentTimeMillis() / 1000
+        if (status == lastStatus && seconds - lastWriteAt < HEARTBEAT_SECONDS) return
+        lastStatus = status
+        lastWriteAt = seconds
+        Background.run { write(status, seconds) }
     }
 
-    private fun buildStatus(now: Long): RemoteStatus {
-        val bot = kira.bot
-        val opponent = bot?.opponent()
-        val opponentName = opponent?.gameProfile?.name ?: bot?.opponentName()
-
-        return RemoteStatus(
-            timestamp = now / 1000,
-            botEnabled = bot?.toggled() == true,
-            currentMode = bot?.getName(),
-            phase = resolvePhase(),
-            opponent = OpponentStatus(
-                name = opponentName,
-                wlr = null
-            ),
-            wins = Session.wins,
-            losses = Session.losses
+    private fun currentStatus(): Status {
+        val session = Stats.session()
+        return Status(
+            botEnabled = Bot.isRunning,
+            currentMode = Bot.mode.displayName,
+            phase = when (Bot.phase) {
+                Phase.LOBBY -> "LOBBY"
+                Phase.WAITING -> "QUEUING"
+                Phase.PLAYING -> "IN_GAME"
+            },
+            opponent = Opponent(Bot.match?.opponentName),
+            wins = session.wins,
+            losses = session.losses
         )
     }
 
-    private fun resolvePhase(): String {
-        return when (StateManager.state) {
-            StateManager.States.LOBBY -> "LOBBY"
-            StateManager.States.GAME -> "QUEUING"
-            StateManager.States.PLAYING -> "IN_GAME"
-        }
-    }
-
-    private fun writeStatus(payload: String) {
+    private fun write(status: Status, seconds: Long) {
+        val json = gson.toJsonTree(status).asJsonObject.apply { addProperty("timestamp", seconds) }
         try {
-            monitorDir.mkdirs()
-            tempFile.writeText(payload)
-            if (!tempFile.renameTo(statusFile)) {
-                statusFile.writeText(payload)
-            }
-        } catch (e: Exception) {
-            logger.error("Failed to write remote monitoring status", e)
+            SafeFiles.write(file, json.toString())
+        } catch (e: IOException) {
+            KiraLog.warn("État du bot impossible à écrire", e)
         }
     }
-
-    data class RemoteStatus(
-        val timestamp: Long,
-        val botEnabled: Boolean,
-        val currentMode: String?,
-        val phase: String,
-        val opponent: OpponentStatus,
-        val wins: Int?,
-        val losses: Int?
-    )
-
-    data class OpponentStatus(
-        val name: String?,
-        @SerializedName("wlr") val wlr: Double?
-    )
 }

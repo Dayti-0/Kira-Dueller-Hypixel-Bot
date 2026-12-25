@@ -1,130 +1,67 @@
 package best.spaghetcodes.kira.bot.player
 
-import best.spaghetcodes.kira.kira
 import best.spaghetcodes.kira.utils.RandomUtils
-import best.spaghetcodes.kira.utils.TimeUtils
-import net.minecraft.client.settings.KeyBinding
+import best.spaghetcodes.kira.utils.Task
+import best.spaghetcodes.kira.utils.Tasks
 
+/** Déplacements du bot : touches tenues, sauts, relance du sprint et pas de côté. */
 object Movement {
-    private var forward = false
-    private var backward = false
-    private var left = false
-    private var right = false
-    private var jumping = false
-    private var sprinting = false
-    private var sneaking = false
 
-    fun startForward() {
-        if (kira.bot?.toggled() == true) { // need to do this because the type is Boolean? so it could be null
-            forward = true
-            KeyBinding.setKeyBindState(kira.mc.gameSettings.keyBindForward.keyCode, true)
-        }
-    }
+    private var wTap: Task? = null
+    private var hop: Task? = null
 
-    fun stopForward() {
-        if (kira.bot?.toggled() == true) {
-            forward = false
-            KeyBinding.setKeyBindState(kira.mc.gameSettings.keyBindForward.keyCode, false)
-        }
-    }
+    private var randomStrafe: Task? = null
+    private var randomStrafeMs = 0..0
 
-    fun startBackward() {
-        if (kira.bot?.toggled() == true) {
-            backward = true
-            KeyBinding.setKeyBindState(kira.mc.gameSettings.keyBindBack.keyCode, true)
-        }
-    }
+    val isForward: Boolean get() = Keys.isHeld(Key.FORWARD)
+    val isBackward: Boolean get() = Keys.isHeld(Key.BACK)
+    val isLeft: Boolean get() = Keys.isHeld(Key.LEFT)
+    val isRight: Boolean get() = Keys.isHeld(Key.RIGHT)
+    val isJumping: Boolean get() = Keys.isHeld(Key.JUMP)
+    val isSprinting: Boolean get() = Keys.isHeld(Key.SPRINT)
+    val isSneaking: Boolean get() = Keys.isHeld(Key.SNEAK)
 
-    fun stopBackward() {
-        if (kira.bot?.toggled() == true) {
-            backward = false
-            KeyBinding.setKeyBindState(kira.mc.gameSettings.keyBindBack.keyCode, false)
-        }
-    }
+    fun startForward() = Keys.press(Key.FORWARD)
+    fun stopForward() = Keys.release(Key.FORWARD)
+    fun startBackward() = Keys.press(Key.BACK)
+    fun stopBackward() = Keys.release(Key.BACK)
+    fun startLeft() = Keys.press(Key.LEFT)
+    fun stopLeft() = Keys.release(Key.LEFT)
+    fun startRight() = Keys.press(Key.RIGHT)
+    fun stopRight() = Keys.release(Key.RIGHT)
+    fun startSprinting() = Keys.press(Key.SPRINT)
+    fun stopSprinting() = Keys.release(Key.SPRINT)
+    fun startSneaking() = Keys.press(Key.SNEAK)
+    fun stopSneaking() = Keys.release(Key.SNEAK)
 
-    fun startLeft() {
-        if (kira.bot?.toggled() == true) {
-            left = true
-            KeyBinding.setKeyBindState(kira.mc.gameSettings.keyBindLeft.keyCode, true)
-        }
-    }
-
-    fun stopLeft() {
-        if (kira.bot?.toggled() == true) {
-            left = false
-            KeyBinding.setKeyBindState(kira.mc.gameSettings.keyBindLeft.keyCode, false)
-        }
-    }
-
-    fun startRight() {
-        if (kira.bot?.toggled() == true) {
-            right = true
-            KeyBinding.setKeyBindState(kira.mc.gameSettings.keyBindRight.keyCode, true)
-        }
-    }
-
-    fun stopRight() {
-        if (kira.bot?.toggled() == true) {
-            right = false
-            KeyBinding.setKeyBindState(kira.mc.gameSettings.keyBindRight.keyCode, false)
-        }
-    }
-
+    /** Saute en continu. */
     fun startJumping() {
-        if (kira.bot?.toggled() == true) {
-            jumping = true
-            KeyBinding.setKeyBindState(kira.mc.gameSettings.keyBindJump.keyCode, true)
-        }
+        hop?.cancel()
+        Keys.press(Key.JUMP)
     }
 
+    /** Arrête les sauts en continu. Un [singleJump] en cours va au bout. */
     fun stopJumping() {
-        if (kira.bot?.toggled() == true) {
-            jumping = false
-            KeyBinding.setKeyBindState(kira.mc.gameSettings.keyBindJump.keyCode, false)
-        }
+        if (hop?.isCancelled != false) Keys.release(Key.JUMP)
     }
 
-    fun startSprinting() {
-        if (kira.bot?.toggled() == true) {
-            sprinting = true
-            KeyBinding.setKeyBindState(kira.mc.gameSettings.keyBindSprint.keyCode, true)
-        }
+    fun singleJump(holdMs: Int) {
+        hop?.cancel()
+        Keys.press(Key.JUMP)
+        hop = Tasks.match.after(holdMs, ::releaseJump)
     }
 
-    fun stopSprinting() {
-        if (kira.bot?.toggled() == true) {
-            sprinting = false
-            KeyBinding.setKeyBindState(kira.mc.gameSettings.keyBindSprint.keyCode, false)
-        }
+    /** Relâche tout de suite la touche, même au milieu d'un [singleJump]. */
+    fun releaseJump() {
+        hop?.cancel()
+        Keys.release(Key.JUMP)
     }
 
-    fun startSneaking() {
-        if (kira.bot?.toggled() == true) {
-            sneaking = true
-            KeyBinding.setKeyBindState(kira.mc.gameSettings.keyBindSneak.keyCode, true)
-        }
-    }
-
-    fun stopSneaking() {
-        if (kira.bot?.toggled() == true) {
-            sneaking = false
-            KeyBinding.setKeyBindState(kira.mc.gameSettings.keyBindSneak.keyCode, false)
-        }
-    }
-
-    fun singleJump(holdDuration: Int) {
-        startJumping()
-        TimeUtils.setTimeout(this::stopJumping, holdDuration)
-    }
-
-    fun clearAll() {
+    /** Lâche « avancer » un court instant pour relancer le sprint, et donc le recul du prochain coup. */
+    fun wTap(durationMs: Int) {
         stopForward()
-        stopBackward()
-        stopLeft()
-        stopRight()
-        stopJumping()
-        stopSprinting()
-        stopSneaking()
+        wTap?.cancel()
+        wTap = Tasks.match.after(durationMs, ::startForward)
     }
 
     fun clearLeftRight() {
@@ -132,42 +69,36 @@ object Movement {
         stopRight()
     }
 
-    fun swapLeftRight() {
-        if (left) {
-            stopLeft()
-            startRight()
-        } else if (right) {
-            stopRight()
-            startLeft()
+    /** Relâche toutes les touches de déplacement. */
+    fun clearAll() {
+        stopForward()
+        stopBackward()
+        clearLeftRight()
+        releaseJump()
+        stopSprinting()
+        stopSneaking()
+    }
+
+    /** Change de côté tout seul, à un intervalle tiré dans [minMs]..[maxMs]. */
+    fun startRandomStrafe(minMs: Int, maxMs: Int) {
+        randomStrafeMs = minMs..maxMs
+        if (randomStrafe?.isCancelled != false) strafeAgain()
+    }
+
+    fun stopRandomStrafe() {
+        val task = randomStrafe ?: return
+        task.cancel()
+        randomStrafe = null
+        clearLeftRight()
+    }
+
+    private fun strafeAgain() {
+        when {
+            isLeft -> { stopLeft(); startRight() }
+            isRight -> { stopRight(); startLeft() }
+            RandomUtils.randomBool() -> startLeft()
+            else -> startRight()
         }
+        randomStrafe = Tasks.match.after(RandomUtils.randomIntInRange(randomStrafeMs.first, randomStrafeMs.last), ::strafeAgain)
     }
-
-    fun forward(): Boolean {
-        return forward
-    }
-
-    fun backward(): Boolean {
-        return backward
-    }
-
-    fun left(): Boolean {
-        return left
-    }
-
-    fun right(): Boolean {
-        return right
-    }
-
-    fun jumping(): Boolean {
-        return jumping
-    }
-
-    fun sprinting(): Boolean {
-        return sprinting
-    }
-
-    fun sneaking(): Boolean {
-        return sneaking
-    }
-
 }

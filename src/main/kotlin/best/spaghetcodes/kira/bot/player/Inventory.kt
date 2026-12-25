@@ -1,71 +1,36 @@
 package best.spaghetcodes.kira.bot.player
 
-import best.spaghetcodes.kira.kira
+import best.spaghetcodes.kira.core.mc
+import net.minecraft.item.ItemStack
 
+/** Barre d'objets du joueur (les neuf cases du bas). */
 object Inventory {
 
-    /**
-     * Sets the players current item to the item passed
-     */
-    fun setInvItem(item: String): Boolean {
-        val _item = item.lowercase()
-        if (kira.mc.thePlayer != null && kira.mc.thePlayer.inventory != null) {
-            for (i in 0..8) {
-                val stack = kira.mc.thePlayer.inventory.getStackInSlot(i)
-                if (stack != null) {
-                    val unloc = stack.unlocalizedName.lowercase()
-                    val display = stack.displayName.lowercase()
-                    if (unloc.contains(_item) || display.contains(_item)) {
-                        kira.mc.thePlayer.inventory.currentItem = i
-                        return true
-                    }
-                }
-            }
-        }
-        return false
+    private val slots = 0..8
+
+    /** Case du premier objet qui remplit la condition, ou -1. */
+    fun find(matches: (ItemStack) -> Boolean): Int {
+        val inventory = mc.thePlayer?.inventory ?: return -1
+        return slots.firstOrNull { slot -> inventory.getStackInSlot(slot)?.let(matches) == true } ?: -1
     }
 
-    /**
-     * Set the current inventory item (by itemDamage, use for potions etc)
-     */
-    fun setInvItemByDamage(itemDamage: Int): Boolean {
-        if (kira.mc.thePlayer != null && kira.mc.thePlayer.inventory != null) {
-            for (i in 0..8) {
-                val stack = kira.mc.thePlayer.inventory.getStackInSlot(i)
-                if (stack != null && stack.itemDamage == itemDamage) {
-                    kira.mc.thePlayer.inventory.currentItem = i
-                    return true
-                }
-            }
-        }
-        return false
+    fun has(item: String): Boolean = find { it.isNamed(item) } >= 0
+
+    /** Prend en main l'objet dont le nom contient [item] (« sword », « rod », « bow »…). */
+    fun select(item: String): Boolean = selectSlot(find { it.isNamed(item) })
+
+    /** Prend en main l'objet qui a cette valeur de dégâts : c'est ce qui distingue les potions. */
+    fun selectByDamage(damage: Int): Boolean = selectSlot(find { it.itemDamage == damage })
+
+    fun selectSlot(slot: Int): Boolean {
+        val inventory = mc.thePlayer?.inventory ?: return false
+        if (slot !in slots) return false
+        inventory.currentItem = slot
+        return true
     }
 
-    /**
-     * Move the the passed inv slot
-     */
-    fun setInvSlot(slot: Int) {
-        if (kira.mc.thePlayer != null && kira.mc.thePlayer.inventory != null) {
-            kira.mc.thePlayer.inventory.currentItem = slot
-        }
-        // bruh
-    }
+    fun isHolding(item: String): Boolean = mc.thePlayer?.heldItem?.isNamed(item) == true
 
-    /**
-     * Checks it the player has this item in their inventory
-     */
-    fun hasItem(item: String): Boolean {
-        val _item = item.lowercase()
-        if (kira.mc.thePlayer != null) {
-            for (itemStack in kira.mc.thePlayer.getInventory()) {
-                val unloc = itemStack.unlocalizedName.lowercase()
-                val display = itemStack.displayName.lowercase()
-                if (unloc.contains(_item) || display.contains(_item)) {
-                    return true
-                }
-            }
-        }
-        return false
-    }
-
+    private fun ItemStack.isNamed(name: String): Boolean =
+        unlocalizedName.contains(name, ignoreCase = true) || displayName.contains(name, ignoreCase = true)
 }
