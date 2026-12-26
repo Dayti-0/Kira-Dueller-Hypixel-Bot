@@ -59,9 +59,5 @@ if ! grep -q '^TERMINE' "$results" 2>/dev/null; then
   done
   exit 1
 fi
-if grep -q '^ECHEC' "$results"; then
-  grep '^ECHEC' "$results" | sed 's/^/::error::/'
-  echo "=== Ce que Kira a noté"
-  grep -F '[Kira' "$folder/lancement.log" | tail -n 100 || true
-fi
+grep -E '^ECHEC' "$results" | sed 's/^/::error::/' || true
 grep -qE '^TERMINE : [0-9]+ reussites, 0 echecs$' "$results"

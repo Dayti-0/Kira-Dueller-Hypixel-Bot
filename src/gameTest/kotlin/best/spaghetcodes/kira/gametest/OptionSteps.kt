@@ -33,7 +33,7 @@ private fun cameraOffset(): Vec3 {
     return ActiveRenderInfo.projectViewFromEntity(player, 1.0).subtract(player.getPositionEyes(1f))
 }
 
-/** Trois duels avec les options que le joueur peut ajouter, un par façon de bloquer. */
+/** Trois duels avec les options que le joueur peut ajouter, un pour chaque façon de bloquer. */
 suspend fun Steps.duelOptions() {
     val settings = Kira.settings
     settings.remoteMonitoringEnabled = true
@@ -42,12 +42,15 @@ suspend fun Steps.duelOptions() {
     settings.winSneak = true
     settings.hitBlock = true
     settings.hitBlockChance = 100
+    settings.hitBlockMinHits = 2
+    settings.hitBlockMaxHits = 2
 
     startBot(BotMode.CLASSIC)
-    val duels = HitBlockMode.values().mapNotNull { mode ->
-        settings.hitBlockMode = mode.ordinal
-        duel(BotMode.CLASSIC)?.also {
-            Report.check("« Hit & Block », réglage $mode : il bloque à l'épée", it.blocks > 0, "${it.blocks} fois pour ${it.swordHits} coups")
+    val duels = HitBlockMode.values().mapNotNull { kind ->
+        settings.hitBlockMode = kind.ordinal
+        // Un coup sur deux : il en faut plusieurs à la suite, et c'est en Combo qu'il y en a le plus
+        duelIn(if (kind == HitBlockMode.HITS) BotMode.COMBO else BotMode.CLASSIC)?.also {
+            Report.check("« Hit & Block », réglage $kind : il bloque à l'épée", it.blocks > 0, "${it.blocks} fois pour ${it.swordHits} coups")
         }
     }
     pause(2000)

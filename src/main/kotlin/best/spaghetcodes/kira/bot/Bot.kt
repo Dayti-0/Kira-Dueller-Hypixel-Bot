@@ -162,7 +162,7 @@ object Bot {
         fight = null
         Tasks.session.clear()
         queue.cancel()
-        reconnector.cancel()
+        reconnector.reset()
         Celebration.cancel()
         Controls.stopAll()
         Keys.enabled = false

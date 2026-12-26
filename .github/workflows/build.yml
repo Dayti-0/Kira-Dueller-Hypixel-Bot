@@ -135,6 +135,10 @@ jobs:
             libxcursor1 libxrandr2 libxxf86vm1 libxtst6 libopenal1
           pipx install portablemc==5.0.6
 
+      # L'essai ne doit jamais joindre le vrai Hypixel : son adresse mène au serveur de l'essai
+      - name: Détourner l'adresse d'Hypixel
+        run: echo '127.0.0.1 mc.hypixel.net' | sudo tee -a /etc/hosts
+
       - name: Garder Minecraft d'un essai à l'autre
         uses: actions/cache@v6
         with:

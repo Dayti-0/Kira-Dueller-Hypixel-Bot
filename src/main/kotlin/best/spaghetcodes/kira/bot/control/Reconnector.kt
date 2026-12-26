@@ -14,7 +14,6 @@ import net.minecraft.client.multiplayer.GuiConnecting
 import net.minecraft.client.multiplayer.ServerData
 import net.minecraft.util.IChatComponent
 import net.minecraftforge.fml.client.FMLClientHandler
-import net.minecraftforge.fml.relauncher.ReflectionHelper
 
 /**
  * Se reconnecte au serveur sur lequel jouait le joueur quand la connexion est perdue.
@@ -46,7 +45,13 @@ class Reconnector(private val onGiveUp: (messageKey: String) -> Unit) {
         cancel()
     }
 
-    fun cancel() {
+    /** Le bot s'arrête : la prochaine fois, tout repart de zéro. */
+    fun reset() {
+        cancel()
+        plan.reset()
+    }
+
+    private fun cancel() {
         attempt?.cancel()
         attempt = null
         restartAddress = null
@@ -76,8 +81,11 @@ class Reconnector(private val onGiveUp: (messageKey: String) -> Unit) {
             server == null -> {}
             quitOnPurpose -> tryAgain()
             screen !is GuiDisconnected -> onGiveUp("kira.msg.leftServer")
-            ReconnectPlan.isBan(reasonOf(screen)) -> onGiveUp("kira.msg.banned")
-            else -> tryAgain()
+            else -> {
+                val reason = reasonOf(screen)
+                KiraLog.info("Connexion perdue : $reason")
+                if (ReconnectPlan.isBan(reason)) onGiveUp("kira.msg.banned") else tryAgain()
+            }
         }
         quitOnPurpose = false
     }
@@ -104,11 +112,11 @@ class Reconnector(private val onGiveUp: (messageKey: String) -> Unit) {
         fml.connectToServer(parent, ServerData("Kira", address, false))
     }
 
+    /** Le texte affiché à l'écran. Minecraft le garde dans un champ privé, le seul de ce type. */
     private fun reasonOf(screen: GuiDisconnected): String = try {
-        val message: IChatComponent? = ReflectionHelper.getPrivateValue(
-            GuiDisconnected::class.java, screen, "field_146304_f", "message"
-        )
-        message?.unformattedText.orEmpty()
+        val field = GuiDisconnected::class.java.declaredFields.first { it.type == IChatComponent::class.java }
+        field.isAccessible = true
+        (field.get(screen) as IChatComponent?)?.unformattedText.orEmpty()
     } catch (e: Exception) {
         KiraLog.warn("Motif de déconnexion illisible", e)
         ""

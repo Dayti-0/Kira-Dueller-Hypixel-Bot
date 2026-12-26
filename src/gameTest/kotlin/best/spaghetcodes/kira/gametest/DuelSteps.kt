@@ -17,10 +17,13 @@ private var played = 0
 
 suspend fun Steps.duels(vararg modes: BotMode) {
     startBot(modes.first())
-    for (mode in modes) {
-        if (Kira.settings.mode != mode) GameMenuHost.chooseMode(mode)
-        duel(mode)
-    }
+    modes.forEach { duelIn(it) }
+}
+
+/** Demande un autre mode s'il le faut, puis joue le prochain duel. */
+suspend fun Steps.duelIn(mode: BotMode): Duel? {
+    if (Kira.settings.mode != mode) GameMenuHost.chooseMode(mode)
+    return duel(mode)
 }
 
 suspend fun Steps.queue() {

@@ -4,6 +4,7 @@ import best.spaghetcodes.kira.BuildInfo
 import best.spaghetcodes.kira.Kira
 import best.spaghetcodes.kira.bot.BotMode
 import best.spaghetcodes.kira.bot.tuning.Learning
+import best.spaghetcodes.kira.core.KiraLog
 import best.spaghetcodes.kira.core.mc
 import best.spaghetcodes.kira.stats.Stats
 import best.spaghetcodes.kira.utils.tr
@@ -73,6 +74,8 @@ object Scenario {
 
     private fun finish() {
         isFinished = true
+        // De quoi comprendre un échec sans avoir vu le jeu
+        if (Report.hasFailures) KiraLog.recent().forEach { Report.note("%tT %s %s".format(it.time, it.level, it.message)) }
         Report.finish()
         mc.shutdown()
     }

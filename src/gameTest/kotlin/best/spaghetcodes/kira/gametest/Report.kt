@@ -15,6 +15,9 @@ object Report {
     private var passed = 0
     private var failed = 0
 
+    val hasFailures: Boolean
+        get() = failed > 0
+
     fun title(text: String) = write("== $text")
 
     fun note(text: String) = write("       $text")

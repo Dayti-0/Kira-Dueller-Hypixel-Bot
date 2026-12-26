@@ -1,8 +1,8 @@
 package best.spaghetcodes.kira.gametest
 
+import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
-import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.InetAddress
 import java.net.ServerSocket
@@ -20,7 +20,6 @@ import kotlin.concurrent.thread
  */
 class RemoteServer(private val port: Int = 25_599) {
 
-    /** Autre que le port habituel : le jeu chercherait d'abord cette adresse sur internet. */
     val address = "127.0.0.1:$port"
 
     /** Nombre de fois où le joueur est entré. */
@@ -53,7 +52,11 @@ class RemoteServer(private val port: Int = 25_599) {
     }
 
     fun kick(reason: String) {
-        visit?.send(DISCONNECT) { writeText("{\"text\":\"$reason\"}") }
+        visit?.send(DISCONNECT) { writeText(json(reason)) }
+    }
+
+    fun say(line: String) {
+        visit?.send(CHAT_LINE) { writeText(json(line)); writeByte(0) }
     }
 
     private inner class Visit(private val socket: Socket) {
@@ -114,8 +117,11 @@ class RemoteServer(private val port: Int = 25_599) {
         const val KEEP_ALIVE = 0x00
         const val JOIN_GAME = 0x01
         const val POSITION = 0x08
+        const val CHAT_LINE = 0x02
         const val DISCONNECT = 0x40
         const val CHAT_MESSAGE = 0x01
+
+        fun json(text: String) = "{\"text\":\"$text\"}"
 
         /** S'arrête de lui-même quand la connexion est fermée. */
         fun background(action: () -> Unit) {
