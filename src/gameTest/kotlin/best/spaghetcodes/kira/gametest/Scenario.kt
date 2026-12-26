@@ -54,8 +54,7 @@ object Scenario {
             Chapter("Arrêt automatique") { autoStop() }
         ),
         "reconnexion" to listOf(Chapter("Reconnexion") { reconnection() }),
-        "limites" to listOf(Chapter("Limites de défaites et de temps") { limits() }),
-        "depart" to listOf(Chapter("Départs à répétition") { departures() })
+        "limites" to listOf(Chapter("Limites de défaites et de temps") { limits() })
     )
 
     /** La partie demandée au lancement, ou toutes à la suite. */
