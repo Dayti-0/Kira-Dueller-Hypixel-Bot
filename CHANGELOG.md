@@ -48,6 +48,7 @@ Le mod est réécrit : nouveau menu, nouveau moteur de combat, nouvel apprentiss
 - Un message de l'adversaire comme « WINNER! » suffisait à tromper le bot.
 - Une erreur d'Hypixel pendant une relance pouvait envoyer deux commandes à la suite.
 - Le bot ne se reconnectait pas quand le serveur coupait la connexion sans donner de raison.
+- Le jeu pouvait se figer quand l'arrêt automatique quittait un monde solo.
 - Des gestes prévus pendant un combat se poursuivaient dans le suivant.
 - Des réglages pouvaient se perdre si le jeu se fermait pendant leur enregistrement.
 - L'apprentissage notait une partie d'après le bilan de toute la session. Chaque partie compte maintenant pour elle-même.
