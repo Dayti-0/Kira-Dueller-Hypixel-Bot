@@ -34,6 +34,7 @@ import best.spaghetcodes.kira.utils.RandomUtils
 import best.spaghetcodes.kira.utils.Tasks
 import best.spaghetcodes.kira.utils.tr
 import net.minecraft.client.entity.EntityPlayerSP
+import net.minecraft.client.network.NetHandlerPlayClient
 import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.item.ItemBow
 import net.minecraftforge.client.event.ClientChatReceivedEvent
@@ -100,7 +101,8 @@ object Bot {
     private val reconnector = Reconnector(onGiveUp = { stop(it) })
     private val packets = PacketBridge(::onEntityHurt, ::onTitle)
 
-    private var wasConnected = false
+    /** La connexion au serveur : elle ne change pas quand il envoie le joueur dans un autre monde. */
+    private var connection: NetHandlerPlayClient? = null
     private var fight: Fight? = null
     private var attackedId = NOBODY
     private var attackedAt = 0L
@@ -232,15 +234,12 @@ object Bot {
         if (event.entity === mc.thePlayer) leaveRoom()
     }
 
-    /**
-     * Arrivée sur un serveur, ou départ. Forge a des évènements pour ça, mais aucun quand le serveur coupe
-     * la connexion sans prévenir : la disparition du monde, elle, ne trompe pas.
-     */
+    /** Forge a des évènements pour ça, mais aucun quand c'est le serveur qui coupe la connexion sans prévenir. */
     private fun checkConnection() {
-        val isConnected = mc.theWorld != null
-        if (isConnected == wasConnected) return
-        wasConnected = isConnected
-        if (isConnected) onConnected(isLocal = mc.isIntegratedServerRunning) else onDisconnected()
+        val current = mc.thePlayer?.sendQueue
+        if (current === connection) return
+        connection = current
+        if (current != null) onConnected(isLocal = mc.isIntegratedServerRunning) else onDisconnected()
     }
 
     private fun onConnected(isLocal: Boolean) {
