@@ -39,12 +39,13 @@ object Scenario {
             Chapter("Recherche d'une partie") { askAgain() },
             Chapter("Partie jouée à la main") { ownGame() }
         ),
-        // Ces deux parties quittent le monde du faux Hypixel : à garder en dernier
+        // Ces trois parties quittent le monde du faux Hypixel : à garder en dernier
         "enchainement" to listOf(
             Chapter("Enchaînement des parties") { queue() },
             Chapter("Arrêt automatique") { autoStop() }
         ),
-        "reconnexion" to listOf(Chapter("Reconnexion") { reconnection() })
+        "reconnexion" to listOf(Chapter("Reconnexion") { reconnection() }),
+        "limites" to listOf(Chapter("Limites de défaites et de temps") { limits() })
     )
 
     /** La partie demandée au lancement, ou toutes à la suite. */

@@ -4,6 +4,7 @@ import best.spaghetcodes.kira.Kira
 import best.spaghetcodes.kira.bot.Bot
 import best.spaghetcodes.kira.bot.BotMode
 import best.spaghetcodes.kira.bot.Phase
+import best.spaghetcodes.kira.bot.control.AutoStop
 import best.spaghetcodes.kira.bot.control.Reconnector
 import best.spaghetcodes.kira.core.KiraLog
 import best.spaghetcodes.kira.core.mc
@@ -27,6 +28,17 @@ suspend fun Steps.reconnection() {
     departure(server)
     server.close()
     noErrors("pendant les reconnexions")
+}
+
+/** Les limites qu'il serait trop long d'atteindre avec de vrais duels. */
+suspend fun Steps.limits() {
+    Reconnector.quit()
+    val server = RemoteServer()
+    server.open()
+    losingStreak(server)
+    timeLimit(server)
+    server.close()
+    noErrors("pendant les arrêts automatiques")
 }
 
 private suspend fun Steps.outage(server: RemoteServer) {
@@ -61,6 +73,9 @@ private suspend fun Steps.restart(server: RemoteServer) {
     expect("Et y cherche une partie", 15) { hypixel.requests == 1 }
     hypixel.close()
     expect("Coupé à nouveau, il revient à l'adresse choisie par le joueur", 45) { isInside && server.logins == logins + 1 }
+    Bot.stop()
+    Reconnector.quit()
+
     hypixel.open()
     restartDuringDuel(server, hypixel)
     hypixel.close()
@@ -68,28 +83,55 @@ private suspend fun Steps.restart(server: RemoteServer) {
 
 private suspend fun Steps.restartDuringDuel(server: RemoteServer, hypixel: RemoteServer) {
     Kira.settings.disconnectAfterGames = 2
-    startDuel(server)
+    join(server)
+    server.startDuel()
     server.announceRestart()
     pause(3000)
-    Report.check("Prévenu d'un redémarrage en plein duel, il reste", isInside && hypixel.logins == 1)
-    server.endDuel()
+    Report.check("Prévenu d'un redémarrage en plein duel, il reste", Bot.phase == Phase.PLAYING && hypixel.logins == 1)
+    server.endDuel(isWon = true)
     expect("Le duel fini, il change de serveur", 10) { isInside && hypixel.logins == 2 }
-    startDuel(hypixel)
-    hypixel.endDuel()
-    expect("Ce duel a compté : le bot s'arrête après deux parties", 10) { !Bot.isRunning && wasTold("kira.msg.autoStop.games") }
+    playDuel(hypixel, isWon = true)
+    expect("Ce duel a compté : le bot s'arrête après deux parties", 5) { !Bot.isRunning && wasTold("kira.msg.autoStop.games") }
     expect("Et il quitte le serveur", 30) { mc.theWorld == null }
     Kira.settings.disconnectAfterGames = 0
 }
 
-/** Un duel réduit aux lignes du chat : il n'y a personne en face. */
-private suspend fun Steps.startDuel(server: RemoteServer) {
-    server.say("Opponent: $RIVAL")
-    expect("Un duel commence", 10) { Bot.phase == Phase.PLAYING }
+private suspend fun Steps.losingStreak(server: RemoteServer) {
+    Kira.settings.antiBug = true
+    join(server)
+    repeat(AutoStop.MAX_LOSSES_IN_A_ROW - 1) { playDuel(server, isWon = false) }
+    Report.check("Une défaite de moins que la limite ne l'arrête pas", Bot.isRunning)
+    playDuel(server, isWon = false)
+    expect("La dernière défaite l'arrête", 5) { !Bot.isRunning && wasTold("kira.msg.autoStop.losses") }
+    expect("Et il quitte le serveur", 30) { mc.theWorld == null }
+    Kira.settings.antiBug = false
 }
 
-private fun RemoteServer.endDuel() {
+private suspend fun Steps.timeLimit(server: RemoteServer) {
+    Kira.settings.disconnectAfterMinutes = 1
+    join(server)
+    val since = System.currentTimeMillis()
+    expect("Le temps choisi est écoulé : le bot s'arrête", 75) { !Bot.isRunning && wasTold("kira.msg.autoStop.minutes") }
+    val seconds = (System.currentTimeMillis() - since) / 1000f
+    Report.check("Il a tenu une minute", seconds in 58f..62f, "%.1f s".format(seconds))
+    expect("Et il quitte le serveur", 30) { mc.theWorld == null }
+    Kira.settings.disconnectAfterMinutes = 0
+}
+
+/** Un duel réduit aux lignes du chat : il n'y a personne en face. */
+private suspend fun Steps.playDuel(server: RemoteServer, isWon: Boolean) {
+    server.startDuel()
+    pause(300)
+    server.endDuel(isWon)
+    pause(300)
+}
+
+private fun RemoteServer.startDuel() = say("Opponent: $RIVAL")
+
+private fun RemoteServer.endDuel(isWon: Boolean) {
+    val me = mc.thePlayer.name
     say("Classic Duel - 00:03")
-    say("${mc.thePlayer.name} WINNER! $RIVAL")
+    say(if (isWon) "$me WINNER! $RIVAL" else "$RIVAL WINNER! $me")
     say("45% - Melee Accuracy - 38%")
 }
 
