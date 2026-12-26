@@ -2,13 +2,13 @@ package best.spaghetcodes.kira.gametest
 
 import best.spaghetcodes.kira.Kira
 import best.spaghetcodes.kira.core.mc
+import net.minecraft.client.renderer.block.model.FaceBakery
 import net.minecraft.entity.player.EntityPlayerMP
 import net.minecraft.init.Items
 import net.minecraft.item.Item
 import net.minecraft.item.ItemStack
 import net.minecraft.server.MinecraftServer
 import net.minecraft.util.BlockPos
-import net.minecraftforge.client.ForgeHooksClient
 
 /** L'épée comme en 1.7, comparée à celle d'un vrai Minecraft 1.7.10. */
 suspend fun Steps.oldSword() {
@@ -27,8 +27,10 @@ suspend fun Steps.oldSword() {
         )
     }
 
-    val lit = swords.count(::isLitFromOutside)
-    Report.check("La tranche des épées est éclairée comme en 1.7", lit == swords.size, "$lit épées sur ${swords.size}")
+    val color = SwordStudio.guardColor
+    val isSameColor = ScreenCheck.isSameColor(color, GUARD_COLOR)
+    Report.check("Sa tranche a la même couleur qu'en 1.7.10", isSameColor, "%06x".format(color and 0xFFFFFF))
+    Report.check("Toutes les épées sont éclairées comme elle", swords.all(::isLitFromOutside))
 
     Kira.settings.oldSword = false
     val without = measure().filterKeys { it.startsWith("main-parade-") }.values.minOrNull() ?: 0f
@@ -40,14 +42,15 @@ suspend fun Steps.oldSword() {
     noErrors("pendant l'animation de l'épée")
 }
 
+/** Relevé dans l'image de la 1.7.10 : le dessus de la garde y est éclairé. La 1.8 le laisse dans l'ombre (030f0d). */
+private const val GUARD_COLOR = 0x08241F
+
 private val swords = listOf(Items.wooden_sword, Items.stone_sword, Items.iron_sword, Items.golden_sword, Items.diamond_sword)
 
-/** Chaque face de l'épée reçoit-elle la lumière du côté où on la voit ? Depuis la 1.8, sa tranche la reçoit de l'autre. */
+/** Chaque face reçoit-elle la lumière du côté où on la voit ? */
 private fun isLitFromOutside(sword: Item): Boolean =
-    mc.renderItem.itemModelMesher.getItemModel(ItemStack(sword)).generalQuads.all { face ->
-        val expected = face.vertexData.clone()
-        ForgeHooksClient.fillNormal(expected, face.face)
-        expected.contentEquals(face.vertexData)
+    mc.renderItem.itemModelMesher.getItemModel(ItemStack(sword)).generalQuads.all {
+        it.face == FaceBakery.getFacingFromVertexData(it.vertexData)
     }
 
 private suspend fun Steps.measure(): Map<String, Float> {
