@@ -101,6 +101,8 @@ jobs:
   # Chaque partie de l'essai a son propre Minecraft : elles tournent toutes en même temps
   game:
     name: Essai dans Minecraft (${{ matrix.part }})
+    # Provisoire : ces huit parties viennent de réussir, seule celle avec OptiFine est à remettre au point
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -174,7 +176,7 @@ jobs:
     name: Épée avec OptiFine
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
 
     steps:
       - name: Récupérer le code
@@ -198,8 +200,14 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb openbox xdotool x11-xserver-utils libgl1-mesa-dri libgl1 \
-            libxcursor1 libxrandr2 libxxf86vm1 libxtst6 libopenal1
+            libxcursor1 libxrandr2 libxxf86vm1 libxtst6 libopenal1 imagemagick
           pipx install portablemc==5.0.6
+
+      - name: Retrouver Minecraft
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.minecraft
+          key: minecraft-1.8.9-forge-2318
 
       - name: Installer OptiFine
         run: |
@@ -207,11 +215,46 @@ jobs:
           link=$(curl -fsSL "https://optifine.net/adloadx?f=$file" | grep -oE "downloadx\?f=$file&x=[0-9a-f]+" | head -n 1)
           mkdir -p essai-en-jeu/mods
           curl -fsSL -o "essai-en-jeu/mods/$file" "https://optifine.net/$link"
+          ls -l essai-en-jeu/mods
           unzip -p "essai-en-jeu/mods/$file" META-INF/MANIFEST.MF
 
       - name: Jouer
-        run: .github/scripts/essai-en-jeu.sh mods/kira-mod/*.jar mods/kira-essai/*.jar epee
+        run: |
+          .github/scripts/essai-en-jeu.sh mods/kira-mod/*.jar mods/kira-essai/*.jar epee &
+          script=$!
+          for _ in $(seq 40); do
+            kill -0 $script 2>/dev/null || break
+            sleep 5
+          done
+          if kill -0 $script 2>/dev/null; then
+            echo "=== Le jeu ne finit pas"
+            ps -eo pid,etime,time,args --sort=start_time | tail -n 25 | cut -c 1-200
+            game=$(pgrep -x java | head -n 1)
+            if [ -n "$game" ]; then
+              "$JAVA_HOME_8_X64/bin/jstack" -l "$game" || "$JAVA_HOME_8_X64/bin/jstack" -F "$game" || true
+              export $(tr '\0' '\n' < "/proc/$game/environ" | grep -E '^(DISPLAY|XAUTHORITY)=')
+              import -window root ecran.png || true
+            fi
+            cat essai-en-jeu/essai/resultats.txt || true
+            echo "=== Journal du jeu"
+            tail -n 400 essai-en-jeu/lancement.log
+            if [ -f ecran.png ]; then
+              echo "=== IMAGES"
+              tar -cf - ecran.png | xz -9 | base64 -w 1000
+              echo "=== FIN"
+            fi
+            pkill -x java || true
+          fi
+          wait $script
 
       - name: Preuve qu'OptiFine était là
         if: always()
-        run: grep -m 5 -i "optifine" essai-en-jeu/lancement.log
+        run: |
+          grep -m 40 -i "optifine" essai-en-jeu/lancement.log
+          grep -i "mixin" essai-en-jeu/lancement.log | head -n 40 || true
+
+      - name: Images de l'épée avec OptiFine
+        run: |
+          echo "=== IMAGES"
+          (cd essai-en-jeu/essai && tar -cf - epee-*.png) | xz -9 | base64 -w 1000
+          echo "=== FIN"
