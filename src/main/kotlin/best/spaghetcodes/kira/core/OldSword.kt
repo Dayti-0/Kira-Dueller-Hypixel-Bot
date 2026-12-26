@@ -7,18 +7,25 @@ import best.spaghetcodes.kira.Kira
 import net.minecraft.client.renderer.GlStateManager.rotate
 import net.minecraft.client.renderer.GlStateManager.scale
 import net.minecraft.client.renderer.GlStateManager.translate
+import net.minecraft.client.renderer.block.model.BakedQuad
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms.TransformType
 import net.minecraft.client.resources.model.IBakedModel
+import net.minecraft.client.resources.model.ModelResourceLocation
 import net.minecraft.entity.EntityLivingBase
 import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.item.ItemStack
 import net.minecraft.item.ItemSword
 import net.minecraft.potion.Potion
 import net.minecraft.util.MovingObjectPosition.MovingObjectType
+import net.minecraftforge.client.ForgeHooksClient
+import net.minecraftforge.client.event.ModelBakeEvent
+import net.minecraftforge.client.model.IFlexibleBakedModel
 import net.minecraftforge.client.model.IPerspectiveAwareModel
 import net.minecraftforge.client.model.TRSRTransformation
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent
 import net.minecraftforge.fml.common.gameevent.TickEvent
+import org.apache.commons.lang3.tuple.Pair
+import javax.vecmath.Matrix4f
 import javax.vecmath.Vector3f
 
 /**
@@ -121,6 +128,38 @@ object OldSword {
         }
     }
 
+    /** Le jeu vient de préparer ses modèles, au démarrage ou après un changement de pack de ressources. */
+    @SubscribeEvent
+    fun onModelsReady(event: ModelBakeEvent) {
+        for (material in listOf("wooden", "stone", "iron", "golden", "diamond")) {
+            val name = ModelResourceLocation("${material}_sword", "inventory")
+            val model = event.modelRegistry.getObject(name) as? IPerspectiveAwareModel ?: continue
+            event.modelRegistry.putObject(name, LitSword(model))
+        }
+    }
+
+    /**
+     * Depuis la 1.8, Forge éclaire la tranche des objets à l'envers : ce qui regarde vers le haut est dans l'ombre.
+     * Ici, chaque face de l'épée reçoit la lumière du côté où on la voit, comme en 1.7.
+     */
+    private class LitSword(private val model: IPerspectiveAwareModel) : IPerspectiveAwareModel by model {
+
+        private val faces = model.generalQuads.map { face ->
+            val corners = face.vertexData.clone()
+            // Avec les shaders d'OptiFine, les coins sont rangés autrement : la tranche reste alors telle quelle
+            if (corners.size == FACE_SIZE) ForgeHooksClient.fillNormal(corners, face.face)
+            BakedQuad(corners, face.tintIndex, face.face)
+        }
+
+        override fun getGeneralQuads(): List<BakedQuad> = if (isOn) faces else model.generalQuads
+
+        override fun handlePerspective(view: TransformType): Pair<out IFlexibleBakedModel, Matrix4f> {
+            val placed = model.handlePerspective(view)
+            // Dans l'inventaire, Forge prend un modèle plus simple, sans tranche
+            return if (placed.left === model) Pair.of(this, placed.right) else placed
+        }
+    }
+
     /**
      * En 1.7, tenir le clic gauche face à un bloc agitait l'épée même pendant la parade. La 1.8 l'interdit :
      * ce geste n'existe donc que sur cet écran.
@@ -147,4 +186,7 @@ object OldSword {
             else -> 6
         }
     }
+
+    /** Une face a quatre coins, décrits chacun par sept nombres. */
+    private const val FACE_SIZE = 4 * 7
 }
