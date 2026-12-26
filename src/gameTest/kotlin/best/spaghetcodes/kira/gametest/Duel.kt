@@ -14,6 +14,7 @@ import net.minecraft.item.ItemStack
 import net.minecraft.network.play.server.S38PacketPlayerListItem
 import net.minecraft.network.play.server.S45PacketTitle
 import net.minecraft.util.ChatComponentText
+import net.minecraft.util.Vec3
 import net.minecraft.world.WorldServer
 import net.minecraftforge.event.entity.living.LivingHurtEvent
 import java.util.concurrent.CopyOnWriteArrayList
@@ -42,8 +43,8 @@ class Duel(
             get() = isHit || arrow.isDead || arrow.ticksExisted > 40
     }
 
-    /** Là où une flèche du joueur est vraiment passée par rapport à l'adversaire. */
-    class ArrowPassed(val time: Long, val pass: ArrowFlight.Pass)
+    /** Là où une flèche du joueur, partie à [speed] blocs par tick, est vraiment passée. [feet] : hauteur des pieds de l'adversaire. */
+    class ArrowPassed(val time: Long, val pass: ArrowFlight.Pass, val speed: Double, val feet: Double)
 
     @Volatile var state = State.WAITING
         private set
@@ -119,7 +120,7 @@ class Duel(
     private var sneakedAt = 0
 
     /** Les flèches du joueur, suivies comme si rien ne les arrêtait. */
-    private val flights = ArrayList<ArrowFlight>()
+    private val flights = HashMap<ArrowFlight, Double>()
     @Volatile private var isStopped = false
 
     private val rival = Rival(world, rules, scene)
@@ -196,9 +197,11 @@ class Duel(
 
     private fun fightingTick() {
         fightTicks++
-        flights.removeAll { flight ->
+        flights.entries.removeAll { (flight, speed) ->
             val pass = flight.step(rival.posX, rival.posY, rival.posZ)
-            if (pass != null && pass.side < MAX_SIDE) passes += ArrowPassed(System.currentTimeMillis(), pass)
+            if (pass != null && pass.side < MAX_SIDE) {
+                passes += ArrowPassed(System.currentTimeMillis(), pass, speed, rival.posY - rules.center.y)
+            }
             pass != null
         }
         when {
@@ -255,7 +258,8 @@ class Duel(
         when (entity) {
             is EntityArrow -> if (entity.shootingEntity === player) {
                 arrows++
-                flights += ArrowFlight(entity)
+                val flight = ArrowFlight(entity.posX, entity.posY, entity.posZ, entity.motionX, entity.motionY, entity.motionZ)
+                flights[flight] = Vec3(entity.motionX, entity.motionY, entity.motionZ).lengthVector()
             } else {
                 arrowsFaced += ArrowFaced(entity, distance)
             }

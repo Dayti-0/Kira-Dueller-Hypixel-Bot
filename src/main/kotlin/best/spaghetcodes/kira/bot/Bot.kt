@@ -208,7 +208,7 @@ object Bot {
         Keys.reapply()
         val fight = fight
         val opponent = match?.opponent
-        Mouse.tick(player, opponent)
+        Mouse.tick(player, opponent, isEndOfTick)
         Aim.tick(player, opponent)
         if (isEndOfTick) LobbyMovement.tick(player)
         if (fight != null) {

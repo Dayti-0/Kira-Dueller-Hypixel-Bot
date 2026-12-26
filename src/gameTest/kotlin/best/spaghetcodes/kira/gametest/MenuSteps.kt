@@ -31,13 +31,13 @@ suspend fun Steps.menu() {
     mirror.click("combat", tr("kira.setting.kiraHit"))
     expect("Un second clic le remet", 5) { settings.kiraHit == wasOn }
 
-    for (speed in listOf(23, 14)) {
-        mirror.click("combat", "${settings.lookSpeedHorizontal}°")
+    for (pace in listOf(12, 5)) {
+        mirror.click("combat", "${settings.clickStartCPS}")
         pause(200)
-        RealInput.type("$speed")
+        RealInput.type("$pace")
         RealInput.press("Return")
-        expect("Une valeur se tape au clavier", 5) { settings.lookSpeedHorizontal == speed }
-        expect("Elle est écrite dans kira.toml", 5) { "horizontal_look_speed = $speed" in File(Kira.folder, "kira.toml").readText() }
+        expect("Une valeur se tape au clavier", 5) { settings.clickStartCPS == pace }
+        expect("Elle est écrite dans kira.toml", 5) { "click_start_cps = $pace" in File(Kira.folder, "kira.toml").readText() }
     }
 
     RealInput.press("Escape")

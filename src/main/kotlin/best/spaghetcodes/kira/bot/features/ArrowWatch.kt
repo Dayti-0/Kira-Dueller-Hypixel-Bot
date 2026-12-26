@@ -43,7 +43,7 @@ class ArrowWatch(private val onPass: (ArrowShot, ArrowFlight, ArrowFlight.Pass, 
             val arrow = newArrow(player)
             if (arrow != null) {
                 lastArrowId = arrow.entityId
-                tracked += Tracked(shot, ArrowFlight(arrow))
+                tracked += Tracked(shot, ArrowFlight.of(arrow, player))
                 expected = null
             } else if (++expectedFor > MAX_LATENCY_TICKS) {
                 expected = null

@@ -9,6 +9,8 @@ import best.spaghetcodes.kira.bot.tuning.ArrowShot
 import best.spaghetcodes.kira.bot.tuning.Learning
 import best.spaghetcodes.kira.core.mc
 import best.spaghetcodes.kira.gui.menu.GameMenuHost
+import java.io.File
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.hypot
 
@@ -77,14 +79,21 @@ suspend fun Steps.arrowMeasures() {
     val seen = ArrayList<Seen>()
     val watch = ArrowWatch { shot, _, pass, _ -> seen += Seen(System.currentTimeMillis(), shot, pass) }
     val before = Learning.bow.arrows
-    val duel = scene(BotMode.BOW, Scene.TARGET, seconds = 60) {
+    val duel = scene(BotMode.BOW, Scene.TARGET, seconds = 90) {
         Bot.match?.opponent?.let { opponent -> watch.tick(mc.thePlayer, opponent) }
-        seen.size >= 30
+        seen.size >= 45
     } ?: return
 
-    val pairs = seen.mapNotNull { mine ->
-        duel.passes.minByOrNull { abs(it.time - mine.time) }?.takeIf { abs(it.time - mine.time) < 700 }?.let { mine to it.pass }
+    val matched = seen.mapNotNull { mine ->
+        duel.passes.minByOrNull { abs(it.time - mine.time) }?.takeIf { abs(it.time - mine.time) < 700 }?.let { mine to it }
     }
+    // Une ligne par flèche : distance, vitesse de départ, pieds de l'adversaire, hauteur corrigée de, vraie, mesurée
+    File(Report.folder, "deroule-fleches.txt").writeText(matched.joinToString("\n", postfix = "\n") { (mine, real) ->
+        "%4.1f %.2f %5.2f %5.2f %5.2f %5.2f".format(
+            Locale.ROOT, mine.shot.distance, real.speed, real.feet, mine.shot.correction.height, real.pass.height, mine.pass.height
+        )
+    })
+    val pairs = matched.map { (mine, real) -> mine to real.pass }
     Report.check("Il suit ses flèches jusqu'à l'adversaire", pairs.size >= 10 && pairs.size * 10 >= duel.passes.size * 6, "${pairs.size} sur ${duel.passes.size}")
     Report.check("Son apprentissage les retient", Learning.bow.arrows - before >= pairs.size, "${Learning.bow.arrows - before} de plus")
     if (pairs.isEmpty()) return

@@ -167,6 +167,24 @@ open class Canvas(private val atlas: Atlas) {
         )
     }
 
+    /**
+     * Remplit l'espace entre deux lignes qui passent par les mêmes [xs].
+     *
+     * Une colonne par pixel : des bords en biais ne seraient pas arrondis pareil par toutes les cartes graphiques.
+     */
+    fun areaBetween(xs: FloatArray, tops: FloatArray, bottoms: FloatArray, color: Int) {
+        if (xs.size < 2) return
+        val c = color.fade(opacity)
+        var i = 0
+        for (column in (xs.first() * scale).roundToInt() until (xs.last() * scale).roundToInt()) {
+            val x = (column + 0.5f) / scale
+            while (i < xs.size - 2 && xs[i + 1] < x) i++
+            val share = ((x - xs[i]) / (xs[i + 1] - xs[i])).coerceIn(0f, 1f)
+            fun edge(ys: FloatArray) = ((ys[i] + (ys[i + 1] - ys[i]) * share) * scale).roundToInt()
+            fill(column, edge(tops), column + 1, edge(bottoms), c)
+        }
+    }
+
     /** Image PNG de assets/kira, redimensionnée une fois pour toutes à la taille affichée. */
     fun image(path: String, box: Box) {
         val area = pixels(box)

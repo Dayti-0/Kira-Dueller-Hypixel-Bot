@@ -53,6 +53,9 @@ class MenuLayoutTest {
         rotation = BotMode.values().toList()
         sendStartMessage = true
         minCPS = 10
+        clickStartCPS = 20
+        clickAccelMs = 1000
+        clickDecelMs = 100
         hitBlockChance = 100
         maxDistanceLook = 200
         disconnectAfterGames = 10_000

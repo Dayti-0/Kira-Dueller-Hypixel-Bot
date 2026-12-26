@@ -72,7 +72,7 @@ class ArrowDodge(private val bow: BowShooter) {
         .filterIsInstance<EntityArrow>()
         .filter { isFlying(it) && !isShotBy(player, it) }
         .mapNotNull { arrow ->
-            val flight = ArrowFlight(arrow)
+            val flight = ArrowFlight.of(arrow, arrow.shootingEntity)
             flight.passAt(player.posX, player.posY, player.posZ, MAX_FLIGHT_TICKS)?.let { Threat(arrow, flight, it) }
         }
         .filter { willHit(player, it) }
@@ -145,7 +145,7 @@ class ArrowDodge(private val bow: BowShooter) {
 
     private fun isOver(player: EntityPlayer, arrow: EntityArrow, distance: Float): Boolean {
         if (distance < GIVE_UP_DISTANCE || Clock.now() - startedAt > MAX_MS || !isFlying(arrow)) return true
-        return ArrowFlight(arrow).passAt(player.posX, player.posY, player.posZ, 1) != null
+        return ArrowFlight.of(arrow, arrow.shootingEntity).passAt(player.posX, player.posY, player.posZ, 1) != null
     }
 
     private companion object {
@@ -159,7 +159,7 @@ class ArrowDodge(private val bow: BowShooter) {
 
         /** Écart sous lequel une flèche risque de toucher : la moitié du corps, la marge du jeu et un peu de doute. */
         const val DANGER = 1.0
-        
+
         /** Écart à atteindre pour que l'esquive vaille la peine. */
         const val SAFE = 0.8
         const val PLAYER_HEIGHT = 1.8

@@ -50,6 +50,39 @@ class ArrowFlightTest {
         assertTrue(pass.ticks in 5.0..6.0, "${pass.ticks}")
     }
 
+    /**
+     * Ce que montre le jeu [ticks] ticks après l'apparition de cette flèche. [isMoved] : comme d'habitude, il a
+     * reçu avec elle sa place un tick plus tard, et l'y a mise en lui laissant sa vitesse de départ.
+     */
+    private fun shown(ticks: Int, isMoved: Boolean, shooterX: Double?): ArrowFlight {
+        var (y, z) = 1.5 to 0.0
+        var (motionY, motionZ) = 0.4 to 2.9
+        if (isMoved) {
+            y += motionY
+            z += motionZ
+        }
+        repeat(ticks) {
+            y += motionY
+            z += motionZ
+            motionY = motionY * ArrowFlight.DRAG - ArrowFlight.GRAVITY
+            motionZ *= ArrowFlight.DRAG
+        }
+        return ArrowFlight.of(0.0, y, z, 0.0, motionY, motionZ, ticks, shooterX, shooterX?.let { 0.3 })
+    }
+
+    @Test
+    fun `the flight on the server is found back from what the game shows`() {
+        val real = assertNotNull(ArrowFlight(0.0, 1.5, 0.0, 0.0, 0.4, 2.9).passAt(0.0, 0.0, 28.0, 40))
+        for (ticks in listOf(1, 2, 6)) {
+            for ((isMoved, shooterX) in listOf(true to 0.4, true to null, false to 0.4)) {
+                val pass = assertNotNull(shown(ticks, isMoved, shooterX).passAt(0.0, 0.0, 28.0, 40))
+                assertEquals(real.height, pass.height, 1e-9, "hauteur après $ticks ticks")
+                val age = if (isMoved) ticks + 1 else ticks
+                assertEquals(real.ticks - age, pass.ticks, 1e-9, "temps restant après $ticks ticks")
+            }
+        }
+    }
+
     @Test
     fun `an arrow that is too far or going away never passes`() {
         assertNull(shoot(0.0).passAt(0.0, 0.0, 30.0, 5))

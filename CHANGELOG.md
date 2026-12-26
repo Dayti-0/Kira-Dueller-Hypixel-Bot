@@ -16,6 +16,7 @@ Le mod est réécrit : nouveau menu, nouveau moteur de combat, nouvel apprentiss
 - **Statistiques.** Évolution du taux de victoire, résultats par mode et historique, pour la session ou depuis le début. Vos propres duels peuvent être comptés à part.
 - **Apprentissage.** Une page montre ce que le bot préfère désormais aux réglages d'origine, et à quel point il en est sûr.
 - **Visée à l'arc.** Le bot regarde où passent ses flèches et corrige tout seul sa visée, selon la distance. Ce qu'il apprend dans un mode sert dans tous les autres.
+- **Accélération progressive.** En solo ou sur un serveur du réseau privé, les clics commencent doucement puis atteignent la cadence réglée. Une courte pause garde une partie de la vitesse. La page « Combat » en montre la courbe. Sur un serveur public, dont Hypixel, rien ne change.
 - **Diagnostic.** Le mod vérifie ce qui empêche le plus souvent le bot de marcher, et prépare un rapport à copier.
 - **Affichage en jeu.** Il se déplace à la souris, change de taille et peut n'afficher que l'essentiel.
 - **Commande `/kira`.** Elle sait aussi démarrer ou arrêter le bot, choisir un mode et donner les résultats.
