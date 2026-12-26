@@ -7,14 +7,9 @@ import best.spaghetcodes.kira.bot.tuning.ParamValues
 import best.spaghetcodes.kira.core.mc
 import best.spaghetcodes.kira.utils.EntityUtils
 import best.spaghetcodes.kira.utils.RandomUtils
-import best.spaghetcodes.kira.utils.WorldUtils
 import net.minecraft.entity.player.EntityPlayer
-import kotlin.math.max
 
-/**
- * Classic, deuxième version : attend que la partie soit bien lancée, ne saute que loin de
- * l'adversaire, et pare dès que l'arc d'en face est bandé.
- */
+/** Classic, deuxième version : attend que la partie soit bien lancée, et ne saute que loin de l'adversaire. */
 class ClassicV2(match: Match, values: ParamValues) : RodBowFighter(match, values) {
 
     private val noJumpDist = values["antiJumpZoneDist"].toFloat()
@@ -60,7 +55,7 @@ class ClassicV2(match: Match, values: ParamValues) : RodBowFighter(match, values
     }
 
     override fun onSearch(player: EntityPlayer) {
-        isReady(player)
+        if (isReady(player)) updateJump(player, Float.MAX_VALUE)
     }
 
     private fun isScoreboardShown(): Boolean {
@@ -107,14 +102,6 @@ class ClassicV2(match: Match, values: ParamValues) : RodBowFighter(match, values
             }
         }
         wasInSwingRange = inRange
-    }
-
-    override fun jumpOverBlock(player: EntityPlayer, distance: Float) {
-        if (bow.isDrawing || distance <= max(noJumpDist, 2.2f) || !player.onGround || !canHop()) return
-        if (!WorldUtils.isPathClear(player, 2f)) {
-            hop(150..240)
-            closingJumpAt = now()
-        }
     }
 
     override fun jumpToClose(player: EntityPlayer, opponent: EntityPlayer, distance: Float) {

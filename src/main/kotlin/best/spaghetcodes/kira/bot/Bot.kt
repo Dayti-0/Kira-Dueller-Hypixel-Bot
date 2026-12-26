@@ -12,12 +12,15 @@ import best.spaghetcodes.kira.bot.control.HitBlock
 import best.spaghetcodes.kira.bot.control.ModeRotation
 import best.spaghetcodes.kira.bot.control.QueueController
 import best.spaghetcodes.kira.bot.control.Reconnector
+import best.spaghetcodes.kira.bot.control.Taunt
+import best.spaghetcodes.kira.bot.features.ArrowWatch
 import best.spaghetcodes.kira.bot.player.Aim
 import best.spaghetcodes.kira.bot.player.Controls
 import best.spaghetcodes.kira.bot.player.Inventory
 import best.spaghetcodes.kira.bot.player.Keys
 import best.spaghetcodes.kira.bot.player.LobbyMovement
 import best.spaghetcodes.kira.bot.player.Mouse
+import best.spaghetcodes.kira.bot.player.StepJump
 import best.spaghetcodes.kira.bot.tuning.Learning
 import best.spaghetcodes.kira.core.KiraLog
 import best.spaghetcodes.kira.core.RequeueMode
@@ -60,6 +63,8 @@ object Bot {
         val strategy = playbook.create(match, trial?.values ?: playbook.params.defaults())
         val hitBlock = HitBlock(match)
         val antiDetection = AntiDetection(match)
+        val taunt = Taunt()
+        val arrowWatch = if (Kira.settings.enableTuner) ArrowWatch(Learning.bow::record) else null
         var opponentFound = false
         var errors = 0
 
@@ -160,7 +165,10 @@ object Bot {
         if (!isRunning) return
         isRunning = false
         pastRunningMs += Clock.now() - runningSince
-        fight?.let { ending -> guarded(ending) { ending.strategy.onEnd(null) } }
+        fight?.let { ending ->
+            guarded(ending) { ending.strategy.onEnd(null) }
+            Learning.bow.save()
+        }
         fight = null
         Tasks.session.clear()
         queue.cancel()
@@ -204,7 +212,12 @@ object Bot {
         Aim.tick(player, opponent)
         if (isEndOfTick) LobbyMovement.tick(player)
         if (fight != null) {
-            if (opponent != null) fightTick(fight, player, opponent) else guarded(fight) { fight.strategy.onSearch(player) }
+            if (opponent != null) {
+                fightTick(fight, player, opponent, isEndOfTick)
+            } else {
+                guarded(fight) { fight.strategy.onSearch(player) }
+            }
+            StepJump.tick(player, opponent)
         } else if (isEndOfTick) {
             waitTick()
         }
@@ -275,13 +288,17 @@ object Bot {
         }
     }
 
-    private fun fightTick(fight: Fight, player: EntityPlayerSP, opponent: EntityPlayer) {
+    private fun fightTick(fight: Fight, player: EntityPlayerSP, opponent: EntityPlayer, isEndOfTick: Boolean) {
         val match = fight.match
         guarded(fight) { fight.strategy.onTick(player, opponent, EntityUtils.getDistanceNoY(player, opponent)) }
         if (!match.bowSeen) match.bowSeen = isDrawingBow(player) || isDrawingBow(opponent)
         // La stratégie a pu tourner le joueur, pas le déplacer : la distance est toujours la même
         val distance = EntityUtils.getDistanceNoY(player, opponent)
         fight.antiDetection.onTick(distance)
+        if (isEndOfTick) {
+            fight.arrowWatch?.tick(player, opponent)
+            fight.taunt.tick(player, opponent, distance)
+        }
         match.endOfTick(distance)
     }
 
@@ -380,6 +397,7 @@ object Bot {
             guarded(fight) { fight.strategy.onEnd(match.won) }
             Controls.stopAll()
             fight.learn()
+            Learning.bow.save()
         }
         match.won?.let { won -> record(match, won, byBot = fight != null, durationMs = durationMs) }
         return match

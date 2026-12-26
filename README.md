@@ -21,13 +21,15 @@ Kira joue huit modes, chacun avec sa propre façon de combattre.
 | Mode | Comment il joue |
 |---|---|
 | **Classic** | Fonce dès le début. Canne à pêche à moyenne distance, arc de loin, épée au contact. |
-| **ClassicV2** | Même équipement, plus prudent : n'approche en sautant que de loin, et pare quand l'adversaire bande son arc. |
+| **ClassicV2** | Même équipement, plus prudent : attend que la partie soit bien lancée, et n'approche en sautant que de loin. |
 | **OP** | Jette ses potions en courant, mange dès que sa vie baisse, et tire sur un adversaire occupé à manger ou à boire. |
 | **Combo** | Relance sa course à chaque coup pour garder l'adversaire en l'air. Projeté en l'air à son tour, il revient avec une perle. |
 | **Sumo** | Relance son sprint à chaque coup pour projeter plus loin, et revient vers le centre dès que le vide approche. |
 | **Boxing** | Court droit sur l'adversaire, relance sa course à chaque coup et reste collé tant que les coups s'enchaînent. |
 | **Bow** | Tire sans arrêt en se décalant, et repart de l'autre côté dès que l'adversaire lâche sa flèche. |
 | **Blitz** | Se sert de ce que contient le kit choisi : potions, pommes, canne ou arc. |
+
+Quel que soit le mode, il esquive les flèches tirées de loin, saute les marches, et corrige lui-même sa visée à l'arc d'après les flèches qu'il a déjà tirées.
 
 Entre deux combats, il peut aussi :
 
@@ -93,7 +95,7 @@ Tout est dans `.minecraft/config/Kira`. La page « Diagnostic » a un bouton qui
 | `kira.toml` | Les réglages |
 | `stats.json` | Les totaux par mode |
 | `history.csv` | Une ligne par partie, à ouvrir avec Excel ou LibreOffice |
-| `Tuner/` | Ce que le bot a appris, un fichier par mode |
+| `Tuner/` | Ce que le bot a appris : un fichier par mode, et `bow_aim.json` pour la visée à l'arc |
 
 Un fichier devenu illisible n'est jamais effacé : il est mis de côté sous un nom qui contient `_corrupt_`, et le mod repart sur un fichier neuf.
 

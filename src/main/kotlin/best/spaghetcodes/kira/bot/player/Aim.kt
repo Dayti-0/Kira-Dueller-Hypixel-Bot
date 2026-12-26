@@ -1,6 +1,9 @@
 package best.spaghetcodes.kira.bot.player
 
 import best.spaghetcodes.kira.Kira
+import best.spaghetcodes.kira.bot.tuning.ArrowShot
+import best.spaghetcodes.kira.bot.tuning.BowCorrection
+import best.spaghetcodes.kira.bot.tuning.Learning
 import best.spaghetcodes.kira.utils.EntityUtils
 import best.spaghetcodes.kira.utils.Extensions.getVelocity
 import best.spaghetcodes.kira.utils.RandomUtils
@@ -8,6 +11,7 @@ import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.util.AxisAlignedBB
 import net.minecraft.util.MathHelper
 import kotlin.math.abs
+import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.hypot
 
@@ -32,8 +36,19 @@ object Aim {
     var flightMs = 0
         private set
 
+    private var arrowAim: ArrowShot? = null
+
+    /** De quoi la dernière flèche tirée a été visée : un nouvel objet pour chaque flèche. */
+    var lastArrow: ArrowShot? = null
+        private set
+
+    private val feetHeight = AverageHeight()
+
     /** Hauteur du regard imposée, en degrés (0 à l'horizontale, 90 vers le sol), le temps de jeter une potion. */
     var heldPitch: Float? = null
+
+    /** Cap imposé, comme l'angle de Minecraft : le temps de courir ailleurs que vers l'adversaire. */
+    var heldYaw: Float? = null
 
     /** Tourne le dos à l'adversaire et garde ce cap. */
     var isFleeing = false
@@ -52,17 +67,27 @@ object Aim {
         tracking = false
     }
 
+    /** À appeler quand le bot lâche la corde : cette flèche-là servira à corriger les suivantes. */
+    fun arrowShot() {
+        lastArrow = arrowAim
+    }
+
     /** Remet la visée à zéro entre deux parties. */
     fun reset() {
         tracking = false
         projectile = null
+        arrowAim = null
+        lastArrow = null
+        feetHeight.clear()
         heldPitch = null
+        heldYaw = null
         isFleeing = false
     }
 
     /** Appelé à chaque demi-tick. */
     fun tick(player: EntityPlayer, target: EntityPlayer?) {
         if (!tracking || target == null) return
+        feetHeight.add(target.posY)
         val settings = Kira.settings
         val distance = EntityUtils.getDistanceNoY(player, target)
         if (distance > settings.maxDistanceLook) return
@@ -74,7 +99,7 @@ object Aim {
         val pitch = ((wanted[1] - player.rotationPitch) + RandomUtils.randomDoubleInRange(-noise, noise)).toFloat()
 
         val slowdown = when {
-            distance <= 10f -> 1.0f
+            distance <= 10f || abs(yaw) > LARGE_TURN -> 1.0f
             distance <= 20f -> 0.6f
             distance <= 30f -> 0.4f
             else -> 0.2f
@@ -96,6 +121,7 @@ object Aim {
             }
         }
         heldPitch?.let { rotation[1] = it }
+        heldYaw?.let { rotation[0] = player.rotationYaw + MathHelper.wrapAngleTo180_float(it - player.rotationYaw) }
         return rotation
     }
 
@@ -154,30 +180,72 @@ object Aim {
      */
     private fun leadRotation(player: EntityPlayer, target: EntityPlayer, projectile: Projectile): FloatArray? {
         val velocity = target.getVelocity()
-        val height = target.posY + HIT_HEIGHT - (player.posY + player.getEyeHeight() - LAUNCH_DROP)
+        val hitHeight = if (projectile.isArrow) feetHeight.average + ArrowFlight.BODY_CENTER else target.posY + HIT_HEIGHT
+        val height = hitHeight - (player.posY + player.getEyeHeight() - LAUNCH_DROP)
+        var correction = BowCorrection.NONE
         var ticks = 0.0
+        var distance = 0.0
         var rotation: FloatArray? = null
         // La durée du vol dépend du point visé, et le point visé de la durée du vol
         repeat(3) {
-            val dx = target.posX + velocity.xCoord * (ticks + SIGHT_DELAY_TICKS) - player.posX
-            val dz = target.posZ + velocity.zCoord * (ticks + SIGHT_DELAY_TICKS) - player.posZ
-            val shot = projectile.aimAt(hypot(dx, dz), height) ?: return null
+            val lead = ticks + SIGHT_DELAY_TICKS + correction.lead
+            val dx = target.posX + velocity.xCoord * lead - player.posX
+            val dz = target.posZ + velocity.zCoord * lead - player.posZ
+            distance = hypot(dx, dz)
+            if (projectile.isArrow && Kira.settings.enableTuner) correction = Learning.bow.at(distance)
+            val shot = projectile.aimAt(distance, height + correction.height) ?: return null
             ticks = shot.ticks
             flightMs = (ticks * 50).toInt()
-            val yaw = (atan2(dz, dx) * 180.0 / Math.PI).toFloat() - 90.0f
+            val offset = asin((LAUNCH_SIDE / distance).coerceAtMost(1.0))
+            val yaw = Math.toDegrees(atan2(dz, dx) - offset).toFloat() - 90.0f
             rotation = floatArrayOf(
                 player.rotationYaw + MathHelper.wrapAngleTo180_float(yaw - player.rotationYaw), shot.pitch
             )
         }
+        if (projectile.isArrow) arrowAim = ArrowShot(distance, correction, velocity.xCoord, velocity.zCoord)
         return rotation
     }
+
+    /**
+     * Hauteur moyenne des pieds de l'adversaire sur la durée d'un saut. Impossible de savoir où il en sera de
+     * son saut quand la flèche arrivera : viser au milieu le touche presque toujours.
+     */
+    private class AverageHeight {
+        private val heights = DoubleArray(JUMP_HALF_TICKS)
+        private var count = 0
+
+        val average: Double
+            get() = heights.take(count).average()
+
+        fun add(y: Double) {
+            if (count < heights.size) {
+                heights[count++] = y
+            } else {
+                heights.copyInto(heights, 0, 1)
+                heights[heights.lastIndex] = y
+            }
+        }
+
+        fun clear() {
+            count = 0
+        }
+
+        private companion object {
+            /** Un saut sur place dure douze ticks. */
+            const val JUMP_HALF_TICKS = 24
+        }
+    }
+
+    /** Au-delà, il ne s'agit plus de suivre l'adversaire mais de se retourner : autant le faire vite. */
+    private const val LARGE_TURN = 30f
 
     /** L'adversaire est affiché en retard : trois ticks pour lisser ses déplacements, et un de latence. */
     private const val SIGHT_DELAY_TICKS = 4.0
 
-    /** Hauteur visée sur l'adversaire. Assez basse pour toucher aussi celui qui retombe d'un saut. */
+    /** Hauteur visée avec la canne ou une perle. */
     private const val HIT_HEIGHT = 0.7
 
-    /** Un projectile part 10 cm sous les yeux. */
+    /** Un projectile part 10 cm sous les yeux, et 16 cm à droite. */
     private const val LAUNCH_DROP = 0.1
+    private const val LAUNCH_SIDE = 0.16
 }

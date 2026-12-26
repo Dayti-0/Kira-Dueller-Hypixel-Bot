@@ -31,6 +31,8 @@ class MenuLayoutTest {
     @BeforeTest
     fun prepare() {
         Stats.load(folder.root)
+        // Les messages des autres tests sortent du journal, que la page « Diagnostic » affiche
+        repeat(250) { KiraLog.debug("") }
         KiraLog.info("Kira prêt")
     }
 
@@ -73,6 +75,7 @@ class MenuLayoutTest {
                     changeEverything(host)
                     host.isRunning = true
                     host.train(BotMode.CLASSIC, 200)
+                    host.shootArrows(1234)
                 }
                 val menu = MenuRobot(host, screen.width, screen.height, screen.scale, atlases.getValue(screen))
                 for (page in menu.window.pages) {

@@ -62,6 +62,13 @@ kira.stats.history=Historique
 kira.stats.empty=Aucune partie enregistrée pour l'instant
 
 # Apprentissage
+kira.learning.bow=Visée à l'arc
+kira.learning.bow.arrows=Flèches suivies
+kira.learning.bow.hits=Au but récemment
+kira.learning.bow.at=À %s blocs
+kira.learning.bow.centimeters=%s cm
+kira.learning.bow.info=Le bot regarde où passent ses flèches, et corrige tout seul sa visée selon la distance, dans tous les modes. Une correction de +20 cm veut dire qu'il vise 20 cm plus haut que le calcul d'origine.
+kira.learning.bow.reset=Oublier ces flèches
 kira.learning.mode=Mode étudié
 kira.learning.games=Parties apprises
 kira.learning.confirmed=Réglages confirmés
@@ -154,6 +161,10 @@ kira.setting.recentHitSelfTicks=Dernier coup reçu
 kira.setting.recentHitSelfTicks.info=Un coup reçu il y a moins longtemps annonce une riposte.
 kira.setting.recentHitTargetTicks=Dernier coup donné
 kira.setting.recentHitTargetTicks.info=Au-delà, le coup donné est trop ancien pour bloquer.
+
+kira.section.attitude=Attitude
+kira.setting.tauntSneak=Narguer un adversaire qui fuit
+kira.setting.tauntSneak.info=S'accroupit une ou deux fois quand l'adversaire s'éloigne pour se soigner, mais pas à chaque fois.
 
 kira.section.boxing=Boxing
 kira.setting.boxingFish=Passer au poisson

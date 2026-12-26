@@ -1,5 +1,6 @@
 package best.spaghetcodes.kira.gametest
 
+import best.spaghetcodes.kira.bot.player.ArrowFlight
 import net.minecraft.entity.Entity
 import net.minecraft.entity.EntityLivingBase
 import net.minecraft.entity.item.EntityEnderPearl
@@ -15,6 +16,7 @@ import net.minecraft.network.play.server.S45PacketTitle
 import net.minecraft.util.ChatComponentText
 import net.minecraft.world.WorldServer
 import net.minecraftforge.event.entity.living.LivingHurtEvent
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.math.hypot
 
 /**
@@ -24,10 +26,24 @@ import kotlin.math.hypot
  * Tout se passe sur le thread du serveur. Les compteurs sont lus par celui du jeu, d'où les @Volatile.
  *
  * @param isRigged le joueur ne peut pas gagner
+ * @param scene ce que fait l'adversaire au lieu de se battre, ou null
  */
-class Duel(val rules: Rules, private val world: WorldServer, private val player: EntityPlayerMP, private val isRigged: Boolean) {
+class Duel(
+    val rules: Rules, private val world: WorldServer, private val player: EntityPlayerMP,
+    private val isRigged: Boolean, private val scene: Scene?
+) {
 
     enum class State { WAITING, FIGHTING, OVER, FINISHED }
+
+    /** Une flèche tirée sur le joueur. */
+    class ArrowFaced(val arrow: EntityArrow, val distance: Double) {
+        @Volatile var isHit = false
+        val isOver: Boolean
+            get() = isHit || arrow.isDead || arrow.ticksExisted > 40
+    }
+
+    /** Là où une flèche du joueur est vraiment passée par rapport à l'adversaire. */
+    class ArrowPassed(val time: Long, val pass: ArrowFlight.Pass)
 
     @Volatile var state = State.WAITING
         private set
@@ -78,6 +94,16 @@ class Duel(val rules: Rules, private val world: WorldServer, private val player:
     @Volatile var sneaks = 0
         private set
 
+    /** Accroupissements pendant le combat : un nombre pour chaque suite. */
+    val taunts = CopyOnWriteArrayList<Int>()
+
+    /** Fois où l'adversaire a fui. */
+    val retreats: Int
+        get() = rival.retreats
+
+    val arrowsFaced = CopyOnWriteArrayList<ArrowFaced>()
+    val passes = CopyOnWriteArrayList<ArrowPassed>()
+
     val seconds: Int
         get() = fightTicks / TICKS_PER_SECOND
 
@@ -90,8 +116,13 @@ class Duel(val rules: Rules, private val world: WorldServer, private val player:
     @Volatile private var lastHealths: Pair<Float, Float>? = null
     private var wasHooked = false
     private var wasSneaking = false
+    private var sneakedAt = 0
 
-    private val rival = Rival(world)
+    /** Les flèches du joueur, suivies comme si rien ne les arrêtait. */
+    private val flights = ArrayList<ArrowFlight>()
+    @Volatile private var isStopped = false
+
+    private val rival = Rival(world, rules, scene)
     private var ticks = 0
     private var endedAt = 0
 
@@ -106,8 +137,20 @@ class Duel(val rules: Rules, private val world: WorldServer, private val player:
             State.OVER -> if (ticks == endedAt + 10) summary()
             State.FINISHED -> {}
         }
-        if (won != null && player.isSneaking && !wasSneaking) sneaks++
+        if (player.isSneaking && !wasSneaking) onSneak()
         wasSneaking = player.isSneaking
+    }
+
+    private fun onSneak() {
+        if (won != null) sneaks++
+        if (state != State.FIGHTING) return
+        if (taunts.isEmpty() || ticks - sneakedAt > TICKS_PER_SECOND) taunts += 1 else taunts[taunts.lastIndex]++
+        sneakedAt = ticks
+    }
+
+    /** Arrête là une situation qui a assez duré. */
+    fun stop() {
+        isStopped = true
     }
 
     private fun waitingTick() {
@@ -124,6 +167,7 @@ class Duel(val rules: Rules, private val world: WorldServer, private val player:
     }
 
     private fun spawnRival() {
+        if (scene == Scene.STEP) return
         rules.equip(rival)
         val center = rules.center
         rival.setPositionAndRotation(center.x + 0.5, center.y.toDouble(), center.z + 0.5 + rules.startDistance / 2, 180f, 0f)
@@ -139,6 +183,7 @@ class Duel(val rules: Rules, private val world: WorldServer, private val player:
 
     private fun start() {
         state = State.FIGHTING
+        if (scene == Scene.STEP) rules.setStep(world, isRaised = true)
         place()
         rules.equip(player)
         rival.target = player
@@ -151,12 +196,18 @@ class Duel(val rules: Rules, private val world: WorldServer, private val player:
 
     private fun fightingTick() {
         fightTicks++
+        flights.removeAll { flight ->
+            val pass = flight.step(rival.posX, rival.posY, rival.posZ)
+            if (pass != null && pass.side < MAX_SIDE) passes += ArrowPassed(System.currentTimeMillis(), pass)
+            pass != null
+        }
         when {
+            isStopped -> end(true)
             player.posY < rules.center.y - FALL_HEIGHT -> end(false)
             rival.posY < rules.center.y - FALL_HEIGHT -> end(true)
             rules.hitsToWin in 1..swordHits -> end(true)
             rules.hitsToWin in 1..hitsTaken -> end(false)
-            fightTicks >= MAX_SECONDS * TICKS_PER_SECOND -> end(swordHits + arrowHits >= hitsTaken)
+            fightTicks >= MAX_SECONDS * TICKS_PER_SECOND && scene == null -> end(swordHits + arrowHits >= hitsTaken)
         }
     }
 
@@ -177,7 +228,9 @@ class Duel(val rules: Rules, private val world: WorldServer, private val player:
             return
         }
         if (event.source.entity is EntityPlayer) count(victim, event.source.sourceOfDamage)
-        if (rules.isHarmless) event.ammount = 0f
+        val arrow = event.source.sourceOfDamage
+        if (victim === player && arrow is EntityArrow) arrowsFaced.firstOrNull { it.arrow === arrow }?.isHit = true
+        if (rules.isHarmless || scene != null) event.ammount = 0f
         if (isRigged) event.ammount *= if (victim === player) 6f else 0.1f
     }
 
@@ -200,7 +253,12 @@ class Duel(val rules: Rules, private val world: WorldServer, private val player:
     fun onSpawn(entity: Entity) {
         if (state != State.FIGHTING) return
         when (entity) {
-            is EntityArrow -> if (entity.shootingEntity === player) arrows++
+            is EntityArrow -> if (entity.shootingEntity === player) {
+                arrows++
+                flights += ArrowFlight(entity)
+            } else {
+                arrowsFaced += ArrowFaced(entity, distance)
+            }
             is EntityFishHook -> if (entity.angler === player) rods++
             is EntityEnderPearl -> if (entity.thrower === player) pearls++
             is EntityPotion -> if (entity.thrower === player) potions++
@@ -219,6 +277,7 @@ class Duel(val rules: Rules, private val world: WorldServer, private val player:
         state = State.OVER
         won = isWon
         endedAt = ticks
+        if (scene == Scene.STEP) rules.setStep(world, isRaised = false)
         lastHealths = healths
         rival.target = null
         player.inventory.clear()
@@ -265,6 +324,9 @@ class Duel(val rules: Rules, private val world: WorldServer, private val player:
         const val TICKS_PER_SECOND = 20
         const val MAX_SECONDS = 75
         const val FALL_HEIGHT = 8
+
+        /** Comme le bot, ne compte pas une flèche qui passe plus loin de l'adversaire. */
+        const val MAX_SIDE = 5.0
         const val PAPER_SLOT = 7
         const val RANKED = "§b[MVP§c+§b] ${Rival.NAME}"
         const val LINE = "§a▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬"

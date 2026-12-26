@@ -62,6 +62,13 @@ kira.stats.history=History
 kira.stats.empty=No game recorded yet
 
 # Learning
+kira.learning.bow=Bow aim
+kira.learning.bow.arrows=Arrows watched
+kira.learning.bow.hits=Recent hits
+kira.learning.bow.at=At %s blocks
+kira.learning.bow.centimeters=%s cm
+kira.learning.bow.info=The bot watches where its arrows go, and corrects its aim by itself depending on the distance, in every mode. A correction of +20 cm means it aims 20 cm higher than the original calculation.
+kira.learning.bow.reset=Forget these arrows
 kira.learning.mode=Mode shown
 kira.learning.games=Games learned from
 kira.learning.confirmed=Confirmed settings
@@ -154,6 +161,10 @@ kira.setting.recentHitSelfTicks=Last hit taken
 kira.setting.recentHitSelfTicks.info=A more recent hit taken means the opponent is hitting back.
 kira.setting.recentHitTargetTicks=Last hit landed
 kira.setting.recentHitTargetTicks.info=Beyond it, the hit landed is too old to block.
+
+kira.section.attitude=Attitude
+kira.setting.tauntSneak=Taunt an opponent who runs away
+kira.setting.tauntSneak.info=Sneaks once or twice when the opponent moves away to heal, but not every time.
 
 kira.section.boxing=Boxing
 kira.setting.boxingFish=Switch to the fish

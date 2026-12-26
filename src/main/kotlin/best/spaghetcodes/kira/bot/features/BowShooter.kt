@@ -7,12 +7,14 @@ import best.spaghetcodes.kira.bot.player.Inventory
 import best.spaghetcodes.kira.bot.player.Mouse
 import best.spaghetcodes.kira.bot.player.Projectile
 import best.spaghetcodes.kira.bot.waitUntil
+import best.spaghetcodes.kira.utils.Clock
 import best.spaghetcodes.kira.utils.RandomUtils
 
 /** Bande l'arc, attend d'être bien en face, tire, puis reprend l'épée. */
 class BowShooter {
 
     private val gesture = Script()
+    private var readyAt = 0L
     private var onDone: () -> Unit = {}
 
     var isDrawing = false
@@ -29,12 +31,14 @@ class BowShooter {
         gesture.run {
             val hold = RandomUtils.randomIntInRange(holdMs)
             isDrawing = true
+            readyAt = Clock.now() + hold
             Mouse.stopClicking()
             Aim.projectile = Projectile.arrow(hold)
             Mouse.rightClick(hold + EXTRA_AIM_MS)
             yield(hold.toLong())
             waitUntil(EXTRA_AIM_MS) { Aim.error <= AIM_TOLERANCE }
             Mouse.releaseRight()
+            Aim.arrowShot()
             isDrawing = false
             pause(90..150)
             finish()
@@ -50,6 +54,23 @@ class BowShooter {
             // La flèche part au tick suivant : changer d'objet avant l'annulerait
             yield(RELEASE_MS)
             finish()
+        }
+    }
+
+    /** Temps qu'il reste à bander l'arc, en millisecondes. */
+    val remainingMs: Long
+        get() = if (isDrawing) readyAt - Clock.now() else 0L
+
+    /** Renonce au tir sans gâcher la flèche : changer d'objet détend la corde. */
+    fun giveUp() {
+        if (!isDrawing) return
+        isDrawing = false
+        Aim.projectile = null
+        gesture.run {
+            if (!Inventory.select("sword")) Inventory.selectAnother()
+            // Relâcher avant que le jeu ait vu l'arc rangé ferait partir la flèche
+            yield(RELEASE_MS)
+            Mouse.releaseRight()
         }
     }
 

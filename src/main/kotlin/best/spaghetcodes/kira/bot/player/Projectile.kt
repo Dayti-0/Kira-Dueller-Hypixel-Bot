@@ -13,7 +13,9 @@ import kotlin.math.min
  * @param drag part de la vitesse gardée d'un tick au suivant
  * @param gravity vitesse de chute gagnée à chaque tick
  */
-class Projectile(private val speed: Double, private val drag: Double, private val gravity: Double) {
+class Projectile private constructor(
+    private val speed: Double, private val drag: Double, private val gravity: Double, val isArrow: Boolean = false
+) {
 
     /** Comment lancer : [pitch] en degrés, négatif vers le haut, et durée du vol en [ticks]. */
     class Shot(val pitch: Float, val ticks: Double)
@@ -43,7 +45,8 @@ class Projectile(private val speed: Double, private val drag: Double, private va
         /** Flèche tirée après avoir bandé l'arc pendant [drawMs] : la pleine charge demande une seconde. */
         fun arrow(drawMs: Int): Projectile {
             val charge = min(1.0, drawMs / 1000.0)
-            return Projectile(speed = 3.0 * (charge * charge + charge * 2) / 3, drag = 0.99, gravity = 0.05)
+            val speed = 3.0 * (charge * charge + charge * 2) / 3
+            return Projectile(speed, ArrowFlight.DRAG, ArrowFlight.GRAVITY, isArrow = true)
         }
     }
 }

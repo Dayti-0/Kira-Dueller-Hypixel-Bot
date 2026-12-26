@@ -76,6 +76,7 @@ class PreviewTest {
             settings.hitBlock = true
             settings.enableModeRotation = true
             train(BotMode.CLASSIC, 420)
+            shootArrows(128)
         }
         val menu = MenuRobot(host, WIDTH, HEIGHT, SCALE, atlas)
         for (page in menu.window.pages) {

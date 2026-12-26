@@ -11,7 +11,6 @@ import best.spaghetcodes.kira.bot.tuning.ParamValues
 import best.spaghetcodes.kira.utils.EntityUtils
 import best.spaghetcodes.kira.utils.Extensions.getVelocity
 import best.spaghetcodes.kira.utils.RandomUtils
-import best.spaghetcodes.kira.utils.WorldUtils
 import net.minecraft.entity.player.EntityPlayer
 import kotlin.math.abs
 
@@ -75,10 +74,9 @@ class Boxing(match: Match, values: ParamValues) : Strategy(match) {
         }
         if (sinceJump < params.jumpCooldownMs) return
 
-        val isBlocked = !WorldUtils.isPathClear(player, 2f)
         val isOpponentIdle = opponent.getVelocity().let { abs(it.xCoord) + abs(it.zCoord) } < 0.06 ||
             EntityUtils.entityFacingAway(player, opponent)
-        if (isBlocked || (!isExchanging && (distance > 8f || (distance > 4.8f && isOpponentIdle)))) hop(150..230)
+        if (!isExchanging && (distance > 8f || (distance > 4.8f && isOpponentIdle))) hop(150..230)
     }
 
     private fun hop(holdMs: IntRange) {

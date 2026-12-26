@@ -7,6 +7,7 @@ import best.spaghetcodes.kira.utils.Extensions.scale
 import net.minecraft.block.Block
 import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.init.Blocks
+import net.minecraft.util.AxisAlignedBB
 import net.minecraft.util.BlockPos
 import net.minecraft.util.Vec3
 
@@ -42,6 +43,14 @@ object WorldUtils {
     /** Vrai si le joueur est en l'air sans rien sous ses pieds : il tombe de la plateforme. */
     fun isFallingOff(player: EntityPlayer): Boolean =
         !player.onGround && FEET_OFFSETS.none { (x, z) -> !isVoid(player.posX + x, player.posY, player.posZ + z) }
+
+    /** Vrai s'il y a la place de sauter sur [distance] blocs dans cette direction : ni mur, ni vide. */
+    fun hasRoom(player: EntityPlayer, direction: Vec3, distance: Int): Boolean {
+        val path = player.entityBoundingBox.addCoord(direction.xCoord * distance, 0.0, direction.zCoord * distance)
+        val aboveStep = AxisAlignedBB(path.minX, path.minY + 1.0, path.minZ, path.maxX, path.maxY, path.maxZ)
+        return mc.theWorld.getCollidingBoundingBoxes(player, aboveStep).isEmpty() &&
+            (1..distance).none { isVoidTowards(player, direction, it.toFloat()) }
+    }
 
     private fun isVoidTowards(player: EntityPlayer, direction: Vec3, distance: Float): Boolean =
         isVoid(player.posX + direction.xCoord * distance, player.posY, player.posZ + direction.zCoord * distance)

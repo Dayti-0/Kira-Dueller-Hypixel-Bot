@@ -5,6 +5,7 @@ import best.spaghetcodes.kira.bot.Match
 import best.spaghetcodes.kira.bot.Script
 import best.spaghetcodes.kira.bot.ScriptScope
 import best.spaghetcodes.kira.bot.Strategy
+import best.spaghetcodes.kira.bot.features.ArrowDodge
 import best.spaghetcodes.kira.bot.features.BowShooter
 import best.spaghetcodes.kira.bot.features.OpponentWatch
 import best.spaghetcodes.kira.bot.features.RodParams
@@ -45,6 +46,7 @@ class OP(match: Match, values: ParamValues) : Strategy(match) {
     private val opponentWatch = OpponentWatch(values)
     private val bow = BowShooter()
     private val rod = RodTactics(RodParams(values), opponentWatch, bow)
+    private val arrowDodge = ArrowDodge(bow)
 
     // Potions et repas : un seul à la fois, et rien d'autre pendant ce temps
     private val potion = Script()
@@ -106,6 +108,7 @@ class OP(match: Match, values: ParamValues) : Strategy(match) {
         Aim.heldPitch = null
         Aim.isFleeing = false
         Mouse.startClicking()
+        if (!rod.isBusy && arrowDodge.tick(player, distance)) return
 
         updateJump(distance)
         moveForward(distance)

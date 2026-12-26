@@ -1,9 +1,14 @@
 package best.spaghetcodes.kira.bot.player
 
 import best.spaghetcodes.kira.core.mc
+import best.spaghetcodes.kira.utils.EntityUtils
+import best.spaghetcodes.kira.utils.Extensions.rotateLeft
+import best.spaghetcodes.kira.utils.Extensions.scale
 import best.spaghetcodes.kira.utils.RandomUtils
 import best.spaghetcodes.kira.utils.Task
 import best.spaghetcodes.kira.utils.Tasks
+import net.minecraft.entity.player.EntityPlayer
+import net.minecraft.util.Vec3
 
 /** Déplacements du bot : touches tenues, sauts, relance du sprint et pas de côté. */
 object Movement {
@@ -86,6 +91,17 @@ object Movement {
         stopLeft()
         stopRight()
     }
+
+    /** Direction dans laquelle les touches tenues emmènent le joueur, ou null s'il ne va nulle part. */
+    fun direction(player: EntityPlayer): Vec3? {
+        val forward = held(Key.FORWARD) - held(Key.BACK)
+        val left = held(Key.LEFT) - held(Key.RIGHT)
+        if (forward == 0 && left == 0) return null
+        val look = EntityUtils.get2dLookVec(player)
+        return look.scale(forward.toDouble()).add(look.rotateLeft(90.0).scale(left.toDouble())).normalize()
+    }
+
+    private fun held(key: Key): Int = if (Keys.isHeld(key)) 1 else 0
 
     /** Relâche toutes les touches de déplacement. */
     fun clearAll() {
