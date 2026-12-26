@@ -90,6 +90,9 @@ val gameTest: SourceSet by sourceSets.creating {
 }
 
 kotlin {
+    // La version de Java du jeu. Avec une plus récente, le code pourrait appeler des fonctions qui n'y existent pas
+    jvmToolchain { (this as JavaToolchainSpec).languageVersion.set(JavaLanguageVersion.of(8)) }
+
     sourceSets["main"].kotlin.srcDir(generateBuildInfo)
     for (name in listOf("test", "gameTest")) sourceSets[name].kotlin.srcDir("src/testShared/kotlin")
     target.compilations["gameTest"].associateWith(target.compilations["main"])
@@ -150,10 +153,6 @@ tasks {
         val values = mapOf("version" to project.version, "mcversion" to minecraftVersion)
         inputs.properties(values)
         filesMatching("mcmod.info") { expand(values) }
-    }
-
-    withType<JavaCompile> {
-        options.release.set(8)
     }
 
     test {

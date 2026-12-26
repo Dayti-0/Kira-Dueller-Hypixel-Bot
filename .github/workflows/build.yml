@@ -24,11 +24,14 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Installer Java 17 (Gradle)
+      # Gradle tourne avec Java 17 ; le mod est compilé et testé avec Java 8, comme le jeu
+      - name: Installer Java 8 et 17
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: |
+            8
+            17
 
       # Vérifie aussi l'intégrité du Gradle Wrapper
       - name: Préparer Gradle

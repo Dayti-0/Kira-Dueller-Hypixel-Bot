@@ -158,7 +158,7 @@ Il ne remplace pas une partie sur Hypixel : l'adversaire est simple, il n'y a pa
 
 ## La compilation
 
-- Gradle demande un JDK 17, le mod est compilé pour Java 8.
+- Gradle tourne avec un JDK 17, mais compile et teste le mod avec Java 8, comme le jeu. Avec une version plus récente, le code peut appeler des fonctions que le jeu n'a pas : tout compile, puis Minecraft se ferme dès le premier appel.
 - La version du mod n'est écrite que dans `build.gradle.kts`.
 - Le `.jar` contient tout ce qu'il lui faut. La bibliothèque standard de Kotlin y est renommée, pour ne pas se mélanger à celle d'un autre mod. Mixin garde son nom : Forge doit le trouver.
 - Le seul mixin, `MixinModList`, retire Kira de la liste des mods envoyée au serveur.

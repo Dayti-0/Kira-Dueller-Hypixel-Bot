@@ -105,7 +105,7 @@ Ouvrez la page « Diagnostic » : elle signale les touches manquantes, les racco
 
 ## Développement
 
-Il faut un JDK 17 pour Gradle. Le mod lui-même est compilé pour Java 8.
+Il faut un JDK 17 pour lancer Gradle. Le mod, lui, est compilé et testé avec Java 8, la version du jeu : Gradle le trouve sur l'ordinateur, ou le télécharge.
 
 ```bash
 ./gradlew test    # les tests seuls ; les images du menu arrivent dans build/previews
