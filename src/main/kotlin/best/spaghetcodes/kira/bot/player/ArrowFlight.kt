@@ -1,5 +1,6 @@
 package best.spaghetcodes.kira.bot.player
 
+import net.minecraft.entity.Entity
 import net.minecraft.entity.projectile.EntityArrow
 import kotlin.math.hypot
 
@@ -13,8 +14,6 @@ class ArrowFlight(
     private var x: Double, private var y: Double, private var z: Double,
     private var motionX: Double, private var motionY: Double, private var motionZ: Double
 ) {
-    constructor(arrow: EntityArrow) : this(arrow.posX, arrow.posY, arrow.posZ, arrow.motionX, arrow.motionY, arrow.motionZ)
-
     /**
      * La flèche au moment où elle passe à hauteur d'un joueur.
      *
@@ -47,14 +46,18 @@ class ArrowFlight(
         val pass = if (part > 1.0) null else Pass(
             ticks + part, x + motionX * part - feetX, y + motionY * part - feetY, z + motionZ * part - feetZ
         )
+        move()
+        ticks++
+        return pass
+    }
+
+    private fun move() {
         x += motionX
         y += motionY
         z += motionZ
         motionX *= DRAG
         motionY = motionY * DRAG - GRAVITY
         motionZ *= DRAG
-        ticks++
-        return pass
     }
 
     /** Où la flèche passerait si le joueur restait là. Null si elle n'arrive pas en [maxTicks] ticks. */
@@ -70,5 +73,49 @@ class ArrowFlight(
 
         /** Une flèche touche de 30 cm sous les pieds à 30 cm au-dessus de la tête : voilà le milieu. */
         const val BODY_CENTER = 0.9
+
+        /**
+         * Le vol d'une flèche sur le serveur, au moment présent.
+         *
+         * Ce n'est pas tout à fait celui que montre le jeu. Le serveur annonce le départ de la flèche, puis aussitôt
+         * sa place un tick plus tard : le jeu l'y avance, mais lui garde sa vitesse de départ. À l'écran, elle vole
+         * donc trop haut, d'un demi-bloc à 30 blocs. Ici, le vol est refait depuis [shooter], celui qui a tiré.
+         */
+        fun of(arrow: EntityArrow, shooter: Entity?): ArrowFlight = of(
+            arrow.posX, arrow.posY, arrow.posZ, arrow.motionX, arrow.motionY, arrow.motionZ, arrow.ticksExisted,
+            shooter?.posX, shooter?.posZ
+        )
+
+        internal fun of(
+            shownX: Double, shownY: Double, shownZ: Double, shownMotionX: Double, shownMotionY: Double, shownMotionZ: Double,
+            shownTicks: Int, shooterX: Double?, shooterZ: Double?
+        ): ArrowFlight {
+            var x = shownX
+            var y = shownY
+            var z = shownZ
+            var motionX = shownMotionX
+            var motionY = shownMotionY
+            var motionZ = shownMotionZ
+            repeat(shownTicks) {
+                motionX /= DRAG
+                motionY = (motionY + GRAVITY) / DRAG
+                motionZ /= DRAG
+                x -= motionX
+                y -= motionY
+                z -= motionZ
+            }
+            // Partie un tick devant le tireur : le jeu l'avait avancée
+            val speed = hypot(motionX, motionZ)
+            val wasMoved = shooterX == null || shooterZ == null ||
+                (x - shooterX) * motionX + (z - shooterZ) * motionZ > speed * speed / 2
+            if (wasMoved) {
+                x -= motionX
+                y -= motionY
+                z -= motionZ
+            }
+            val flight = ArrowFlight(x, y, z, motionX, motionY, motionZ)
+            repeat(if (wasMoved) shownTicks + 1 else shownTicks) { flight.move() }
+            return flight
+        }
     }
 }
