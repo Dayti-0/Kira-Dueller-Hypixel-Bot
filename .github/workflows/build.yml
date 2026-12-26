@@ -1,7 +1,9 @@
 name: Build Kira
 
 on:
-  # Chaque pull request est compilée et testée ; le lancement manuel reste possible.
+  # Chaque changement est compilé et testé, qu'il arrive sur main ou dans une pull request
+  push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -10,7 +12,8 @@ permissions:
 
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  # Sur main, un essai commencé va au bout : il dit si cette version-là marche
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -38,8 +41,6 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
-          # Rien ne tourne sur la branche principale : chaque pull request garde donc son propre cache
-          cache-read-only: false
 
       # Télécharge Minecraft, Forge et les mappings. Seule cette étape dépend du réseau :
       # elle est réessayée, la compilation et les tests ne le sont pas.
@@ -107,7 +108,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [menu, duels-1, duels-2, situations-1, situations-2, enchainement, options, reconnexion, limites]
+        part: [menu, epee, duels-1, duels-2, situations-1, situations-2, enchainement, options, reconnexion, limites]
 
     steps:
       - name: Récupérer le code

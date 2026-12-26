@@ -38,6 +38,8 @@ Entre deux combats, il peut aussi :
 - **apprendre** : à chaque partie il essaie des réglages proches de ceux d'origine, et revient plus souvent à ceux qui gagnent ;
 - **compter les résultats**, y compris ceux de vos propres duels si vous le demandez.
 
+Que vous jouiez ou que ce soit le bot, l'épée s'anime comme en 1.7, avec son « block hit » : elle finit son coup même en parant. Seule l'image change, et la page « Affichage » permet de revenir à l'épée de la 1.8.
+
 ## Installation
 
 1. Installez [Forge 11.15.1.2318 pour Minecraft 1.8.9](https://files.minecraftforge.net/net/minecraftforge/forge/index_1.8.9.html).
@@ -114,7 +116,7 @@ Il faut un JDK 17 pour lancer Gradle. Le mod, lui, est compilé et testé avec J
 ./gradlew build   # les tests, puis le mod dans build/libs
 ```
 
-Chaque pull request est compilée et testée en ligne, puis essayée dans un vrai Minecraft 1.8.9 : un second mod y joue le rôle d'Hypixel et de l'adversaire, et vérifie ce que fait le bot. Le `.jar` et les captures d'écran sont joints à chaque exécution, dans l'onglet [Actions](https://github.com/Dayti-0/Kira-Dueller-Hypixel-Bot/actions).
+Chaque changement, sur `main` ou dans une pull request, est compilé et testé en ligne, puis essayé dans un vrai Minecraft 1.8.9 : un second mod y joue le rôle d'Hypixel et de l'adversaire, et vérifie ce que fait le bot. Le `.jar` et les captures d'écran sont joints à chaque exécution, dans l'onglet [Actions](https://github.com/Dayti-0/Kira-Dueller-Hypixel-Bot/actions).
 
 [docs/architecture.md](docs/architecture.md) explique comment le code est organisé, et comment ajouter un mode ou un réglage.
 

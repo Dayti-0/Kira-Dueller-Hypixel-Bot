@@ -244,6 +244,10 @@ kira.setting.hudScale.info=Se règle aussi à la molette pendant le déplacement
 kira.setting.hudPosition=Position de l'affichage
 kira.setting.hudPosition.info=Se place à la souris, directement sur l'écran.
 
+kira.section.sword=Épée
+kira.setting.oldSword=Épée comme en 1.7
+kira.setting.oldSword.info=Le « block hit » est de retour : l'épée finit son coup même en parant. Seule l'image change, pas la portée ni les dégâts.
+
 kira.section.camera=Caméra
 kira.setting.cinematicCamera=Caméra cinématique
 kira.setting.cinematicCamera.info=Filme le combat de côté et de plus loin. Le bot joue de la même façon.

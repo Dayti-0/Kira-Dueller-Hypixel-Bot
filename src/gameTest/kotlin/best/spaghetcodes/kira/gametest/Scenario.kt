@@ -31,6 +31,7 @@ object Scenario {
             Chapter("Affichage en jeu") { hud() },
             Chapter("Commandes") { commands() }
         ),
+        "epee" to listOf(Chapter("Épée comme en 1.7") { oldSword() }),
         "duels-1" to listOf(Chapter("Un duel par mode") { duels(BotMode.CLASSIC, BotMode.CLASSIC_V2, BotMode.OP, BotMode.COMBO) }),
         "duels-2" to listOf(Chapter("Un duel par mode") { duels(BotMode.SUMO, BotMode.BOXING, BotMode.BOW, BotMode.BLITZ) }),
         "situations-1" to listOf(

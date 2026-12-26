@@ -23,6 +23,7 @@ Le mod est réécrit : nouveau menu, nouveau moteur de combat, nouvel apprentiss
 - **Rotation.** Autant de modes que voulu, dans l'ordre choisi, au lieu de trois.
 - **Pause entre deux parties.** Réglable après une victoire et après une défaite.
 - **Prédiction.** Tous les réglages de ce mode du « Hit & Block » sont maintenant dans le menu.
+- **Épée comme en 1.7.** Le « block hit » est de retour : l'épée finit son coup même en parant, et se tient dans la main comme avant la 1.8. Seule l'image change, et la page « Affichage » permet de revenir à l'épée de la 1.8.
 
 ### Combat
 
