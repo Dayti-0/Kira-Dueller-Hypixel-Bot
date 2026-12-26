@@ -1,9 +1,14 @@
 package best.spaghetcodes.kira.bot.bots
 
+import best.spaghetcodes.kira.bot.features.RodParams
+import best.spaghetcodes.kira.bot.features.fixedRodTimings
 import best.spaghetcodes.kira.bot.tuning.ParamValues
 import best.spaghetcodes.kira.bot.tuning.paramSpace
 
-/** Réglages communs aux deux façons de jouer Classic. Distances en blocs, durées en millisecondes. */
+/**
+ * Réglages communs aux deux façons de jouer Classic, à part ceux de la canne ([RodParams]).
+ * Distances en blocs, durées en millisecondes.
+ */
 class ClassicParams(v: ParamValues) {
 
     // Arc
@@ -17,31 +22,6 @@ class ClassicParams(v: ParamValues) {
     val reserveTightMs by v.int
     val earlyReserve by v.int
     val midReserve by v.int
-
-    // Observation de l'adversaire
-    val stillFrameThreshold by v.double
-    val stillFramesNeeded by v.int
-    val bowSlowThreshold by v.double
-    val bowSlowFramesNeeded by v.int
-
-    // Canne
-    val rodCdCloseMsBase by v.int
-    val rodCdBiasMax by v.float
-    val rodBanMeleeDist by v.float
-    val rodClose = v.floats("rodCloseMin", "rodCloseMax")
-    val rodMain = v.floats("rodMainMin", "rodMainMax")
-    val rodIntercept = v.floats("rodInterceptMin", "rodInterceptMax")
-    val rodMidInstant = v.floats("rodMidInstantMin", "rodMidInstantMax")
-    val rodMaxRangeHard by v.float
-    val farThreshold by v.float
-    val reentryRodGraceMs by v.int
-    val rodHoldMid = v.ints("rodHoldMidMinMs", "rodHoldMidMaxMs")
-    val rodAntiSpamClosePassive = v.ints("rodAntiSpamClosePassiveMin", "rodAntiSpamClosePassiveMax")
-    val rodAntiSpamMidPassive = v.ints("rodAntiSpamMidPassiveMin", "rodAntiSpamMidPassiveMax")
-    val rodAntiSpamFarPassive = v.ints("rodAntiSpamFarPassiveMin", "rodAntiSpamFarPassiveMax")
-    val rodAntiSpamCloseActive = v.ints("rodAntiSpamCloseActiveMin", "rodAntiSpamCloseActiveMax")
-    val rodAntiSpamMidActive = v.ints("rodAntiSpamMidActiveMin", "rodAntiSpamMidActiveMax")
-    val rodAntiSpamFarActive = v.ints("rodAntiSpamFarActiveMin", "rodAntiSpamFarActiveMax")
 
     // Parade à l'épée
     val parryCloseCancelDist by v.float
@@ -94,21 +74,7 @@ class ClassicParams(v: ParamValues) {
             fixed("openVolleyMax", 2)
             fixed("earlyReserve", 3)
             fixed("midReserve", 2)
-            fixed("reentryRodGraceMs", 300)
-            fixed("rodHoldMidMinMs", 208)
-            fixed("rodHoldMidMaxMs", 232)
-            fixed("rodAntiSpamClosePassiveMin", 340)
-            fixed("rodAntiSpamClosePassiveMax", 420)
-            fixed("rodAntiSpamMidPassiveMin", 520)
-            fixed("rodAntiSpamMidPassiveMax", 680)
-            fixed("rodAntiSpamFarPassiveMin", 520)
-            fixed("rodAntiSpamFarPassiveMax", 700)
-            fixed("rodAntiSpamCloseActiveMin", 260)
-            fixed("rodAntiSpamCloseActiveMax", 320)
-            fixed("rodAntiSpamMidActiveMin", 380)
-            fixed("rodAntiSpamMidActiveMax", 520)
-            fixed("rodAntiSpamFarActiveMin", 400)
-            fixed("rodAntiSpamFarActiveMax", 560)
+            fixedRodTimings()
             fixed("allowParryDelayMs", 2800)
             fixed("closeBurstWindowMinMs", 280)
             fixed("closeBurstWindowMaxMs", 420)

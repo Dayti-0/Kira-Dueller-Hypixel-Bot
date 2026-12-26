@@ -30,22 +30,25 @@ object WorldUtils {
     fun isPathClear(player: EntityPlayer, distance: Float): Boolean =
         blockInFront(player, distance, 0.5f) == Blocks.air
 
+    /** Vrai s'il n'y a que du vide à [distance] blocs devant le joueur. */
+    fun isVoidAhead(player: EntityPlayer, distance: Float): Boolean = isVoidTowards(player, EntityUtils.get2dLookVec(player), distance)
+
     /** Vrai s'il y a du vide derrière le joueur, à moins de [distance] blocs. */
-    fun airInBack(player: EntityPlayer, distance: Float): Boolean {
+    fun isVoidBehind(player: EntityPlayer, distance: Int): Boolean {
         val back = EntityUtils.get2dLookVec(player).rotateLeft(180.0)
-        val feet = player.position
-        val y = feet.y - if (player.onGround) 0.2 else 1.4
-        return (1..distance.toInt()).any { step ->
-            block(BlockPos(feet.x + back.xCoord * step, y, feet.z + back.zCoord * step)) == Blocks.air
-        }
+        return (1..distance).any { isVoidTowards(player, back, it.toFloat()) }
     }
 
-    /** Vrai si le joueur est en l'air sans rien sous lui sur quatre blocs : il tombe de la plateforme. */
-    fun entityOffEdge(player: EntityPlayer): Boolean {
-        if (player.onGround) return false
-        val below = player.positionVector.addVector(0.0, -4.0, 0.0)
-        return FEET_OFFSETS.none { (x, z) -> block(BlockPos(below.addVector(x, 0.0, z))) != Blocks.air }
-    }
+    /** Vrai si le joueur est en l'air sans rien sous ses pieds : il tombe de la plateforme. */
+    fun isFallingOff(player: EntityPlayer): Boolean =
+        !player.onGround && FEET_OFFSETS.none { (x, z) -> !isVoid(player.posX + x, player.posY, player.posZ + z) }
+
+    private fun isVoidTowards(player: EntityPlayer, direction: Vec3, distance: Float): Boolean =
+        isVoid(player.posX + direction.xCoord * distance, player.posY, player.posZ + direction.zCoord * distance)
+
+    /** Regarde plusieurs blocs plus bas : en plein saut, le sol est loin sous les pieds. */
+    private fun isVoid(x: Double, y: Double, z: Double): Boolean =
+        (0 until VOID_DEPTH).all { block(BlockPos(x, y - 0.2 - it, z)) == Blocks.air }
 
     /** Vrai si aller à gauche rapproche de [point], faux si c'est à droite. */
     fun leftOrRightToPoint(player: EntityPlayer, point: Vec3): Boolean {
@@ -60,5 +63,8 @@ object WorldUtils {
 
     private fun block(pos: BlockPos): Block = mc.theWorld.getBlockState(pos).block
 
-    private val FEET_OFFSETS = listOf(0.2 to 0.0, 0.0 to 0.2, -0.2 to 0.0, 0.2 to -0.2)
+    /** Un saut monte à 1,25 bloc, et certaines plateformes ont des marches. */
+    private const val VOID_DEPTH = 4
+
+    private val FEET_OFFSETS = listOf(0.3 to 0.0, 0.0 to 0.3, -0.3 to 0.0, 0.0 to -0.3)
 }

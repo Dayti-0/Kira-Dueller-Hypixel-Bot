@@ -1,7 +1,9 @@
 package best.spaghetcodes.kira.bot.features
 
 import best.spaghetcodes.kira.bot.player.Movement
+import best.spaghetcodes.kira.utils.Clock
 import best.spaghetcodes.kira.utils.RandomUtils
+import kotlin.math.abs
 
 /** Côté vers lequel se décaler. */
 enum class Side {
@@ -18,6 +20,63 @@ enum class Side {
         fun left(isLeft: Boolean): Side = if (isLeft) LEFT else RIGHT
 
         fun random(): Side = if (RandomUtils.randomIntInRange(0, 1) == 1) RIGHT else LEFT
+    }
+}
+
+/**
+ * Rythme de pas de côté difficile à suivre : des allers-retours très rapides, puis un côté tenu un
+ * court moment, et ainsi de suite.
+ *
+ * @param burstChance chances, sur 100, de choisir les allers-retours
+ */
+class BurstStrafe(
+    private val burstWindow: IntRange,
+    private val burstFlip: IntRange,
+    private val holdWindow: IntRange,
+    private val burstChance: Int = 50
+) {
+    /** Côté du moment. Peut être imposé : le rythme repart de là. */
+    var side = Side.random()
+
+    private var isBurst = true
+    private var windowEndsAt = 0L
+    private var flipAt = 0L
+
+    /** À appeler à chaque passage. */
+    fun update() {
+        val now = Clock.now()
+        if (now >= windowEndsAt) {
+            val roll = RandomUtils.randomIntInRange(0, 99)
+            isBurst = roll < burstChance
+            if (isBurst) {
+                windowEndsAt = now + RandomUtils.randomIntInRange(burstWindow)
+                flipAt = now + RandomUtils.randomIntInRange(burstFlip)
+            } else {
+                windowEndsAt = now + RandomUtils.randomIntInRange(holdWindow)
+                side = Side.left(roll < (burstChance + 100) / 2)
+            }
+        } else if (isBurst && now >= flipAt) {
+            side = side.opposite
+            flipAt = now + RandomUtils.randomIntInRange(burstFlip)
+        }
+    }
+}
+
+/** Repère un face-à-face figé : l'écart ne change plus de [step] blocs pendant [delayMs]. */
+class StallDetector(private val step: Float, private val delayMs: Int) {
+    private var reference = 0f
+    private var since = 0L
+
+    /** À appeler à chaque passage. Ne répond oui qu'une fois par période. */
+    fun isStalled(distance: Float): Boolean {
+        val now = Clock.now()
+        if (since == 0L || abs(distance - reference) >= step) {
+            reference = distance
+            since = now
+        }
+        if (now - since < delayMs) return false
+        since = now
+        return true
     }
 }
 

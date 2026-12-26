@@ -15,6 +15,10 @@ class Match(val mode: BotMode, val startedAt: Long) {
     var combo = 0
         internal set
 
+    /** Coups reçus d'affilée sans en rendre, remis à zéro de la même façon. */
+    var opponentCombo = 0
+        internal set
+
     /** Heure du dernier coup donné et du dernier coup reçu, 0 s'il n'y en a pas encore eu. */
     var lastHitLandedAt = 0L
         private set
@@ -54,17 +58,22 @@ class Match(val mode: BotMode, val startedAt: Long) {
         lastHitLandedAt = now
         hitsLanded++
         combo++
+        opponentCombo = 0
     }
 
     internal fun hitTaken(now: Long) {
         lastHitTakenAt = now
         hitsTaken++
         combo = 0
+        opponentCombo++
     }
 
     /** À appeler après la stratégie, une fois par passage. */
     internal fun endOfTick(distance: Float) {
-        if (distance > COMBO_BREAK_DISTANCE) combo = 0
+        if (distance > COMBO_BREAK_DISTANCE) {
+            combo = 0
+            opponentCombo = 0
+        }
         previousDistance = distance
     }
 

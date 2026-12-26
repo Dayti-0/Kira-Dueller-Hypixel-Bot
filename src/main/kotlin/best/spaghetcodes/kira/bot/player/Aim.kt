@@ -21,12 +21,8 @@ object Aim {
     /** Vise le point où sera l'adversaire quand le projectile arrivera. */
     var leadsTarget = false
 
-    /** Regarde à l'horizontale pour jeter une potion à ses pieds. */
-    var isSplashing = false
-        set(value) {
-            field = value
-            splashPitch = null
-        }
+    /** Hauteur du regard imposée, en degrés (0 à l'horizontale, 90 vers le sol), le temps de jeter une potion. */
+    var heldPitch: Float? = null
 
     /** Tourne le dos à l'adversaire et garde ce cap. */
     var isFleeing = false
@@ -38,7 +34,6 @@ object Aim {
     /** Correction verticale apprise pour l'arc, en degrés. */
     var bowPitchBias = 0f
 
-    private var splashPitch: Float? = null
     private var fleeRotation: FloatArray? = null
 
     fun start() {
@@ -53,7 +48,7 @@ object Aim {
     fun reset() {
         tracking = false
         leadsTarget = false
-        isSplashing = false
+        heldPitch = null
         isFleeing = false
         bowPitchBias = 0f
     }
@@ -93,9 +88,7 @@ object Aim {
                 fleeRotation = it
             }
         }
-        if (isSplashing) {
-            rotation[1] = splashPitch ?: RandomUtils.randomDoubleInRange(-2.0, 2.0).toFloat().also { splashPitch = it }
-        }
+        heldPitch?.let { rotation[1] = it }
         return rotation
     }
 
@@ -116,7 +109,7 @@ object Aim {
         val pitch = (-(atan2(dy, distance) * 180.0 / Math.PI)).toFloat()
 
         val onTarget = EntityUtils.crossHairDistance(yaw, pitch, player) <= 6 && distance !in 2.5..4.0
-        if (onTarget && !leadsTarget && !isSplashing) return floatArrayOf(player.rotationYaw, player.rotationPitch)
+        if (onTarget && !leadsTarget && heldPitch == null) return floatArrayOf(player.rotationYaw, player.rotationPitch)
 
         return floatArrayOf(
             player.rotationYaw + MathHelper.wrapAngleTo180_float(yaw - player.rotationYaw),

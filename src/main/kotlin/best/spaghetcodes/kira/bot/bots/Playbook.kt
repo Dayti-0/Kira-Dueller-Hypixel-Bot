@@ -11,7 +11,11 @@ class Playbook(val params: ParamSpace, val create: (Match, ParamValues) -> Strat
 
 private val playbooks = mapOf(
     BotMode.CLASSIC to Playbook(ClassicParams.CLASSIC, ::Classic),
-    BotMode.CLASSIC_V2 to Playbook(ClassicParams.CLASSIC_V2, ::ClassicV2)
+    BotMode.CLASSIC_V2 to Playbook(ClassicParams.CLASSIC_V2, ::ClassicV2),
+    BotMode.OP to Playbook(OpParams.OP, ::OP),
+    BotMode.COMBO to Playbook(ComboParams.COMBO, ::Combo),
+    BotMode.SUMO to Playbook(SumoParams.SUMO, ::Sumo),
+    BotMode.BOXING to Playbook(BoxingParams.BOXING, ::Boxing)
 )
 
 val BotMode.playbook: Playbook

@@ -1,11 +1,12 @@
 package best.spaghetcodes.kira.bot.bots
 
-import best.spaghetcodes.kira.bot.Bot
 import best.spaghetcodes.kira.bot.Match
 import best.spaghetcodes.kira.bot.Strategy
 import best.spaghetcodes.kira.bot.features.BowShooter
+import best.spaghetcodes.kira.bot.features.BurstStrafe
 import best.spaghetcodes.kira.bot.features.OpponentWatch
-import best.spaghetcodes.kira.bot.features.RodCaster
+import best.spaghetcodes.kira.bot.features.RodParams
+import best.spaghetcodes.kira.bot.features.RodTactics
 import best.spaghetcodes.kira.bot.features.Side
 import best.spaghetcodes.kira.bot.features.Strafe
 import best.spaghetcodes.kira.bot.features.SwordParry
@@ -13,6 +14,7 @@ import best.spaghetcodes.kira.bot.player.Aim
 import best.spaghetcodes.kira.bot.player.Inventory
 import best.spaghetcodes.kira.bot.player.Mouse
 import best.spaghetcodes.kira.bot.player.Movement
+import best.spaghetcodes.kira.bot.tuning.ParamValues
 import best.spaghetcodes.kira.utils.EntityUtils
 import best.spaghetcodes.kira.utils.RandomUtils
 import best.spaghetcodes.kira.utils.WorldUtils
@@ -26,14 +28,14 @@ import kotlin.math.max
  * [Classic] et [ClassicV2] partagent tout le combat et ne diffèrent que par leurs réglages, leur
  * début de partie, leurs sauts et la façon de parer les flèches.
  */
-abstract class RodBowFighter(match: Match, private val params: ClassicParams) : Strategy(match) {
+abstract class RodBowFighter(match: Match, values: ParamValues) : Strategy(match) {
 
+    private val params = ClassicParams(values)
+    private val rodParams = RodParams(values)
+    protected val opponentWatch = OpponentWatch(values)
     protected val bow = BowShooter()
-    protected val rod = RodCaster(params.rodCdCloseMsBase, params.rodCdBiasMax)
     protected val parry = SwordParry(params.parryHold, params.parryCooldownMs, params.parryJumpCd)
-    protected val opponentWatch = OpponentWatch(
-        params.stillFrameThreshold, params.stillFramesNeeded, params.bowSlowThreshold, params.bowSlowFramesNeeded
-    )
+    private val rod = RodTactics(rodParams, opponentWatch, bow)
 
     /** Début réel du combat, une fois le joueur en état de bouger. */
     protected var fightStartedAt = 0L
@@ -49,18 +51,10 @@ abstract class RodBowFighter(match: Match, private val params: ClassicParams) : 
     private var openShotAt = 0L
     private var reactiveShotAt = 0L
 
-    // Canne
-    private var antiSpamUntil = 0L
-    private var farSince = 0L
-    private var reentryUntil = 0L
-
     // Déplacement
     private var pushForwardUntil = 0L
-    private var strafeSide = Side.random()
+    private val burstStrafe = BurstStrafe(params.closeBurstWindow, params.closeBurstFlip, params.closeHoldWindow)
     private var strafeChangedAt = 0L
-    private var isBurstStrafing = true
-    private var closeStrafeUntil = 0L
-    private var strafeFlipAt = 0L
 
     // --- Ce qui change d'une version à l'autre
 
@@ -115,21 +109,19 @@ abstract class RodBowFighter(match: Match, private val params: ClassicParams) : 
         Mouse.startClicking()
         updateJump(player, distance)
 
-        val approaching = match.previousDistance > 0f && match.previousDistance - distance >= 0.15f
-        noticeReentry(now, distance, approaching)
         opponentWatch.update(opponent)
+        rod.observe(opponent, distance)
         if (player.hurtTime > 0) hurtAt = now
 
         jumpOverBlock(player, distance)
-        moveForward(now, distance, approaching)
+        moveForward(now, distance)
         if (distance < 1.5f && !isBusy() && !Inventory.isHolding("sword")) Inventory.select("sword")
         if (bow.isDrawing && distance < params.bowCancelCloseDist) bow.cancel()
-        rod.watch(opponent)
         updateParry(player, distance)
         if (!isBusy() && !Mouse.isRightDown && now - hurtAt > 260) jumpToClose(player, opponent, distance)
 
+        if (rod.tryCast(player, opponent, distance, isBowThreat)) return
         val turnsAway = EntityUtils.entityFacingAway(player, opponent)
-        if (tryRod(player, opponent, distance, approaching, turnsAway)) return
         if (tryBow(player, distance, turnsAway)) return
         strafe(player, distance, turnsAway)
     }
@@ -137,17 +129,8 @@ abstract class RodBowFighter(match: Match, private val params: ClassicParams) : 
     /** Un projectile est en route : ni canne, ni arc, ni parade pour l'instant. */
     protected fun isBusy(): Boolean = Aim.leadsTarget || rod.isBusy
 
-    private fun noticeReentry(now: Long, distance: Float, approaching: Boolean) {
-        if (distance > params.farThreshold) {
-            if (farSince == 0L) farSince = now
-            return
-        }
-        // L'adversaire revient de loin : la canne est permise tout de suite pour l'accueillir
-        if (farSince != 0L && now - farSince >= 500 && approaching) reentryUntil = now + params.reentryRodGraceMs
-        farSince = 0L
-    }
-
-    private fun moveForward(now: Long, distance: Float, approaching: Boolean) {
+    private fun moveForward(now: Long, distance: Float) {
+        val approaching = match.previousDistance > 0f && match.previousDistance - distance >= 0.15f
         val pushedBack = match.previousDistance > 0f && distance - match.previousDistance > 0.6f
         if (pushedBack) pushForwardUntil = max(pushForwardUntil, now + 200)
 
@@ -173,55 +156,6 @@ abstract class RodBowFighter(match: Match, private val params: ClassicParams) : 
 
     protected open fun onHop() {}
 
-    // --- Canne
-
-    private fun tryRod(
-        player: EntityPlayer, opponent: EntityPlayer, distance: Float, approaching: Boolean, turnsAway: Boolean
-    ): Boolean {
-        val now = now()
-        val isReentry = now < reentryUntil
-        if (isBusy() && !isReentry) return false
-        if (Mouse.isRightDown && !Bot.isBlocking && !isReentry) return false
-        if (distance <= params.rodBanMeleeDist) return false
-
-        val rodSeen = opponentWatch.usedRodWithin(2500)
-        val antiSpamOver = now >= antiSpamUntil || isReentry || rodSeen
-        val isMidRange = distance in params.rodMidInstant
-        if (opponentWatch.isStill && isMidRange && antiSpamOver) {
-            castRod(opponent, distance)
-            antiSpamUntil = now + RandomUtils.randomIntInRange(300, 380)
-            return true
-        }
-        if (distance > params.rodMaxRangeHard) return false
-
-        val interruptsBow = isBowThreat && distance <= 10f
-        val isUseful = rodSeen || distance in params.rodMain || distance in params.rodIntercept ||
-            (distance in params.rodClose && (player.hurtTime > 0 || approaching))
-        val shouldCast = interruptsBow ||
-            (antiSpamOver && isMidRange && !isBusy()) ||
-            (antiSpamOver && isUseful && !turnsAway && (rod.isReady || isReentry))
-        if (shouldCast) castRod(opponent, distance)
-        return shouldCast
-    }
-
-    private fun castRod(opponent: EntityPlayer, distance: Float) {
-        bow.cancel()
-        val passive = !opponentWatch.usedRodWithin(5000)
-        val pause = when {
-            distance < 3.0f -> if (passive) params.rodAntiSpamClosePassive else params.rodAntiSpamCloseActive
-            distance <= 6.2f -> if (passive) params.rodAntiSpamMidPassive else params.rodAntiSpamMidActive
-            else -> if (passive) params.rodAntiSpamFarPassive else params.rodAntiSpamFarActive
-        }
-        val hold = when {
-            distance < 4.8f -> 0..0
-            distance <= 6.2f -> params.rodHoldMid
-            else -> 210..235
-        }
-        rod.cast(opponent, RandomUtils.randomIntInRange(hold))
-        reentryUntil = 0L
-        antiSpamUntil = now() + RandomUtils.randomIntInRange(pause)
-    }
-
     // --- Arc
 
     private fun tryBow(player: EntityPlayer, distance: Float, turnsAway: Boolean): Boolean {
@@ -229,9 +163,9 @@ abstract class RodBowFighter(match: Match, private val params: ClassicParams) : 
         if (isBusy() || Mouse.isRightDown || distance < params.bowMinUseDist) return false
 
         val reserve = if (now - fightStartedAt < params.reserveTightMs) params.earlyReserve else params.midReserve
-        if (ARROWS - bow.shots <= reserve) return false
+        if (Inventory.count("arrow") <= reserve) return false
         // Un adversaire arrêté à cette distance se prend mieux avec la canne
-        if (opponentWatch.isStill && distance in params.rodMidInstant) return false
+        if (opponentWatch.isStill && distance in rodParams.rodMidInstant) return false
         if (isBowThreat && distance <= 10f) return false
 
         val isOpening = openVolleyShots < openVolleySize && now in openFrom until openUntil &&
@@ -254,7 +188,7 @@ abstract class RodBowFighter(match: Match, private val params: ClassicParams) : 
 
     private fun shoot(onDone: () -> Unit) {
         onBowDrawn()
-        bow.shoot(onDone)
+        bow.shoot(onDone = onDone)
     }
 
     // --- Pas de côté
@@ -264,34 +198,15 @@ abstract class RodBowFighter(match: Match, private val params: ClassicParams) : 
             parry.isActive -> Strafe.towards(parry.side)
             turnsAway -> Strafe.towards(Side.left(WorldUtils.leftOrRightToPoint(player, WorldUtils.CENTER)))
             distance < 2.6f -> {
-                updateCloseStrafe()
-                Strafe.towards(strafeSide)
+                burstStrafe.update()
+                Strafe.towards(burstStrafe.side)
                 Movement.startForward()
                 Movement.startSprinting()
             }
             else -> {
                 updateMidStrafe(distance)
-                if (distance in 8f..15f) Strafe.wander() else Strafe.towards(strafeSide)
+                if (distance in 8f..15f) Strafe.wander() else Strafe.towards(burstStrafe.side)
             }
-        }
-    }
-
-    /** Au contact : une fois sur deux des petits pas très rapides, sinon un côté tenu un court moment. */
-    private fun updateCloseStrafe() {
-        val now = now()
-        if (now >= closeStrafeUntil) {
-            val roll = RandomUtils.randomIntInRange(0, 99)
-            isBurstStrafing = roll < 50
-            if (isBurstStrafing) {
-                closeStrafeUntil = now + RandomUtils.randomIntInRange(params.closeBurstWindow)
-                strafeFlipAt = now + RandomUtils.randomIntInRange(params.closeBurstFlip)
-            } else {
-                closeStrafeUntil = now + RandomUtils.randomIntInRange(params.closeHoldWindow)
-                strafeSide = Side.left(roll < 75)
-            }
-        } else if (isBurstStrafing && now >= strafeFlipAt) {
-            strafeSide = strafeSide.opposite
-            strafeFlipAt = now + RandomUtils.randomIntInRange(params.closeBurstFlip)
         }
     }
 
@@ -301,13 +216,8 @@ abstract class RodBowFighter(match: Match, private val params: ClassicParams) : 
         val isStuck = distance in 1.8f..3.6f && match.previousDistance > 0f &&
             abs(distance - match.previousDistance) < 0.03f && sinceChange > 260
         if (isRoutine || isStuck) {
-            strafeSide = strafeSide.opposite
+            burstStrafe.side = burstStrafe.side.opposite
             strafeChangedAt = now()
         }
-    }
-
-    private companion object {
-        /** Nombre de flèches données au début d'un duel Classic. */
-        const val ARROWS = 5
     }
 }

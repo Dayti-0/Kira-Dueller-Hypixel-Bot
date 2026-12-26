@@ -7,6 +7,7 @@ import net.minecraft.item.ItemStack
 object Inventory {
 
     private val slots = 0..8
+    private val allSlots = 0..35
 
     /** Case du premier objet qui remplit la condition, ou -1. */
     fun find(matches: (ItemStack) -> Boolean): Int {
@@ -15,6 +16,14 @@ object Inventory {
     }
 
     fun has(item: String): Boolean = find { it.isNamed(item) } >= 0
+
+    fun hasDamage(damage: Int): Boolean = find { it.itemDamage == damage } >= 0
+
+    /** Nombre d'exemplaires de [item] dans tout l'inventaire, et pas seulement dans la barre. */
+    fun count(item: String): Int {
+        val inventory = mc.thePlayer?.inventory ?: return 0
+        return allSlots.sumOf { slot -> inventory.getStackInSlot(slot)?.takeIf { it.isNamed(item) }?.stackSize ?: 0 }
+    }
 
     /** Prend en main l'objet dont le nom contient [item] (« sword », « rod », « bow »…). */
     fun select(item: String): Boolean = selectSlot(find { it.isNamed(item) })

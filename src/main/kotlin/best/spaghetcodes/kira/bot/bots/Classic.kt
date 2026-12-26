@@ -9,7 +9,7 @@ import best.spaghetcodes.kira.utils.WorldUtils
 import net.minecraft.entity.player.EntityPlayer
 
 /** Classic, première version : fonce en sautant dès le début, jusqu'au premier tir à l'arc. */
-class Classic(match: Match, values: ParamValues) : RodBowFighter(match, ClassicParams(values)) {
+class Classic(match: Match, values: ParamValues) : RodBowFighter(match, values) {
 
     private val parryMinDist = values["parryMinDist"].toFloat()
     private val parryCloseCancelDist = values["parryCloseCancelDist"].toFloat()

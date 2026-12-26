@@ -7,8 +7,8 @@ import best.spaghetcodes.kira.utils.RandomUtils
 import best.spaghetcodes.kira.utils.Task
 import best.spaghetcodes.kira.utils.Tasks
 
-/** Bande l'arc jusqu'à pleine charge, tire, puis reprend l'épée. */
-class BowShooter(private val holdMs: IntRange = 1150..1300) {
+/** Bande l'arc, tire, puis reprend l'épée. */
+class BowShooter {
 
     private var shot: Task? = null
     private var onDone: () -> Unit = {}
@@ -16,17 +16,13 @@ class BowShooter(private val holdMs: IntRange = 1150..1300) {
     var isDrawing = false
         private set
 
-    /** Nombre de tirs, y compris ceux relâchés trop tôt. */
-    var shots = 0
-        private set
-
-    fun shoot(onDone: () -> Unit = {}) {
-        if (Aim.leadsTarget) return
+    /** Bande l'arc pendant [holdMs] : il faut une seconde pour la pleine charge. */
+    fun shoot(holdMs: IntRange = FULL_DRAW_MS, onDone: () -> Unit = {}) {
+        if (Aim.leadsTarget || !Inventory.select("bow")) return
         this.onDone = onDone
         isDrawing = true
         Mouse.stopClicking()
         Aim.leadsTarget = true
-        Inventory.select("bow")
         val hold = RandomUtils.randomIntInRange(holdMs)
         Mouse.rightClick(hold)
         shot = Tasks.match.after(hold + RandomUtils.randomIntInRange(90, 150), ::finish)
@@ -44,13 +40,13 @@ class BowShooter(private val holdMs: IntRange = 1150..1300) {
 
     private fun finish() {
         isDrawing = false
-        shots++
         Aim.leadsTarget = false
         Inventory.select("sword")
         onDone()
     }
 
     private companion object {
+        val FULL_DRAW_MS = 1150..1300
         const val RELEASE_MS = 100
     }
 }

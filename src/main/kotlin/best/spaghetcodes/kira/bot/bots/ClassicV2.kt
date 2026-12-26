@@ -15,7 +15,7 @@ import kotlin.math.max
  * Classic, deuxième version : attend que la partie soit bien lancée, ne saute que loin de
  * l'adversaire, et pare dès que l'arc d'en face est bandé.
  */
-class ClassicV2(match: Match, values: ParamValues) : RodBowFighter(match, ClassicParams(values)) {
+class ClassicV2(match: Match, values: ParamValues) : RodBowFighter(match, values) {
 
     private val noJumpDist = values["antiJumpZoneDist"].toFloat()
     private val firstJumpDelayMs = values["startupJumpDelayMs"].toInt()
