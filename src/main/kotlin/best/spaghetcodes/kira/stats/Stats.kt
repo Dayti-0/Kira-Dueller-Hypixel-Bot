@@ -14,8 +14,12 @@ object Stats {
 
     private const val RECENT_CAPACITY = 500
 
-    private lateinit var store: StatsStore
-    private lateinit var history: MatchHistory
+    private class Files(folder: File) {
+        val totals = StatsStore(File(folder, "stats.json"))
+        val history = MatchHistory(File(folder, "history.csv"))
+    }
+
+    private lateinit var files: Files
 
     private val totals = HashMap<String, WinLoss>()
     private val session = HashMap<String, WinLoss>()
@@ -32,15 +36,15 @@ object Stats {
 
     fun load(folder: File) {
         sessionStart = System.currentTimeMillis()
-        store = StatsStore(File(folder, "stats.json"))
-        history = MatchHistory(File(folder, "history.csv"))
-        val saved = store.load()
+        val files = Files(folder)
+        this.files = files
+        val saved = files.totals.load()
         synchronized(this) {
             totals.clear()
             totals.putAll(saved)
         }
         Background.run {
-            val past = history.load().takeLast(RECENT_CAPACITY)
+            val past = files.history.load().takeLast(RECENT_CAPACITY)
             synchronized(this) {
                 // Une partie a pu se terminer pendant la lecture : elle est déjà à la fin de la liste
                 past.asReversed().forEach { if (games.size < RECENT_CAPACITY) games.addFirst(it) }
@@ -61,9 +65,11 @@ object Stats {
             version++
             HashMap(totals)
         }
+        // Le dossier de maintenant, même s'il change avant que ce soit écrit
+        val files = files
         Background.run {
-            store.save(snapshot)
-            history.add(game)
+            files.totals.save(snapshot)
+            files.history.add(game)
         }
     }
 
