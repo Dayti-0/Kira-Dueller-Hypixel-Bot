@@ -52,11 +52,11 @@ jobs:
 
       - name: Vérifier le contenu du mod
         run: |
-          ls -l build/libs build/devlibs
           jar=$(ls build/libs/*.jar)
-          unzip -Z1 "$jar" | awk -F/ '{print NF>4 ? $1"/"$2"/"$3"/"$4"/…" : $0}' | sort | uniq -c
-          unzip -p "$jar" mcmod.info META-INF/MANIFEST.MF mixins.kira.refmap.json
-          unzip -Z1 "$jar" | grep '^META-INF/' || true
+          ls -l "$jar" build/gameTest
+          unzip -Z1 "$jar" | cut -d/ -f1-4 | sort | uniq -c
+          # Kotlin doit avoir changé de nom, et rien des tests ne doit être livré
+          ! unzip -Z1 "$jar" | grep -E '^kotlin/|^gg/|gametest|junit'
 
       - name: Publier les rapports de test
         if: always()
@@ -82,3 +82,65 @@ jobs:
           name: kira-mod
           path: build/libs/*.jar
           if-no-files-found: error
+
+      - name: Publier le mod d'essai
+        uses: actions/upload-artifact@v7
+        with:
+          name: kira-essai
+          path: build/gameTest/*.jar
+          if-no-files-found: error
+          retention-days: 3
+
+  game:
+    name: Essai dans Minecraft
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Récupérer les deux mods
+        uses: actions/download-artifact@v8
+        with:
+          pattern: kira-*
+          path: mods
+
+      # La version de Java prévue pour Minecraft 1.8.9
+      - name: Installer Java 8
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Installer l'écran virtuel et le lanceur
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb openbox xdotool x11-xserver-utils libgl1-mesa-dri libgl1 \
+            libxcursor1 libxrandr2 libxxf86vm1 libxtst6 libopenal1
+          pipx install portablemc==5.0.6
+
+      - name: Garder Minecraft d'un essai à l'autre
+        uses: actions/cache@v6
+        with:
+          path: ~/.minecraft
+          key: minecraft-1.8.9-forge-2318
+
+      - name: Jouer
+        run: .github/scripts/essai-en-jeu.sh mods/kira-mod/*.jar mods/kira-essai/*.jar
+
+      - name: Publier les images et les journaux
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: essai-en-jeu
+          path: |
+            essai-en-jeu/essai
+            essai-en-jeu/logs
+            essai-en-jeu/crash-reports
+            essai-en-jeu/config/Kira
+            essai-en-jeu/lancement.log
+          if-no-files-found: ignore

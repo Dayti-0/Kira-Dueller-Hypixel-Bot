@@ -1,3 +1,4 @@
+import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 import dev.architectury.pack200.java.Pack200Adapter
 import net.fabricmc.loom.task.RemapJarTask
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
@@ -83,10 +84,22 @@ val generateBuildInfo by tasks.registering {
     }
 }
 
-kotlin.sourceSets["main"].kotlin.srcDir(generateBuildInfo)
+/** Un second mod, jamais livré : il essaie Kira dans un vrai Minecraft (.github/scripts/essai-en-jeu.sh). */
+val gameTest: SourceSet by sourceSets.creating {
+    compileClasspath += sourceSets.main.get().run { output + compileClasspath }
+}
+
+kotlin {
+    sourceSets["main"].kotlin.srcDir(generateBuildInfo)
+    for (name in listOf("test", "gameTest")) sourceSets[name].kotlin.srcDir("src/testShared/kotlin")
+    target.compilations["gameTest"].associateWith(target.compilations["main"])
+}
 
 tasks {
     val unfinishedJars = layout.buildDirectory.dir("devlibs")
+
+    // D'autres mods emportent aussi Kotlin, dans d'autres versions : le nôtre change de nom
+    fun ShadowJar.renameKotlin() = relocate("kotlin.", "best.spaghetcodes.kira.shaded.kotlin.")
 
     jar {
         destinationDirectory.set(unfinishedJars)
@@ -105,8 +118,7 @@ tasks {
         archiveClassifier.set("all-dev")
         configurations = listOf(bundled)
         dependencies { exclude(dependency("org.jetbrains:annotations")) }
-        // D'autres mods emportent aussi Kotlin, dans d'autres versions : le nôtre change de nom
-        relocate("kotlin.", "best.spaghetcodes.kira.shaded.kotlin.")
+        renameKotlin()
         exclude(
             "META-INF/maven/**", "META-INF/versions/**", "META-INF/*.kotlin_module", "**/*.kotlin_builtins",
             "META-INF/services/javax.annotation.processing.Processor", "org/spongepowered/tools/**"
@@ -117,6 +129,22 @@ tasks {
         input.set(shadowJar.flatMap { it.archiveFile })
         archiveClassifier.set("")
     }
+
+    val gameTestJar by registering(ShadowJar::class) {
+        from(gameTest.output)
+        archiveBaseName.set("kira-essai")
+        archiveClassifier.set("dev")
+        destinationDirectory.set(unfinishedJars)
+        renameKotlin()
+    }
+
+    val remapGameTestJar by registering(RemapJarTask::class) {
+        input.set(gameTestJar.flatMap { it.archiveFile })
+        archiveBaseName.set("kira-essai")
+        destinationDirectory.set(layout.buildDirectory.dir("gameTest"))
+    }
+
+    build { dependsOn(remapGameTestJar) }
 
     processResources {
         val values = mapOf("version" to project.version, "mcversion" to minecraftVersion)

@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Lance un vrai Minecraft 1.8.9 avec Forge, Kira et le mod d'essai, puis vérifie les résultats.
+# usage : essai-en-jeu.sh <Kira.jar> <kira-essai.jar>
+# Le jeu tourne sur un écran virtuel, sans compte ni serveur : le mod d'essai remplace Hypixel.
+set -euo pipefail
+
+folder=$PWD/essai-en-jeu
+mkdir -p "$folder/mods"
+cp "$1" "$2" "$folder/mods/"
+
+# Réglages légers : ici, c'est le processeur qui dessine. Et le jeu ne doit pas se mettre en pause tout seul
+cat > "$folder/options.txt" <<'OPTIONS'
+lang:fr_FR
+renderDistance:4
+fancyGraphics:false
+renderClouds:false
+ao:0
+particles:2
+mipmapLevels:0
+maxFps:60
+enableVsync:false
+pauseOnLostFocus:false
+snooperEnabled:false
+soundCategory_master:0.0
+OPTIONS
+
+launcher=(
+  portablemc start "forge::1.8.9-11.15.1.2318-1.8.9"
+  --main-dir "${MINECRAFT_DIR:-$HOME/.minecraft}" --mc-dir "$folder"
+  --username KiraTest --resolution 1280x720
+  --jvm "$JAVA_HOME_8_X64/bin/java" --jvm-arg=-Xmx2G
+)
+
+export LIBGL_ALWAYS_SOFTWARE=1 folder
+timeout --kill-after=30s 28m xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24" \
+  bash -c 'openbox & "$@" > "$folder/lancement.log" 2>&1 || echo "Le jeu a rendu le code $?"' essai "${launcher[@]}" || true
+
+results=$folder/essai/resultats.txt
+if [ ! -f "$results" ]; then
+  echo "::error::Le jeu n'est pas arrivé jusqu'à l'essai"
+  tail -n 120 "$folder/lancement.log"
+  exit 1
+fi
+cat "$results"
+grep -E '^ECHEC' "$results" | sed 's/^/::error::/' || true
+grep -qE '^TERMINE : [0-9]+ reussites, 0 echecs$' "$results"

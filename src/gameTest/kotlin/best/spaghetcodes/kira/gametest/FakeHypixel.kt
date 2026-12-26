@@ -1,0 +1,163 @@
+package best.spaghetcodes.kira.gametest
+
+import net.minecraft.command.CommandBase
+import net.minecraft.command.ICommandSender
+import net.minecraft.entity.Entity
+import net.minecraft.entity.player.EntityPlayerMP
+import net.minecraft.init.Items
+import net.minecraft.server.MinecraftServer
+import net.minecraft.world.Teleporter
+import net.minecraft.world.WorldServer
+import net.minecraftforge.common.DimensionManager
+import net.minecraftforge.event.entity.EntityJoinWorldEvent
+import net.minecraftforge.event.entity.living.LivingDeathEvent
+import net.minecraftforge.event.entity.living.LivingHurtEvent
+import net.minecraftforge.event.entity.player.PlayerInteractEvent
+import net.minecraftforge.event.entity.player.PlayerUseItemEvent
+import net.minecraftforge.fml.common.event.FMLServerStartingEvent
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent
+import net.minecraftforge.fml.common.gameevent.TickEvent
+import java.util.concurrent.CopyOnWriteArrayList
+
+/**
+ * Le rôle d'Hypixel, joué par le serveur intégré du jeu : il répond aux mêmes commandes et change le
+ * joueur de monde à chaque partie, comme lors d'un vrai changement de serveur.
+ */
+object FakeHypixel {
+
+    private const val LOBBY = 0
+
+    /** Deux mondes plats, chacun son tour : relancer une partie change donc toujours de monde. */
+    private val ROOMS = listOf(7, 8)
+
+    /** Tout ce que le bot a envoyé au serveur. */
+    val commands = CopyOnWriteArrayList<String>()
+
+    @Volatile var duel: Duel? = null
+        private set
+
+    /** Le prochain duel sera perdu, quoi que fasse le bot. */
+    @Volatile var isNextRigged = false
+
+    private val built = HashSet<Pair<Int, Rules>>()
+    private var games = 0
+    private var wanted: Rules? = null
+    private var joinIn = 0
+    private var visitor: EntityPlayerMP? = null
+
+    /** À appeler avant le lancement du serveur. */
+    fun registerWorlds() {
+        val flatWorld = 0
+        ROOMS.forEach { DimensionManager.registerDimension(it, flatWorld) }
+    }
+
+    fun registerCommands(event: FMLServerStartingEvent) {
+        command(event, "play") { player, args -> play(player, Rules.values().first { it.queue == args.first() }) }
+        for (name in listOf("l", "lobby", "hub")) command(event, name) { player, _ -> goToLobby(player) }
+        command(event, "ac") { _, _ -> }
+    }
+
+    private fun command(event: FMLServerStartingEvent, name: String, action: (EntityPlayerMP, List<String>) -> Unit) {
+        event.registerServerCommand(object : CommandBase() {
+            override fun getCommandName() = name
+            override fun getCommandUsage(sender: ICommandSender?) = "/$name"
+            override fun getRequiredPermissionLevel() = 0
+            override fun canCommandSenderUseCommand(sender: ICommandSender?) = true
+            override fun processCommand(sender: ICommandSender?, args: Array<String>) {
+                commands += "/$name ${args.joinToString(" ")}".trim()
+                action(sender as EntityPlayerMP, args.toList())
+            }
+        })
+    }
+
+    private fun play(player: EntityPlayerMP, rules: Rules) {
+        visitor = player
+        wanted = rules
+        joinIn = 15
+    }
+
+    private fun goToLobby(player: EntityPlayerMP) {
+        wanted = null
+        leaveDuel()
+        move(player, LOBBY)
+        player.playerNetServerHandler.setPlayerLocation(0.5, 4.0, 0.5, 0f, 0f)
+    }
+
+    private fun leaveDuel() {
+        duel?.close()
+        duel = null
+    }
+
+    @SubscribeEvent
+    fun onServerTick(event: TickEvent.ServerTickEvent) {
+        if (event.phase != TickEvent.Phase.END) return
+        val rules = wanted
+        val player = visitor
+        if (rules != null && player != null && --joinIn <= 0) {
+            wanted = null
+            startDuel(player, rules)
+        }
+        duel?.tick()
+    }
+
+    private fun startDuel(player: EntityPlayerMP, rules: Rules) {
+        leaveDuel()
+        val room = ROOMS[games++ % ROOMS.size]
+        val world = move(player, room)
+        if (built.add(room to rules)) rules.build(world)
+        player.inventory.clear()
+        duel = Duel(rules, world, player, isNextRigged).also { it.place() }
+        isNextRigged = false
+    }
+
+    private fun move(player: EntityPlayerMP, dimension: Int): WorldServer {
+        val server = MinecraftServer.getServer()
+        val world = server.worldServerForDimension(dimension)
+        if (player.dimension != dimension) {
+            server.configurationManager.transferPlayerToDimension(player, dimension, DirectTeleporter(world))
+        }
+        return world
+    }
+
+    /** Change de monde sans passer par un portail. */
+    private class DirectTeleporter(world: WorldServer) : Teleporter(world) {
+        override fun placeInPortal(entityIn: Entity, rotationYaw: Float) {}
+        override fun placeInExistingPortal(entityIn: Entity, rotationYaw: Float) = true
+        override fun makePortal(entityIn: Entity) = true
+        override fun removeStalePortalLocations(worldTime: Long) {}
+    }
+
+    @SubscribeEvent
+    fun onHurt(event: LivingHurtEvent) {
+        if (!event.entity.worldObj.isRemote) duel?.onHurt(event)
+    }
+
+    /** Sur Hypixel, personne ne meurt vraiment : le duel s'arrête et le perdant devient spectateur. */
+    @SubscribeEvent
+    fun onDeath(event: LivingDeathEvent) {
+        if (event.entity.worldObj.isRemote || event.entity !is EntityPlayerMP) return
+        event.isCanceled = true
+        event.entityLiving.health = event.entityLiving.maxHealth
+        duel?.onKilled(event.entity)
+    }
+
+    @SubscribeEvent
+    fun onSpawn(event: EntityJoinWorldEvent) {
+        if (!event.world.isRemote) duel?.onSpawn(event.entity)
+    }
+
+    @SubscribeEvent
+    fun onConsumed(event: PlayerUseItemEvent.Finish) {
+        if (!event.entity.worldObj.isRemote) duel?.onConsumed(event.entityPlayer)
+    }
+
+    /** La feuille de papier donnée à la fin d'une partie relance le même duel. */
+    @SubscribeEvent
+    fun onUse(event: PlayerInteractEvent) {
+        val player = event.entityPlayer as? EntityPlayerMP ?: return
+        val finished = duel?.takeIf { it.state == Duel.State.FINISHED } ?: return
+        if (event.action == PlayerInteractEvent.Action.LEFT_CLICK_BLOCK || player.heldItem?.item !== Items.paper || wanted != null) return
+        commands += "papier"
+        play(player, finished.rules)
+    }
+}
