@@ -126,7 +126,7 @@ La visée à l'arc s'apprend autrement, car chaque flèche en dit long. `ArrowWa
 - **L'élan**, de 0 à 1, monte pendant l'attaque et redescend le reste du temps. `CadenceCurve` en déduit la cadence : `départ + (cible − départ) × (1 − (1 − élan)^1,5)`.
 - **Les clics** partent quand l'intégrale de la cadence atteint 1. La moyenne est donc juste, alors que le jeu n'agit que tous les 50 ms. Le retard n'est jamais rattrapé : au plus un clic par tick.
 
-`Mouse` ne s'en sert que si `Simulation.isActive` : une partie solo, ou un serveur du réseau privé qui n'est pas Hypixel. Partout ailleurs, il garde la cadence sans accélération.
+`Mouse` s'en sert si le réglage « Accélération progressive » est activé et si `Simulation.isActive`, c'est-à-dire dès que le joueur est connecté à un monde, en solo comme sur n'importe quel serveur. Sinon, il garde la cadence sans accélération.
 
 ## L'interface
 
