@@ -1,6 +1,7 @@
 package best.spaghetcodes.kira.bot.player
 
 import best.spaghetcodes.kira.Kira
+import best.spaghetcodes.kira.core.Simulation
 import best.spaghetcodes.kira.core.mc
 import best.spaghetcodes.kira.utils.Clock
 import best.spaghetcodes.kira.utils.EntityUtils
@@ -8,6 +9,7 @@ import best.spaghetcodes.kira.utils.RandomUtils
 import best.spaghetcodes.kira.utils.Task
 import best.spaghetcodes.kira.utils.Tasks
 import net.minecraft.entity.player.EntityPlayer
+import kotlin.math.roundToInt
 
 /** Clics du bot. La visée est dans [Aim]. */
 object Mouse {
@@ -21,6 +23,9 @@ object Mouse {
     private var leftHoldTicks = 0
     private var nextClickAt = 0L
     private var rightRelease: Task? = null
+
+    /** Élan des clics. Il survit à [stopClicking] : une interruption très courte ne fait pas tout reprendre à zéro. */
+    private val cadence = ClickCadence()
 
     /** Cadence du moment, ou 0 si le bot ne clique pas. */
     var clicksPerSecond = 0
@@ -53,16 +58,33 @@ object Mouse {
         Keys.release(Key.USE)
     }
 
-    /** Appelé à chaque demi-tick : le clic part au plus près du moment prévu. */
-    fun tick(player: EntityPlayer, target: EntityPlayer?) {
-        if (clicking && target != null) clickWhenDue(player, target)
+    /** Appelé à chaque demi-tick. */
+    fun tick(player: EntityPlayer, target: EntityPlayer?, isEndOfTick: Boolean) {
+        val canClick = clicking && target != null && canReach(player, target)
+        if (Kira.settings.progressiveClicks && Simulation.isActive) {
+            // Une seule décision par tick, même sans attaque : c'est ainsi que l'élan redescend
+            if (!isEndOfTick) clickProgressively(player, canClick)
+        } else {
+            cadence.reset()
+            if (canClick) clickWhenDue(player)
+        }
         if (leftHoldTicks > 0) leftHoldTicks-- else Keys.release(Key.ATTACK)
     }
 
-    private fun clickWhenDue(player: EntityPlayer, target: EntityPlayer) {
-        if (!Kira.settings.kiraHit || player.isUsingItem) return
-        if (EntityUtils.getDistanceNoY(player, target) > Kira.settings.maxDistanceAttack) return
+    private fun canReach(player: EntityPlayer, target: EntityPlayer): Boolean =
+        Kira.settings.kiraHit && !player.isUsingItem &&
+            EntityUtils.getDistanceNoY(player, target) <= Kira.settings.maxDistanceAttack
 
+    /** La cadence monte au début d'une attaque, au lieu d'atteindre sa cible d'un coup. */
+    private fun clickProgressively(player: EntityPlayer, canClick: Boolean) {
+        val isDue = cadence.update(System.nanoTime(), canClick, CadenceSettings.of(Kira.settings))
+        nextClickAt = 0L
+        clicksPerSecond = cadence.currentCps.roundToInt()
+        if (isDue) click(player)
+    }
+
+    /** Le clic part au plus près du moment prévu. */
+    private fun clickWhenDue(player: EntityPlayer) {
         if (nextClickAt == 0L) scheduleNextClick()
         if (Clock.now() >= nextClickAt) {
             click(player)

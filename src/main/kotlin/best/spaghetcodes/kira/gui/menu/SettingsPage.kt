@@ -75,14 +75,18 @@ object SettingRows {
 
     private fun textWidth(row: Box, setting: Setting): Float = row.width - 2 * PADDING - 34f - when (setting) {
         is Setting.Switch -> TOGGLE_WIDTH + 12f
-        is Setting.RotationOrder -> 0f
+        is Setting.RotationOrder, is Setting.ClickPreview -> 0f
         else -> controlWidth(row) + 12f
     }
 
     private fun rowHeight(menu: MenuContext, column: Box, setting: Setting): Float {
         val lines = menu.canvas.wrap(info(setting), Theme.BODY, textWidth(column, setting)).size
         val text = 38f + lines * INFO_LINE
-        return if (setting is Setting.RotationOrder) text + 2 * (CHIP_HEIGHT + 8f) + 6f else text
+        return when (setting) {
+            is Setting.RotationOrder -> text + 2 * (CHIP_HEIGHT + 8f) + 6f
+            is Setting.ClickPreview -> text + ClickCurve.HEIGHT + 8f
+            else -> text
+        }
     }
 
     private fun row(menu: MenuContext, row: Box, setting: Setting) {
@@ -103,6 +107,10 @@ object SettingRows {
             is Setting.Choice -> choice(menu, control, setting)
             is Setting.Text -> text(menu, control, setting)
             is Setting.RotationOrder -> rotation(menu, row, row.y + 38f + lines.size * INFO_LINE)
+            is Setting.ClickPreview -> {
+                ClickCurve.draw(menu, Box(row.x + PADDING, row.y + 38f + lines.size * INFO_LINE, row.width - 2 * PADDING, ClickCurve.HEIGHT))
+                control.x
+            }
             is Setting.HudPosition -> {
                 val label = tr("kira.action.move")
                 val button = control.rightCenter(ui.buttonWidth(label, Icon.MOVE), 30f)

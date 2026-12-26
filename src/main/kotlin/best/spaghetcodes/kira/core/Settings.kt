@@ -23,6 +23,10 @@ interface Settings {
     var kiraHit: Boolean
     var minCPS: Int
     var maxCPS: Int
+    var progressiveClicks: Boolean
+    var clickStartCPS: Int
+    var clickAccelMs: Int
+    var clickDecelMs: Int
     var lookSpeedHorizontal: Int
     var lookSpeedVertical: Int
     var lookRand: Float
@@ -144,6 +148,10 @@ open class DefaultSettings : Settings {
     override var kiraHit = true
     override var minCPS = 15
     override var maxCPS = 19
+    override var progressiveClicks = true
+    override var clickStartCPS = 5
+    override var clickAccelMs = 250
+    override var clickDecelMs = 600
     override var lookSpeedHorizontal = 14
     override var lookSpeedVertical = 5
     override var lookRand = 0.3f

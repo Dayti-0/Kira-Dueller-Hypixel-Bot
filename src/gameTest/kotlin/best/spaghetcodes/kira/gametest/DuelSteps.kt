@@ -4,6 +4,7 @@ import best.spaghetcodes.kira.Kira
 import best.spaghetcodes.kira.bot.Bot
 import best.spaghetcodes.kira.bot.BotMode
 import best.spaghetcodes.kira.bot.player.Key
+import best.spaghetcodes.kira.bot.player.Mouse
 import best.spaghetcodes.kira.core.RequeueMode
 import best.spaghetcodes.kira.core.mc
 import best.spaghetcodes.kira.gui.menu.GameMenuHost
@@ -71,12 +72,14 @@ suspend fun Steps.duel(mode: BotMode, mustLose: Boolean = false): Duel? {
     Report.check("$name : c'est le bon mode", duel.rules.queue == mode.queueCommand.removePrefix("/play "), duel.rules)
 
     val trace = Trace("${++played}-${name.lowercase()}")
+    val paces = ArrayList<Int>()
     var landed = 0
     var frames = 0
     var ticks = 0
     while (duel.won == null) {
         Bot.match?.let { landed = it.hitsLanded }
         trace.add(duel)
+        if (Bot.match != null) paces += Mouse.clicksPerSecond
         frames += Minecraft.getDebugFPS()
         if (++ticks == PHOTO_TICK) Camera.kept = "duel-${name.lowercase()}"
         yield(Unit)
@@ -100,6 +103,7 @@ suspend fun Steps.duel(mode: BotMode, mustLose: Boolean = false): Duel? {
         Report.check("$name : il se bat vraiment", hits >= if (mode == BotMode.SUMO) 1 else 4, "$hits coups qui blessent")
         tools(mode, duel)
     }
+    if (mode == BotMode.BOXING) acceleration(paces)
 
     expect("$name : le résultat est enregistré", 15) { Stats.session(name).games > before.games }
     val after = Stats.session(name)
@@ -120,6 +124,14 @@ private fun tools(mode: BotMode, duel: Duel) = when (mode) {
     BotMode.BOW -> Report.check("Bow : il tire à l'arc et touche", duel.arrowHits > 0, "${duel.arrowHits} sur ${duel.arrows}")
     BotMode.BLITZ -> Report.check("Blitz : il se sert de son arc", duel.arrows > 0, duel.arrows)
     BotMode.SUMO, BotMode.BOXING -> true
+}
+
+/** Le faux Hypixel tourne en solo : la cadence doit y monter peu à peu, puis se maintenir. */
+private fun acceleration(paces: List<Int>) {
+    val attack = paces.dropWhile { it == 0 }.takeWhile { it > 0 }
+    val detail = attack.take(12)
+    Report.check("Les clics commencent à la cadence de départ", attack.firstOrNull() == Kira.settings.clickStartCPS, detail)
+    Report.check("Puis ils atteignent la cadence réglée", paces.any { it in Kira.settings.clicksPerSecond }, detail)
 }
 
 /** Choisit le mode, et met le bot en marche avec sa touche s'il ne l'est pas déjà. */

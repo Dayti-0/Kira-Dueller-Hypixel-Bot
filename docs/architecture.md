@@ -7,6 +7,7 @@ Cette page s'adresse à qui veut modifier le code. Elle explique où se trouve c
 - [Une seule règle sur les threads](#une-seule-règle-sur-les-threads)
 - [Écrire une stratégie](#écrire-une-stratégie)
 - [L'apprentissage](#lapprentissage)
+- [La cadence des clics](#la-cadence-des-clics)
 - [L'interface](#linterface)
 - [Ajouter un réglage](#ajouter-un-réglage)
 - [Les fichiers](#les-fichiers)
@@ -117,6 +118,15 @@ param("pearlEscapeDist", 15, 28, 0.5, 20)
 La note d'une partie va de 0 à 1 : le résultat compte pour 70 %, la part des coups donnés pour 30 %. Une seule partie ne dit presque rien, il en faut plusieurs centaines pour confirmer un réglage. La page « Apprentissage » affiche cette certitude.
 
 La visée à l'arc s'apprend autrement, car chaque flèche en dit long. `ArrowWatch` refait le vol de chaque flèche du bot et note où elle est passée par rapport à l'adversaire. `BowCalibration` en déduit de combien il aurait fallu viser plus haut et plus en avant, et fait la moyenne des flèches tirées à peu près d'aussi loin. Cette correction s'ajoute au calcul de `Projectile`, dans tous les modes.
+
+## La cadence des clics
+
+`ClickCadence` décide une fois par tick s'il faut cliquer. Il ne dépend pas de Minecraft : on lui donne l'heure, et si une attaque est possible.
+
+- **L'élan**, de 0 à 1, monte pendant l'attaque et redescend le reste du temps. `CadenceCurve` en déduit la cadence : `départ + (cible − départ) × (1 − (1 − élan)^1,5)`.
+- **Les clics** partent quand l'intégrale de la cadence atteint 1. La moyenne est donc juste, alors que le jeu n'agit que tous les 50 ms. Le retard n'est jamais rattrapé : au plus un clic par tick.
+
+`Mouse` ne s'en sert que si `Simulation.isActive` : une partie solo, ou un serveur du réseau privé qui n'est pas Hypixel. Partout ailleurs, il garde la cadence sans accélération.
 
 ## L'interface
 

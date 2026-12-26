@@ -1,10 +1,13 @@
 package best.spaghetcodes.kira.gui.settings
 
+import best.spaghetcodes.kira.bot.player.CadenceCurve
+import best.spaghetcodes.kira.bot.player.CadenceSettings
 import best.spaghetcodes.kira.core.HitBlockMode
 import best.spaghetcodes.kira.core.RequeueMode
 import best.spaghetcodes.kira.core.Settings
 import best.spaghetcodes.kira.gui.render.Icon
 import best.spaghetcodes.kira.gui.settings.Setting.Choice
+import best.spaghetcodes.kira.gui.settings.Setting.ClickPreview
 import best.spaghetcodes.kira.gui.settings.Setting.Companion.decimalSlider
 import best.spaghetcodes.kira.gui.settings.Setting.Companion.slider
 import best.spaghetcodes.kira.gui.settings.Setting.HudPosition
@@ -26,6 +29,17 @@ object SettingsCatalog {
             "clicks", Icon.CLICK,
             Switch(Settings::kiraHit),
             Range("clicksPerSecond", Settings::minCPS, Settings::maxCPS, ValueScale.steps(1..25), ValueUnit.CLICKS) { it.kiraHit },
+            Switch(Settings::progressiveClicks) { it.kiraHit },
+            slider(Settings::clickStartCPS, ValueScale.steps(1..CadenceCurve.ENGINE_MAX_CPS), ValueUnit.CLICKS, ::accelerates),
+            slider(
+                Settings::clickAccelMs, ValueScale.steps(CadenceSettings.MIN_ACCEL_MS..CadenceSettings.MAX_ACCEL_MS, 50),
+                ValueUnit.MILLISECONDS, ::accelerates
+            ),
+            slider(
+                Settings::clickDecelMs, ValueScale.steps(CadenceSettings.MIN_DECEL_MS..CadenceSettings.MAX_DECEL_MS, 100),
+                ValueUnit.MILLISECONDS, ::accelerates
+            ),
+            ClickPreview(::accelerates),
             slider(Settings::maxDistanceAttack, ValueScale.steps(3..6), ValueUnit.BLOCKS) { it.kiraHit }
         ),
         SettingsSection(
@@ -139,6 +153,8 @@ object SettingsCatalog {
     val all: List<Setting> = sections.flatMap { it.settings } + learning
 
     fun fit(settings: Settings) = all.forEach { it.fit(settings) }
+
+    private fun accelerates(settings: Settings) = settings.kiraHit && settings.progressiveClicks
 
     private fun predicts(settings: Settings) = settings.hitBlock && settings.blockMode == HitBlockMode.PREDICTION
 }

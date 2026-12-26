@@ -121,6 +121,13 @@ sealed class Setting(val id: String, private val condition: (Settings) -> Boolea
         override fun describe(settings: Settings) = "${settings.hudX}, ${settings.hudY}"
     }
 
+    /** Aperçu de la cadence des clics : rien à régler, il montre l'effet des réglages voisins. */
+    class ClickPreview(condition: (Settings) -> Boolean) : Setting("clickPreview", condition) {
+        override fun isDefault(settings: Settings) = true
+        override fun reset(settings: Settings) {}
+        override fun describe(settings: Settings) = ""
+    }
+
     companion object {
         private val DEFAULTS: Settings = DefaultSettings()
 
