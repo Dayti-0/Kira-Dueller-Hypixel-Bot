@@ -1,7 +1,6 @@
 package best.spaghetcodes.kira.utils
 
 import best.spaghetcodes.kira.core.mc
-import best.spaghetcodes.kira.utils.Extensions.getVelocity
 import best.spaghetcodes.kira.utils.Extensions.rotateLeft
 import best.spaghetcodes.kira.utils.Extensions.scale
 import net.minecraft.block.Block
@@ -22,12 +21,6 @@ object WorldUtils {
         return blockAt(player, look.xCoord * distance, height, look.zCoord * distance)
     }
 
-    /** Bloc que le joueur atteindra dans [ticks] ticks à sa vitesse actuelle. */
-    fun blockInPath(player: EntityPlayer, ticks: Int, height: Float = 0f): Block {
-        val velocity = player.getVelocity()
-        return blockAt(player, velocity.xCoord * ticks, height, velocity.zCoord * ticks)
-    }
-
     fun isPathClear(player: EntityPlayer, distance: Float): Boolean =
         blockInFront(player, distance, 0.5f) == Blocks.air
 
@@ -46,10 +39,23 @@ object WorldUtils {
 
     /** Vrai s'il y a la place de sauter sur [distance] blocs dans cette direction : ni mur, ni vide. */
     fun hasRoom(player: EntityPlayer, direction: Vec3, distance: Int): Boolean {
-        val path = player.entityBoundingBox.addCoord(direction.xCoord * distance, 0.0, direction.zCoord * distance)
-        val aboveStep = AxisAlignedBB(path.minX, path.minY + 1.0, path.minZ, path.maxX, path.maxY, path.maxZ)
-        return mc.theWorld.getCollidingBoundingBoxes(player, aboveStep).isEmpty() &&
-            (1..distance).none { isVoidTowards(player, direction, it.toFloat()) }
+        val body = player.entityBoundingBox
+        val aboveStep = AxisAlignedBB(body.minX, body.minY + 1.0, body.minZ, body.maxX, body.maxY, body.maxZ)
+        // Tous les demi-blocs, à peu près la largeur du joueur
+        return (1..distance * 2).all {
+            val ahead = aboveStep.offset(direction.xCoord * it / 2, 0.0, direction.zCoord * it / 2)
+            mc.theWorld.getCollidingBoundingBoxes(player, ahead).isEmpty() && !isVoidTowards(player, direction, it / 2f)
+        }
+    }
+
+    /** Vrai si rien n'arrête une flèche entre ces deux points. Elle traverse l'herbe et les fleurs. */
+    fun isClear(from: Vec3, to: Vec3): Boolean = mc.theWorld.rayTraceBlocks(from, to, false, true, false) == null
+
+    /** Hauteur du sol sous le joueur, même en plein saut. Très bas s'il n'y a que du vide. */
+    fun groundBelow(player: EntityPlayer): Double {
+        val feet = player.entityBoundingBox
+        val below = AxisAlignedBB(feet.minX, feet.minY - VOID_DEPTH, feet.minZ, feet.maxX, feet.minY, feet.maxZ)
+        return mc.theWorld.getCollidingBoundingBoxes(player, below).maxOfOrNull { it.maxY } ?: (feet.minY - VOID_DEPTH)
     }
 
     private fun isVoidTowards(player: EntityPlayer, direction: Vec3, distance: Float): Boolean =

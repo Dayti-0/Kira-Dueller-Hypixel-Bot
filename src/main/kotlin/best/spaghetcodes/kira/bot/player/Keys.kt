@@ -38,6 +38,9 @@ object Keys {
     private val heldCodes = IntArray(Key.values().size)
     private val held = BooleanArray(Key.values().size)
 
+    /** Touches qu'un réflexe tient à l'inverse de ce que veut la stratégie. */
+    private val forced = BooleanArray(Key.values().size)
+
     /** Faux quand le bot est arrêté : plus rien ne peut être enfoncé, et tout est relâché. */
     var enabled = false
         set(value) {
@@ -45,7 +48,11 @@ object Keys {
             if (!value) releaseAll()
         }
 
+    /** Vrai si la stratégie tient cette touche. */
     fun isHeld(key: Key): Boolean = held[key.ordinal]
+
+    /** Vrai si le bot enfonce cette touche dans le jeu, par la stratégie ou par un réflexe. */
+    fun isDown(key: Key): Boolean = held[key.ordinal] != forced[key.ordinal]
 
     fun press(key: Key) {
         if (!enabled) return
@@ -64,10 +71,31 @@ object Keys {
         KeyBinding.setKeyBindState(heldCodes[i], false)
     }
 
-    fun releaseAll() = Key.values().forEach(::release)
+    /**
+     * Enfonce ou relâche une touche à la place de la stratégie, qui garde les siennes sans le savoir. Ne dure
+     * que jusqu'au prochain [reapply].
+     */
+    fun force(key: Key, isDown: Boolean) {
+        val i = key.ordinal
+        if (!enabled || isDown == held[i]) return
+        if (isDown) heldCodes[i] = key.code
+        forced[i] = true
+        KeyBinding.setKeyBindState(heldCodes[i], isDown)
+    }
 
-    /** Minecraft relâche toutes les touches quand un menu s'ouvre : on remet celles du bot. */
+    fun releaseAll() {
+        Key.values().forEach(::release)
+        reapply()
+    }
+
+    /**
+     * Remet les touches comme la stratégie les veut : un réflexe a pu en changer, et Minecraft les relâche
+     * toutes quand un menu s'ouvre.
+     */
     fun reapply() {
-        for (i in held.indices) if (held[i]) KeyBinding.setKeyBindState(heldCodes[i], true)
+        for (i in held.indices) {
+            if (held[i] || forced[i]) KeyBinding.setKeyBindState(heldCodes[i], held[i])
+            forced[i] = false
+        }
     }
 }

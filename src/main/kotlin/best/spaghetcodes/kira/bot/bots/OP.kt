@@ -29,7 +29,6 @@ import best.spaghetcodes.kira.utils.Extensions.getVelocity
 import best.spaghetcodes.kira.utils.RandomUtils
 import best.spaghetcodes.kira.utils.WorldUtils
 import net.minecraft.entity.player.EntityPlayer
-import net.minecraft.init.Blocks
 import net.minecraft.potion.Potion
 import kotlin.math.abs
 import kotlin.math.max
@@ -112,9 +111,6 @@ class OP(match: Match, values: ParamValues) : Strategy(match) {
 
         updateJump(distance)
         moveForward(distance)
-        if (WorldUtils.blockInPath(player, RandomUtils.randomIntInRange(3, 7), 1f) == Blocks.fire) {
-            Movement.singleJump(RandomUtils.randomIntInRange(200, 400))
-        }
 
         if (!areHandsTaken()) {
             if (distance < 1.5f && !Inventory.isHolding("sword")) Inventory.select("sword")

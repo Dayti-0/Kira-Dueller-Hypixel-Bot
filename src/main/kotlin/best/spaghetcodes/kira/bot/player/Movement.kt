@@ -92,16 +92,18 @@ object Movement {
         stopRight()
     }
 
-    /** Direction dans laquelle les touches tenues emmènent le joueur, ou null s'il ne va nulle part. */
-    fun direction(player: EntityPlayer): Vec3? {
-        val forward = held(Key.FORWARD) - held(Key.BACK)
-        val left = held(Key.LEFT) - held(Key.RIGHT)
+    /** Direction dans laquelle les touches enfoncées emmènent le joueur, ou null s'il ne va nulle part. */
+    fun direction(player: EntityPlayer): Vec3? =
+        direction(player, down(Key.FORWARD) - down(Key.BACK), down(Key.LEFT) - down(Key.RIGHT))
+
+    /** La même chose pour d'autres touches : [forward] et [left] valent -1, 0 ou 1. */
+    fun direction(player: EntityPlayer, forward: Int, left: Int): Vec3? {
         if (forward == 0 && left == 0) return null
         val look = EntityUtils.get2dLookVec(player)
         return look.scale(forward.toDouble()).add(look.rotateLeft(90.0).scale(left.toDouble())).normalize()
     }
 
-    private fun held(key: Key): Int = if (Keys.isHeld(key)) 1 else 0
+    private fun down(key: Key): Int = if (Keys.isDown(key)) 1 else 0
 
     /** Relâche toutes les touches de déplacement. */
     fun clearAll() {
