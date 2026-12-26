@@ -35,6 +35,9 @@ object FakeHypixel {
     private const val LOBBY = 0
     private val LOBBY_SPAWN = Vec3(0.5, 4.0, 0.5)
 
+    /** Presque tout un tick, sans que le serveur prenne de retard. */
+    private const val SLOW_TICK_MS = 40L
+
     /** Deux mondes plats, chacun son tour : relancer une partie change donc toujours de monde. */
     private val ROOMS = listOf(7, 8)
 
@@ -52,6 +55,9 @@ object FakeHypixel {
 
     /** Ce qui arrivera aux prochaines demandes, une par une. */
     val troubles = ConcurrentLinkedQueue<Trouble>()
+
+    /** Le serveur s'attarde au milieu de chaque tick : ce que le jeu lui demande à ce moment attend le tick suivant. */
+    @Volatile var isSlow = false
 
     private val built = HashSet<Pair<Int, Rules>>()
     private var games = 0
@@ -117,6 +123,12 @@ object FakeHypixel {
             startDuel(player, rules)
         }
         duel?.tick()
+    }
+
+    @SubscribeEvent
+    fun onWorldTick(event: TickEvent.WorldTickEvent) {
+        val isStarting = event.phase == TickEvent.Phase.START && event.world.provider.dimensionId == LOBBY
+        if (isSlow && isStarting) Thread.sleep(SLOW_TICK_MS)
     }
 
     private fun startDuel(player: EntityPlayerMP, rules: Rules) {
