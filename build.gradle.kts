@@ -112,6 +112,7 @@ tasks {
     test {
         testLogging {
             exceptionFormat = TestExceptionFormat.FULL
+            showStandardStreams = true
         }
     }
 }

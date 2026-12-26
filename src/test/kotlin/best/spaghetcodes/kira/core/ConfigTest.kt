@@ -2,9 +2,11 @@ package best.spaghetcodes.kira.core
 
 import best.spaghetcodes.kira.bot.BotMode
 import best.spaghetcodes.kira.utils.Background
+import gg.essential.vigilance.Vigilance
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -17,6 +19,21 @@ class ConfigTest {
     val folder = TemporaryFolder()
 
     private val file by lazy { File(folder.root, "kira.toml") }
+
+    /** Hors du jeu, Vigilance échoue en préparant ses propres menus, dont le mod ne se sert pas. */
+    @BeforeTest
+    fun prepareLibrary() {
+        runCatching { Vigilance.initialize() }
+    }
+
+    private fun waitForFile() {
+        for (i in 0 until 50) {
+            if (file.length() > 200) break
+            Thread.sleep(50)
+        }
+        Thread.sleep(200)
+        println("=== kira.toml\n" + file.readText().replace("\t", "<TAB>") + "\n=== fin")
+    }
 
     @Test
     fun `the settings of version 1 are kept`() {
@@ -71,6 +88,7 @@ class ConfigTest {
         assertEquals(DefaultSettings().rotation, config.rotation)
         config.save()
         assertTrue(Background.flush())
+        waitForFile()
         assertTrue(file.length() > 0)
     }
 
@@ -85,6 +103,7 @@ class ConfigTest {
             save()
         }
         assertTrue(Background.flush())
+        waitForFile()
 
         val config = Config(file)
         assertEquals(BotMode.BOXING, config.mode)
