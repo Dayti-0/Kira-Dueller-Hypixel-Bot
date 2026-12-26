@@ -108,22 +108,24 @@ class BowCalibration(private val file: File) {
     }
 
     private fun toJson(): String {
-        val shots = JsonArray()
+        val flights = JsonArray()
         for (sample in samples) {
             val line = JsonArray()
             listOf(sample.distance, sample.height, sample.lead, sample.leadWeight).forEach { line.add(JsonPrimitive(it)) }
             line.add(JsonPrimitive(sample.isHit))
-            shots.add(line)
+            flights.add(line)
         }
         val root = JsonObject()
         root.addProperty("arrows", arrows)
-        root.add("shots", shots)
+        root.add("flights", flights)
         return Gson().toJson(root)
     }
 
     private fun load() {
         readJson(file) { root ->
-            val saved = root["shots"].asJsonArray.map { it.asJsonArray }.map {
+            // Sans « flights », le fichier vient d'une version qui croyait ses flèches plus hautes qu'elles n'étaient
+            val flights = root["flights"]?.asJsonArray ?: return@readJson
+            val saved = flights.map { it.asJsonArray }.map {
                 Sample(it[0].asDouble, it[1].asDouble, it[2].asDouble, it[3].asDouble, it[4].asBoolean)
             }
             arrows = root["arrows"].asInt

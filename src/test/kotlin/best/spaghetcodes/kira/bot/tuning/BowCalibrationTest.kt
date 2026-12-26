@@ -121,8 +121,17 @@ class BowCalibrationTest {
     }
 
     @Test
+    fun `measures of the first version are not reused`() {
+        file.writeText("""{"arrows":12,"shots":[[20.0,-0.5,0.0,0.04,true]]}""")
+        val bow = BowCalibration(file)
+        assertEquals(0, bow.arrows)
+        assertEquals(0.0, bow.at(20.0).height)
+        assertTrue(file.exists())
+    }
+
+    @Test
     fun `a damaged file is put aside`() {
-        file.writeText("""{"arrows":12,"shots":[[1.0,2.0]]}""")
+        file.writeText("""{"arrows":12,"flights":[[1.0,2.0]]}""")
         val bow = BowCalibration(file)
         assertEquals(0, bow.arrows)
         assertEquals(0.0, bow.at(20.0).height)
