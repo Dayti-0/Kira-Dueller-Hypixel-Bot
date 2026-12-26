@@ -57,6 +57,10 @@ object SwordStudio {
     /** Écart de chaque position avec la 1.7.10, en blocs. Le remettre à null demande une nouvelle mesure. */
     var gaps: Map<String, Float>? = emptyMap()
 
+    /** Couleur du dessus de la garde au milieu d'un coup, à la première personne. */
+    var guardColor = 0
+        private set
+
     /** Le corps d'un joueur accroupi, et donc son épée, sont dessinés plus bas depuis la 1.8. */
     private const val SNEAK_DROP = 0.1875f
 
@@ -76,7 +80,12 @@ object SwordStudio {
         val version = if (Kira.settings.oldSword) "1.7" else "1.8"
         gaps = OldSwordPlaces.all.mapValues { (name, expected) ->
             val found = draw(name)
-            if (name.endsWith("-4")) ScreenCheck.save("epee-$version-$name", ScreenCheck.read())
+            if (name.endsWith("-4")) {
+                val image = ScreenCheck.read()
+                ScreenCheck.save("epee-$version-$name", image)
+                // Le jeu est lancé en 1280 x 720
+                if (name == "main-repos-4") guardColor = image.getRGB(689, 598)
+            }
             gap(expected, found, if (name.startsWith("accroupi")) SNEAK_DROP else 0f)
         }
         pose(mc.thePlayer, mc.thePlayer.heldItem, false, 0f)
