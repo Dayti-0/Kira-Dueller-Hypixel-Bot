@@ -4,9 +4,11 @@ import best.spaghetcodes.kira.Kira
 import best.spaghetcodes.kira.core.mc
 import net.minecraft.entity.player.EntityPlayerMP
 import net.minecraft.init.Items
+import net.minecraft.item.Item
 import net.minecraft.item.ItemStack
 import net.minecraft.server.MinecraftServer
 import net.minecraft.util.BlockPos
+import net.minecraftforge.client.ForgeHooksClient
 
 /** L'épée comme en 1.7, comparée à celle d'un vrai Minecraft 1.7.10. */
 suspend fun Steps.oldSword() {
@@ -25,14 +27,28 @@ suspend fun Steps.oldSword() {
         )
     }
 
+    val lit = swords.count(::isLitFromOutside)
+    Report.check("La tranche des épées est éclairée comme en 1.7", lit == swords.size, "$lit épées sur ${swords.size}")
+
     Kira.settings.oldSword = false
     val without = measure().filterKeys { it.startsWith("main-parade-") }.values.minOrNull() ?: 0f
-    Report.check("Sans l'option, elle reste celle de la 1.8", without > 0.1f, "%.2f bloc d'écart au moins".format(without))
+    val isUnchanged = without > 0.1f && swords.none(::isLitFromOutside)
+    Report.check("Sans l'option, elle reste celle de la 1.8", isUnchanged, "%.2f bloc d'écart au moins".format(without))
     Kira.settings.oldSword = true
 
     punchGround()
     noErrors("pendant l'animation de l'épée")
 }
+
+private val swords = listOf(Items.wooden_sword, Items.stone_sword, Items.iron_sword, Items.golden_sword, Items.diamond_sword)
+
+/** Chaque face de l'épée reçoit-elle la lumière du côté où on la voit ? Depuis la 1.8, sa tranche la reçoit de l'autre. */
+private fun isLitFromOutside(sword: Item): Boolean =
+    mc.renderItem.itemModelMesher.getItemModel(ItemStack(sword)).generalQuads.all { face ->
+        val expected = face.vertexData.clone()
+        ForgeHooksClient.fillNormal(expected, face.face)
+        expected.contentEquals(face.vertexData)
+    }
 
 private suspend fun Steps.measure(): Map<String, Float> {
     SwordStudio.gaps = null
