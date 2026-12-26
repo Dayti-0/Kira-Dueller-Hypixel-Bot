@@ -137,5 +137,7 @@ object SettingsCatalog {
 
     val all: List<Setting> = sections.flatMap { it.settings } + learning
 
+    fun fit(settings: Settings) = all.forEach { it.fit(settings) }
+
     private fun predicts(settings: Settings) = settings.hitBlock && settings.blockMode == HitBlockMode.PREDICTION
 }

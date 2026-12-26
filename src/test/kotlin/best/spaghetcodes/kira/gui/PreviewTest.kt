@@ -72,6 +72,7 @@ class PreviewTest {
         Stats.load(folder.newFolder())
         playSomeGames()
         val host = FakeHost(folder.root).apply {
+            runningMs = 21_840_000
             settings.hitBlock = true
             settings.enableModeRotation = true
             train(BotMode.CLASSIC, 420)

@@ -23,17 +23,18 @@ class FakeHost(private val folder: File) : MenuHost {
 
     override val settings = CountedSettings()
     var isRunning = false
+    var runningMs = 3_912_000L
     var isClosed = false
     val calls = ArrayList<String>()
 
     override val status: BotStatus
         get() = if (isRunning) {
-            BotStatus(true, Phase.PLAYING, settings.mode, OPPONENT, 3_912_000)
+            BotStatus(true, Phase.PLAYING, settings.mode, OPPONENT, runningMs)
         } else {
-            BotStatus(false, Phase.LOBBY, settings.mode, null, 0)
+            BotStatus(false, Phase.LOBBY, settings.mode, null, runningMs)
         }
 
-    override val toggleKey = "F8"
+    override val toggleKey = "SEMICOLON"
 
     /** Les plus longs de ceux que [best.spaghetcodes.kira.core.Diagnostics] peut donner. */
     override val healthChecks: List<HealthCheck>

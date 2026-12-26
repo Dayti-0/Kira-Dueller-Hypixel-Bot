@@ -35,6 +35,8 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
+          # Rien ne tourne sur la branche principale : chaque pull request garde donc son propre cache
+          cache-read-only: false
 
       # Télécharge Minecraft, Forge et les mappings. Seule cette étape dépend du réseau :
       # elle est réessayée, la compilation et les tests ne le sont pas.

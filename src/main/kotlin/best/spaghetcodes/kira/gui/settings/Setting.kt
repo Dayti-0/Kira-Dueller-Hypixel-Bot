@@ -23,6 +23,9 @@ sealed class Setting(val id: String, private val condition: (Settings) -> Boolea
 
     abstract fun reset(settings: Settings)
 
+    /** Ramène dans ses limites une valeur écrite à la main dans kira.toml. */
+    open fun fit(settings: Settings) {}
+
     /** La valeur, telle qu'elle est écrite dans le rapport de diagnostic. */
     abstract fun describe(settings: Settings): String
 
@@ -47,6 +50,7 @@ sealed class Setting(val id: String, private val condition: (Settings) -> Boolea
         fun change(settings: Settings, value: Float) = set(settings, value)
         override fun isDefault(settings: Settings) = abs(get(settings) - get(DEFAULTS)) < 1e-4f
         override fun reset(settings: Settings) = set(settings, get(DEFAULTS))
+        override fun fit(settings: Settings) = set(settings, scale.fit(get(settings)))
         override fun describe(settings: Settings) = get(settings).toString()
     }
 
@@ -65,6 +69,10 @@ sealed class Setting(val id: String, private val condition: (Settings) -> Boolea
         override fun reset(settings: Settings) {
             low.set(settings, low.get(DEFAULTS))
             high.set(settings, high.get(DEFAULTS))
+        }
+
+        override fun fit(settings: Settings) = listOf(low, high).forEach {
+            it.set(settings, scale.fit(it.get(settings).toFloat()).roundToInt())
         }
 
         override fun describe(settings: Settings) = "${low.get(settings)}..${high.get(settings)}"
@@ -139,6 +147,8 @@ class ValueScale private constructor(private val stops: FloatArray) {
 
     val min: Float get() = stops.first()
     val max: Float get() = stops.last()
+
+    fun fit(value: Float): Float = value.coerceIn(min, max)
 
     /** Place de [value] sur le curseur, de 0 à 1. */
     fun position(value: Float): Float {

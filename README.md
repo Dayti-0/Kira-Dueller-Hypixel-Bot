@@ -1,225 +1,123 @@
 <div align="center">
-  <img src="https://github.com/Dayti-0/Kira-Dueller-Hypixel-Bot/blob/main/kira.png" alt="Kira Logo" width="300" height="600">
-  <h1>🤖 Kira Dueller — Bot Hypixel Avancé</h1>
-  <p><em>Bot intelligent pour les Duels Hypixel avec IA avancée et fonctionnalités premium</em></p>
-
+  <img src="kira.png" alt="" width="200">
+  <h1>Kira Dueller</h1>
+  <p>Un bot pour les duels d'Hypixel, sous forme de mod Forge pour Minecraft 1.8.9.</p>
   <p>
-    <a href="https://github.com/Dayti-0/Kira-Dueller-Hypixel-Bot/releases">
-      <img src="https://img.shields.io/badge/Download-Latest%20Release-2ea44f?style=for-the-badge" alt="Latest Release">
-    </a>
-    <img src="https://img.shields.io/badge/version-1.0-blue.svg?style=for-the-badge" alt="Version">
-    <img src="https://img.shields.io/badge/Minecraft-1.8.9-brightgreen.svg?style=for-the-badge" alt="Minecraft">
-    <img src="https://img.shields.io/badge/Server-Hypixel-orange.svg?style=for-the-badge" alt="Server">
-    <img src="https://img.shields.io/badge/Language-Kotlin-purple.svg?style=for-the-badge" alt="Language">
+    <a href="https://github.com/Dayti-0/Kira-Dueller-Hypixel-Bot/releases"><img src="https://img.shields.io/github/v/release/Dayti-0/Kira-Dueller-Hypixel-Bot?label=version&color=e5303c" alt="Dernière version"></a>
+    <img src="https://img.shields.io/badge/Minecraft-1.8.9-2b2e48" alt="Minecraft 1.8.9">
+    <img src="https://img.shields.io/badge/Forge-11.15.1.2318-2b2e48" alt="Forge 11.15.1.2318">
   </p>
 </div>
 
----
+![Page d'accueil du menu, avec des résultats d'exemple](docs/images/accueil.png)
 
-## 🎯 À Propos
+> [!WARNING]
+> **Hypixel interdit ce que fait ce mod.** Ses règles excluent tout ce qui joue à la place du joueur, comme les clics automatiques, les macros ou l'aide à la visée ([règles sur les mods](https://support.hypixel.net/hc/en-us/articles/6472550754962/)). S'en servir là-bas peut faire bannir votre compte, et aucun réglage ne vous en protège. C'est à vos risques.
 
-**Kira Dueller** est un bot de nouvelle génération conçu pour dominer les **Duels Hypixel**.  
-Optimisé pour la 1.8.9, il combine **mécaniques de combat** avancées, **automatisations** utiles et **mesures anti-détection** soignées.
+## Ce que Kira sait faire
 
-### 🌟 Pourquoi choisir Kira ?
-- 🧠 **Mécaniques de combat optimisées**
-- 🛡️ **Anti-détection** multi-couches
-- ⚡ **Performance** & réactivité
-- 🎮 **Interface** simple et claire
-- 🔄 **Mises à jour** régulières
+Kira joue huit modes, chacun avec sa propre façon de combattre.
 
----
+| Mode | Comment il joue |
+|---|---|
+| **Classic** | Fonce dès le début. Canne à pêche à moyenne distance, arc de loin, épée au contact. |
+| **ClassicV2** | Même équipement, plus prudent : n'approche en sautant que de loin, et pare quand l'adversaire bande son arc. |
+| **OP** | Jette ses potions en courant, mange dès que sa vie baisse, et tire sur un adversaire occupé à manger ou à boire. |
+| **Combo** | Garde l'adversaire en l'air sans s'arrêter. Remplace son armure cassée et se dégage avec une perle. |
+| **Sumo** | Relance son sprint à chaque coup pour projeter plus loin, et revient vers le centre dès que le vide approche. |
+| **Boxing** | Reste collé tant que les coups s'enchaînent, et change de côté le reste du temps. |
+| **Bow** | Tire sans arrêt en se décalant, et repart de l'autre côté dès que l'adversaire lâche sa flèche. |
+| **Blitz** | Se sert de ce que contient le kit choisi : potions, pommes, canne ou arc. |
 
-## 🎮 Modes de Jeu Supportés
+Entre deux combats, il peut aussi :
 
-<table align="center">
-<tr>
-<td align="center" width="14%">
-  <img src="https://img.shields.io/badge/SUMO-✅-success?style=for-the-badge" alt="Sumo">
-</td>
-<td align="center" width="14%">
-  <img src="https://img.shields.io/badge/CLASSIC-✅-success?style=for-the-badge" alt="Classic">
-</td>
-<td align="center" width="14%">
-  <img src="https://img.shields.io/badge/BOXING-✅-success?style=for-the-badge" alt="Boxing">
-</td>
-<td align="center" width="14%">
-  <img src="https://img.shields.io/badge/OP-✅-success?style=for-the-badge" alt="OP">
-</td>
-<td align="center" width="14%">
-  <img src="https://img.shields.io/badge/COMBO-✅-success?style=for-the-badge" alt="Combo">
-</td>
-<td align="center" width="14%">
-  <img src="https://img.shields.io/badge/Bow-✅-success?style=for-the-badge" alt="Bow">
-</td>
-<td align="center" width="14%">
-  <img src="https://img.shields.io/badge/Blitz-✅-success?style=for-the-badge" alt="Blitz">
-</td>
-</tr>
+- **enchaîner les parties**, changer de mode au bout de quelques duels, et se reconnecter si le serveur redémarre ;
+- **s'arrêter tout seul** après un nombre de parties, un temps de jeu ou 15 défaites de suite ;
+- **apprendre** : à chaque partie il essaie des réglages proches de ceux d'origine, et revient plus souvent à ceux qui gagnent ;
+- **compter les résultats**, y compris ceux de vos propres duels si vous le demandez.
+
+## Installation
+
+1. Installez [Forge 11.15.1.2318 pour Minecraft 1.8.9](https://files.minecraftforge.net/net/minecraftforge/forge/index_1.8.9.html).
+2. Téléchargez le `.jar` de la [dernière version](https://github.com/Dayti-0/Kira-Dueller-Hypixel-Bot/releases) et placez-le dans le dossier `mods`.
+3. Lancez le jeu.
+
+Depuis la version 2.0, aucun autre mod n'est nécessaire.
+
+**Pour passer de la version 1 à la version 2**, retirez l'ancien `.jar` et mettez le nouveau à sa place. Vos réglages, vos statistiques et votre historique sont repris. Ce que l'ancien apprentissage avait retenu compte encore, mais peu : il notait une partie d'après le bilan de toute la session. Le [journal des versions](CHANGELOG.md) liste tout ce qui change.
+
+## Premiers pas
+
+| | |
+|---|---|
+| <kbd>Maj droite</kbd> ou `/kira` | Ouvre le menu |
+| <kbd>;</kbd>, ou <kbd>$</kbd> sur un clavier AZERTY sous Windows | Démarre ou arrête le bot |
+| `/kira mode Sumo` | Choisit le mode |
+| `/kira stats` | Résultats de la session et au total |
+| `/kira hud` | Déplace l'affichage en jeu |
+| `/kira rapport` | Copie un rapport de diagnostic |
+
+Les deux touches se changent dans les commandes de Minecraft, catégorie « ! Kira Dueller ».
+
+Connectez-vous à Hypixel, choisissez un mode, puis démarrez le bot : il cherche une partie tout seul. Il joue avec vos touches, donc chacune doit être attribuée : avancer, reculer, gauche, droite, sauter, sprinter, s'accroupir, attaquer et utiliser. La page « Diagnostic » le vérifie.
+
+## Le menu
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/combat.png" alt="Page Combat"></td>
+    <td width="50%"><img src="docs/images/statistiques.png" alt="Page Statistiques"></td>
+  </tr>
+  <tr>
+    <td>Chaque réglage est expliqué. Une flèche apparaît à côté de ceux que vous avez changés, pour revenir à la valeur d'origine.</td>
+    <td>Les résultats de la session ou depuis le début, mode par mode, avec l'historique des parties.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/apprentissage.png" alt="Page Apprentissage"></td>
+    <td><img src="docs/images/affichage-en-jeu.png" alt="Affichage en jeu"></td>
+  </tr>
+  <tr>
+    <td>Ce que le bot préfère désormais aux réglages d'origine, et à quel point il en est sûr.</td>
+    <td>Le panneau affiché pendant les combats. Il se place où vous voulez et peut n'afficher que l'essentiel.</td>
+  </tr>
 </table>
 
----
+Le menu est en français ou en anglais, selon la langue de Minecraft. Ces images sont dessinées par les tests, avec des résultats d'exemple.
 
-## 🚀 Fonctionnalités
+## Vos fichiers
 
-### 🎯 Combat Intelligent
-- **Smart Aim** — visée prédictive avec compensation de latence  
-- **Smart Strafe** — *(en cours de dev)*  
-- **W-Tap optimisé** — timings de recul et d’engage  
-- **Combo System** — enchaînements intelligents
+Tout est dans `.minecraft/config/Kira`. La page « Diagnostic » a un bouton qui ouvre ce dossier.
 
-### 🛡️ Sécurité & Furtivité
-- **Anti-détection**  
-- **Randomisation** des actions (human-like)
-- **Masquage** dans la liste des mods
+| Fichier | Contenu |
+|---|---|
+| `kira.toml` | Les réglages |
+| `stats.json` | Les totaux par mode |
+| `history.csv` | Une ligne par partie, à ouvrir avec Excel ou LibreOffice |
+| `Tuner/` | Ce que le bot a appris, un fichier par mode |
 
-### 🔧 Automatisation
-- **Auto-requeue** intelligent  
-- **Gestion d’inventaire** et **projectiles**  
-- **Mouvements pré-match** automatisés 
----
+Un fichier devenu illisible n'est jamais effacé : il est mis de côté sous un nom qui contient `_corrupt_`, et le mod repart sur un fichier neuf.
 
-## 📥 Installation
+Avec l'option « Suivi externe », l'état du bot est aussi écrit dans `.minecraft/kira/kira_status.json`, pour un script ou un autre écran.
 
-### 🔧 Prérequis
-- ✅ Minecraft **1.8.9**  
-- ✅ **Forge**
+## En cas de problème
 
-### 🚀 Télécharger & Installer
-1. 👉 **[Télécharger la dernière release](https://github.com/Dayti-0/Kira-Dueller-Hypixel-Bot/releases)**  
-2. Placer le fichier `.jar` dans le dossier `mods/`.  
-3. Lancer Minecraft **1.8.9** avec **Forge**.
+Ouvrez la page « Diagnostic » : elle signale les touches manquantes, les raccourcis en double et les erreurs. Le bouton « Copier le rapport » rassemble de quoi [décrire un problème](https://github.com/Dayti-0/Kira-Dueller-Hypixel-Bot/issues). Votre nom d'utilisateur Windows en est retiré.
 
-### ⚙️ Configuration rapide
-- Ouvrir le menu de Kira : assigne un bind dans les **paramètres Minecraft**.  
-- Activer/Désactiver le bot : choisis une touche dédiée.
+## Développement
 
----
+Il faut un JDK 17 pour Gradle. Le mod lui-même est compilé pour Java 8.
 
-## 🧩 Réglages conseillés
-
-```yaml
-Combat:
-  CPS: 12-16
-  Look Speed:
-    Horizontal: 10
-    Vertical: 5
-  Randomization: 0.3
-
-  Lobby Movement: true
-  Fast Requeue: true
-```
-
----
-
-## 📈 Statistiques & Performance
-
-<div align="center">
-  <table>
-    <tr>
-      <td align="center" width="50%">
-        <h3>🏆 Ratio de Victoire</h3>
-        <h2>2.80/3.30</h2>
-        <p><em>Moyenne indicative sur l’ensemble des modes</em></p>
-      </td>
-      <td align="center" width="50%">
-        <h3>🛡️ Anti-Détection</h3>
-        <h2>99%</h2>
-        <p><em>Taux de non-détection estimé avec réglages conseillés</em></p>
-      </td>
-    </tr>
-  </table>
-</div>
-
-### 📒 Historique des parties
-Chaque partie terminée ajoute une ligne (date, heure, mode, résultat) dans `config/Kira/history.csv`, à ouvrir avec Excel ou LibreOffice.
-Les totaux restent dans `config/Kira/stats.json`. Si ce fichier ou une sauvegarde de réglages devient illisible, il est gardé à côté sous un nom contenant `_corrupt_` au lieu d'être effacé.
-
-### ⚔️ Gestion intelligente des objets
-- **Épée 🗡️** — *parade automatique* pour bloquer les flèches adverses  
-- **Arc & canne à pêche 🎯** — pression et contrôle de distance  
-- **Enderpearl 🌀** — repositionnement/téléportation tactique  
-- **Pomme dorée 🍏** — activation au bon timing pour la régénération
-
----
-
-## 🔧 Développement
-
-### 📁 Structure du projet
-```
-Kira-Dueller-Hypixel-Bot/
-├── src/main/kotlin/
-│   ├── bot/           # Logique des bots
-│   ├── core/          # Configuration & keybinds
-│   ├── gui/           # Interface utilisateur
-│   ├── stats/         # Victoires, défaites et historique
-│   ├── utils/         # Utilitaires
-├── src/test/kotlin/   # Tests (sans Minecraft)
-├── src/main/resources/
-├── build.gradle.kts
-└── README.md
-```
-
-### 🧪 Tests et construction
 ```bash
-./gradlew test    # tests seuls
-./gradlew build   # tests + fichier .jar dans build/libs/
+./gradlew test    # les tests seuls ; les images du menu arrivent dans build/previews
+./gradlew build   # les tests, puis le mod dans build/libs
 ```
 
-### 🛠️ Stack
-- **Kotlin** • **Minecraft Forge** • **Mixin** • **Gradle**
+Chaque pull request est compilée et testée en ligne, puis essayée dans un vrai Minecraft 1.8.9 : un second mod y joue le rôle d'Hypixel et de l'adversaire, et vérifie ce que fait le bot. Le `.jar` et les captures d'écran sont joints à chaque exécution, dans l'onglet [Actions](https://github.com/Dayti-0/Kira-Dueller-Hypixel-Bot/actions).
 
+[docs/architecture.md](docs/architecture.md) explique comment le code est organisé, et comment ajouter un mode ou un réglage.
 
-## ⚠️ Avertissements
+## Crédits
 
-> **Utilisation à vos risques.**  
-> L’usage de bots peut enfreindre les **conditions d’utilisation d’Hypixel**.  
-> Malgré les systèmes anti-détection, aucune garantie de sécurité totale.  
-> Les développeurs ne sont **pas responsables** des sanctions éventuelles.
+Kira est développé par [Nix](https://github.com/Dayti-0), à partir de Duck Dueller, créé par [HumanDuck23](https://github.com/HumanDuck23).
 
-Mesures intégrées : randomisation, comportements human-like, délais variables, masquage de signature, failsafe auto.
-
----
-
-
-## 👥 Équipe de Développement
-
-<div align="center">
-  <table>
-    <tr>
-      <td align="center">
-        <img src="https://avatars.githubusercontent.com/Dayti-0?v=1" width="100" alt="Nix" style="border-radius:50%;">
-        <br>
-        <strong>Nix</strong>
-        <br>
-        <em>🚀 Lead Developer (Kira Dueller)</em>
-        <br>
-        <em>Refonte & nouvelles fonctionnalités</em>
-      </td>
-      <td align="center">
-        <img src="https://avatars.githubusercontent.com/HumanDuck23?v=1" width="100" alt="HumanDuck23" style="border-radius:50%;">
-        <br>
-        <strong>HumanDuck23</strong>
-        <br>
-        <em>🎯 Créateur du projet original (DuckDueller)</em>
-        <br>
-        <em>Base & inspiration</em>
-      </td>
-    </tr>
-  </table>
-</div>
-
----
-
-## 🙏 Crédits
-
-**Remerciements :** merci aux contributeurs, testeurs et à la communauté Minecraft ❤️
-
-<p align="center"><em>Dernière mise à jour : Août 2025</em></p>
-
----
-
-<div align="center">
-  <h2>🚀 Prêt à dominer les Duels ?</h2>
-  <p><strong><a href="https://github.com/Dayti-0/Kira-Dueller-Hypixel-Bot/releases">📥 Télécharger Kira Maintenant</a></strong></p>
-</div>
+Le menu utilise la police [Inter](https://rsms.me/inter/) (licence OFL) et les icônes [Phosphor](https://phosphoricons.com/) (licence MIT). Leurs licences sont dans le `.jar`, avec les polices.

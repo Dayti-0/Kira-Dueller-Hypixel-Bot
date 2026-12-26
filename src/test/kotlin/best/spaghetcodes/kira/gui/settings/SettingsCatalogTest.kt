@@ -86,6 +86,23 @@ class SettingsCatalogTest {
     }
 
     @Test
+    fun `a value out of its limits comes back to the nearest one`() {
+        val settings = DefaultSettings()
+        SettingsCatalog.fit(settings)
+        assertTrue(SettingsCatalog.all.all { it.isDefault(settings) })
+
+        settings.rqNoGame = 0
+        settings.maxCPS = 400
+        settings.hudScale = -1f
+        settings.maxDistanceLook = 63
+        SettingsCatalog.fit(settings)
+        assertEquals(15, settings.rqNoGame)
+        assertEquals(25, settings.maxCPS)
+        assertEquals(0.6f, settings.hudScale)
+        assertEquals(63, settings.maxDistanceLook)
+    }
+
+    @Test
     fun `identifiers are unique`() {
         val ids = SettingsCatalog.all.map { it.id }
         assertEquals(ids.distinct(), ids)

@@ -152,7 +152,7 @@ object SettingRows {
             raw = setting.unit.number(shown)
         ) { typed ->
             val number = typed.replace(',', '.').trim().toFloatOrNull()?.takeUnless { it.isNaN() }
-            if (number != null) change(menu, setting, (number * setting.unit.divisor).coerceIn(setting.scale.min, setting.scale.max))
+            if (number != null) change(menu, setting, setting.scale.fit(number * setting.unit.divisor))
         }
         return control.x
     }

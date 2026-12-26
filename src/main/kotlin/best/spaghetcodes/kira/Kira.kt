@@ -11,6 +11,7 @@ import best.spaghetcodes.kira.core.KiraLog
 import best.spaghetcodes.kira.core.Settings
 import best.spaghetcodes.kira.core.mc
 import best.spaghetcodes.kira.gui.hud.Hud
+import best.spaghetcodes.kira.gui.settings.SettingsCatalog
 import best.spaghetcodes.kira.monitor.RemoteMonitor
 import best.spaghetcodes.kira.stats.Stats
 import best.spaghetcodes.kira.utils.Background
@@ -34,7 +35,7 @@ class Kira {
     @Suppress("UNUSED_PARAMETER")
     fun init(event: FMLInitializationEvent) {
         tunerDir.mkdirs()
-        settings = Config(File(folder, "kira.toml"))
+        settings = Config(File(folder, "kira.toml")).also(SettingsCatalog::fit)
         Stats.load(folder)
 
         KeyBindings.register()
