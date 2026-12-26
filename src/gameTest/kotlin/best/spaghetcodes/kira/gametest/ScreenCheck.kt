@@ -41,12 +41,12 @@ object ScreenCheck {
         ImageIO.write(image, "png", File(Report.folder, "$name.png"))
     }
 
-    /** [before] et [after] : l'écran juste avant et juste après l'affichage de [list]. */
-    fun compare(name: String, list: DrawList, atlas: Atlas, before: BufferedImage, after: BufferedImage) {
+    /** [before] et [after] : l'écran juste avant et juste après l'affichage de [lists]. */
+    fun compare(name: String, lists: List<DrawList>, atlas: Atlas, before: BufferedImage, after: BufferedImage) {
         save(name, after)
         val expected = BufferedImage(before.width, before.height, BufferedImage.TYPE_INT_RGB)
         expected.graphics.drawImage(before, 0, 0, null)
-        SoftwareRenderer(atlas).draw(list, expected)
+        lists.forEach { SoftwareRenderer(atlas).draw(it, expected) }
 
         var worst = 0
         var different = 0

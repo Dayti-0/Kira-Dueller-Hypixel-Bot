@@ -7,6 +7,7 @@ import net.minecraft.init.Items
 import net.minecraft.item.Item
 import net.minecraft.item.ItemStack
 import net.minecraft.util.BlockPos
+import net.minecraft.util.Vec3
 import net.minecraft.world.WorldServer
 import kotlin.math.abs
 
@@ -80,6 +81,10 @@ enum class Rules(
     /** Milieu du terrain. Celui de Sumo est à l'origine du monde, comme sur Hypixel. */
     val center: BlockPos
         get() = if (this == SUMO) BlockPos(0, 60, 0) else BlockPos(200 * (ordinal + 1), 4, 0)
+
+    /** Là où commence le joueur. L'adversaire est en face, à [startDistance] blocs. */
+    val start: Vec3
+        get() = Vec3(center.x + 0.5, center.y.toDouble(), center.z + 0.5 - startDistance / 2)
 
     fun build(world: WorldServer) {
         val stone = Blocks.stonebrick.defaultState

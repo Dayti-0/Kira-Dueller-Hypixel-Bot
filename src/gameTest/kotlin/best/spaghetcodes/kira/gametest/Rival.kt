@@ -1,5 +1,6 @@
 package best.spaghetcodes.kira.gametest
 
+import best.spaghetcodes.kira.gametest.Fighter.Point
 import com.mojang.authlib.GameProfile
 import net.minecraft.entity.player.EntityPlayerMP
 import net.minecraft.item.ItemBow
@@ -11,18 +12,14 @@ import net.minecraft.network.play.server.S12PacketEntityVelocity
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.management.ItemInWorldManager
 import net.minecraft.util.DamageSource
-import net.minecraft.util.MathHelper
 import net.minecraft.util.Vec3
 import net.minecraft.world.WorldServer
 import java.util.Random
 import java.util.UUID
-import kotlin.math.atan2
-import kotlin.math.hypot
-import kotlin.math.sign
 
 /**
- * L'adversaire : un vrai joueur du point de vue du serveur, mais sans personne derrière. Il voit l'autre
- * avec un léger retard, court, tourne autour, frappe à trois blocs, et tire s'il a un arc en main.
+ * L'adversaire : un vrai joueur du point de vue du serveur, mais sans personne derrière. [Fighter] décide
+ * de ses gestes, et il tire s'il a un arc en main.
  */
 class Rival(room: WorldServer) : EntityPlayerMP(
     MinecraftServer.getServer(), room, GameProfile(UUID.randomUUID(), NAME), ItemInWorldManager(room)
@@ -31,14 +28,11 @@ class Rival(room: WorldServer) : EntityPlayerMP(
     var target: EntityPlayerMP? = null
 
     private val random = Random()
-    private val seen = ArrayDeque<Vec3>()
-    private var knockback: Vec3? = null
-    private var attackIn = 0
-    private var strafeFor = 0
-    private var restFor = 0
+    private val fighter = Fighter(random)
+    private var drawIn = 0
 
-    /** Un coup en courant repousse plus loin, mais une seule fois : il faut lâcher la course puis la reprendre. */
-    private var hasLostSprint = false
+    private var motion = Vec3(0.0, 0.0, 0.0)
+    private var knockback: Vec3? = null
 
     init {
         Connection()
@@ -57,15 +51,16 @@ class Rival(room: WorldServer) : EntityPlayerMP(
 
     override fun onUpdate() {
         super.onUpdate()
-        knockback?.let {
-            motionX = it.xCoord
-            motionY = it.yCoord
-            motionZ = it.zCoord
-        }
+        // Un vrai joueur calcule ses déplacements lui-même : ce que le serveur change sans lui dire n'a pas d'effet
+        val current = knockback ?: motion
         knockback = null
+        motionX = current.xCoord
+        motionY = current.yCoord
+        motionZ = current.zCoord
         val target = target
         if (target == null) rest() else fight(target)
         onUpdateEntity()
+        motion = Vec3(motionX, motionY, motionZ)
     }
 
     /** Le jeu d'origine ignore les coups sans dégâts entre joueurs. Les serveurs comme Hypixel, non : la canne repousse. */
@@ -81,75 +76,43 @@ class Rival(room: WorldServer) : EntityPlayerMP(
     }
 
     private fun fight(target: EntityPlayerMP) {
-        seen.addLast(target.positionVector)
-        if (seen.size > REACTION_TICKS) seen.removeFirst()
-        val point = seen.first()
-        val distance = hypot(point.xCoord - posX, point.zCoord - posZ)
-        look(point, point.yCoord + target.eyeHeight - 0.4 - (posY + eyeHeight), distance)
-        move(distance)
-        if (heldItem?.item is ItemBow) shoot(point, distance) else strike(target)
-    }
-
-    private fun look(point: Vec3, height: Double, distance: Double) {
-        val yaw = Math.toDegrees(atan2(point.zCoord - posZ, point.xCoord - posX)).toFloat() - 90f
-        rotationYaw += MathHelper.wrapAngleTo180_float(yaw - rotationYaw).coerceIn(-TURN_SPEED, TURN_SPEED)
-        rotationPitch = -Math.toDegrees(atan2(height, distance)).toFloat()
-        rotationYawHead = rotationYaw
-    }
-
-    private fun move(distance: Double) {
-        if (--strafeFor <= 0) {
-            strafeFor = 8 + random.nextInt(20)
-            moveStrafing = (random.nextInt(3) - 1).toFloat()
-        }
-        // moveStrafing et moveForward faiblissent à chaque tick : on les remet à fond
-        moveStrafing = sign(moveStrafing)
-        if (restFor > 0) restFor--
         val hasBow = heldItem?.item is ItemBow
-        moveForward = if (restFor > 0 || hasBow && distance < 18) 0f else 1f
-        if (isUsingItem) {
-            moveForward *= 0.2f
-            moveStrafing *= 0.2f
-        }
-        isSprinting = moveForward > 0 && !isUsingItem && !hasLostSprint
-        if (moveForward == 0f) hasLostSprint = false
-        setJumping(isCollidedHorizontally || hasBow && random.nextInt(12) == 0)
-    }
+        val me = Point(posX, posY, posZ)
+        fighter.tick(me, Point(target.posX, target.posY, target.posZ), keepsAway = hasBow, isSlowed = isUsingItem)
+        if (hasBow) shoot(me)
 
-    private fun strike(target: EntityPlayerMP) {
-        if (--attackIn > 0 || reachTo(target) > REACH || !canEntityBeSeen(target)) return
-        attackIn = 2 + random.nextInt(2)
+        rotationYaw = fighter.yaw
+        rotationYawHead = fighter.yaw
+        rotationPitch = fighter.pitch
+        val pace = if (isUsingItem) USING_ITEM_PACE else 1f
+        moveForward = fighter.forward * pace
+        moveStrafing = fighter.strafe * pace
+        isSprinting = fighter.isSprinting
+        setJumping(isCollidedHorizontally || hasBow && random.nextInt(12) == 0)
+
+        if (hasBow || !fighter.isStriking || !canEntityBeSeen(target)) return
         swingItem()
         val wasSprinting = isSprinting
         attackTargetEntityWithCurrentItem(target)
         if (!wasSprinting) return
-        hasLostSprint = true
-        if (random.nextBoolean()) restFor = 2
+        if (!isSprinting) return fighter.onSprintHit()
+        // Le coup n'a pas compté, mais le jeu de l'attaquant ne le sait pas et le freine quand même
+        motionX *= SPRINT_HIT_SLOWDOWN
+        motionZ *= SPRINT_HIT_SLOWDOWN
     }
 
-    private fun reachTo(target: EntityPlayerMP): Double {
-        val box = target.entityBoundingBox
-        val x = posX.coerceIn(box.minX, box.maxX) - posX
-        val y = (posY + eyeHeight).coerceIn(box.minY, box.maxY) - (posY + eyeHeight)
-        val z = posZ.coerceIn(box.minZ, box.maxZ) - posZ
-        return Vec3(x, y, z).lengthVector()
-    }
-
-    private fun shoot(point: Vec3, distance: Double) {
+    private fun shoot(me: Point) {
         if (!isUsingItem) {
-            if (--attackIn <= 0) setItemInUse(heldItem, heldItem.maxItemUseDuration)
+            if (--drawIn <= 0) setItemInUse(heldItem, heldItem.maxItemUseDuration)
             return
         }
         if (itemInUseDuration < FULL_DRAW_TICKS) return
-        val moved = seen.last().subtract(seen.first())
-        val flight = distance / ARROW_SPEED
-        val lead = Vec3(moved.xCoord, 0.0, moved.zCoord)
-        val ticks = (flight + REACTION_TICKS) / (seen.size - 1).coerceAtLeast(1)
-        val aim = point.addVector(lead.xCoord * ticks, 0.0, lead.zCoord * ticks)
-        val reach = hypot(aim.xCoord - posX, aim.zCoord - posZ)
-        look(aim, ARROW_DROP * flight * flight - 0.5 + aim.yCoord - posY, reach)
+        val flight = fighter.distance / ARROW_SPEED
+        fighter.aimArrow(me, flight, ARROW_DROP * flight * flight)
+        rotationYaw = fighter.yaw
+        rotationPitch = fighter.pitch
         stopUsingItem()
-        attackIn = 10 + random.nextInt(25)
+        drawIn = 10 + random.nextInt(25)
     }
 
     companion object {
@@ -157,9 +120,8 @@ class Rival(room: WorldServer) : EntityPlayerMP(
 
         private const val SPEED_UNIT = 8000.0
         private const val HARMLESS_DAMAGE = 0.0001f
-        private const val REACTION_TICKS = 3
-        private const val TURN_SPEED = 25f
-        private const val REACH = 3.0
+        private const val USING_ITEM_PACE = 0.2f
+        private const val SPRINT_HIT_SLOWDOWN = 0.6
         private const val FULL_DRAW_TICKS = 21
         private const val ARROW_SPEED = 2.85
         private const val ARROW_DROP = 0.025

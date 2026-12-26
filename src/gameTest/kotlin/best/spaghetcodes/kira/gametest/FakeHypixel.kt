@@ -6,6 +6,7 @@ import net.minecraft.entity.Entity
 import net.minecraft.entity.player.EntityPlayerMP
 import net.minecraft.init.Items
 import net.minecraft.server.MinecraftServer
+import net.minecraft.util.Vec3
 import net.minecraft.world.Teleporter
 import net.minecraft.world.WorldServer
 import net.minecraftforge.common.DimensionManager
@@ -26,6 +27,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 object FakeHypixel {
 
     private const val LOBBY = 0
+    private val LOBBY_SPAWN = Vec3(0.5, 4.0, 0.5)
 
     /** Deux mondes plats, chacun son tour : relancer une partie change donc toujours de monde. */
     private val ROOMS = listOf(7, 8)
@@ -79,8 +81,7 @@ object FakeHypixel {
     private fun goToLobby(player: EntityPlayerMP) {
         wanted = null
         leaveDuel()
-        move(player, LOBBY)
-        player.playerNetServerHandler.setPlayerLocation(0.5, 4.0, 0.5, 0f, 0f)
+        move(player, LOBBY, LOBBY_SPAWN)
     }
 
     private fun leaveDuel() {
@@ -103,25 +104,35 @@ object FakeHypixel {
     private fun startDuel(player: EntityPlayerMP, rules: Rules) {
         leaveDuel()
         val room = ROOMS[games++ % ROOMS.size]
-        val world = move(player, room)
+        val world = worldOf(room)
         if (built.add(room to rules)) rules.build(world)
+        move(player, room, rules.start)
         player.inventory.clear()
-        duel = Duel(rules, world, player, isNextRigged).also { it.place() }
+        duel = Duel(rules, world, player, isNextRigged)
         isNextRigged = false
     }
 
-    private fun move(player: EntityPlayerMP, dimension: Int): WorldServer {
-        val server = MinecraftServer.getServer()
-        val world = server.worldServerForDimension(dimension)
-        if (player.dimension != dimension) {
-            server.configurationManager.transferPlayerToDimension(player, dimension, DirectTeleporter(world))
+    private fun worldOf(dimension: Int): WorldServer = MinecraftServer.getServer().worldServerForDimension(dimension)
+
+    private fun move(player: EntityPlayerMP, dimension: Int, place: Vec3) {
+        if (player.dimension == dimension) {
+            player.playerNetServerHandler.setPlayerLocation(place.xCoord, place.yCoord, place.zCoord, 0f, 0f)
+        } else {
+            MinecraftServer.getServer().configurationManager
+                .transferPlayerToDimension(player, dimension, DirectTeleporter(worldOf(dimension), place))
         }
-        return world
     }
 
-    /** Change de monde sans passer par un portail. */
-    private class DirectTeleporter(world: WorldServer) : Teleporter(world) {
-        override fun placeInPortal(entityIn: Entity, rotationYaw: Float) {}
+    /**
+     * Change de monde sans passer par un portail, en arrivant tout de suite au bon endroit.
+     *
+     * Déplacé au loin juste après son arrivée, le joueur partirait avec le morceau de monde qu'il vient de
+     * quitter quand le serveur le décharge : il resterait figé jusqu'au monde suivant.
+     */
+    private class DirectTeleporter(world: WorldServer, private val place: Vec3) : Teleporter(world) {
+        override fun placeInPortal(entityIn: Entity, rotationYaw: Float) =
+            entityIn.setLocationAndAngles(place.xCoord, place.yCoord, place.zCoord, 0f, 0f)
+
         override fun placeInExistingPortal(entityIn: Entity, rotationYaw: Float) = true
         override fun makePortal(entityIn: Entity) = true
         override fun removeStalePortalLocations(worldTime: Long) {}

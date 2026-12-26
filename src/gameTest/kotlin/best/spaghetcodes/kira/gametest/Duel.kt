@@ -1,6 +1,7 @@
 package best.spaghetcodes.kira.gametest
 
 import net.minecraft.entity.Entity
+import net.minecraft.entity.EntityLivingBase
 import net.minecraft.entity.item.EntityEnderPearl
 import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.entity.player.EntityPlayerMP
@@ -14,6 +15,7 @@ import net.minecraft.network.play.server.S45PacketTitle
 import net.minecraft.util.ChatComponentText
 import net.minecraft.world.WorldServer
 import net.minecraftforge.event.entity.living.LivingHurtEvent
+import kotlin.math.hypot
 
 /**
  * Une partie sur le faux Hypixel : l'attente, le combat, puis le récapitulatif, avec les mêmes phrases
@@ -36,13 +38,20 @@ class Duel(val rules: Rules, private val world: WorldServer, private val player:
 
     @Volatile var fightTicks = 0
         private set
-    @Volatile var hitsLanded = 0
+
+    /** Coups donnés par le joueur. */
+    @Volatile var swordHits = 0
         private set
-    @Volatile var hitsTaken = 0
+    @Volatile var rodHits = 0
         private set
     @Volatile var arrowHits = 0
         private set
-    @Volatile var rodHits = 0
+
+    /** Coups d'épée juste après la canne : ils blessent, mais sans recul, et le jeu du joueur n'en est pas averti. */
+    @Volatile var silentHits = 0
+        private set
+
+    @Volatile var hitsTaken = 0
         private set
     @Volatile var consumed = 0
         private set
@@ -59,6 +68,15 @@ class Duel(val rules: Rules, private val world: WorldServer, private val player:
 
     val seconds: Int
         get() = fightTicks / TICKS_PER_SECOND
+
+    /** Vie du joueur puis de l'adversaire, et la distance qui les sépare vraiment. */
+    val healths: Pair<Float, Float>
+        get() = lastHealths ?: (player.health to rival.health)
+    val distance: Double
+        get() = hypot(player.posX - rival.posX, player.posZ - rival.posZ)
+
+    @Volatile private var lastHealths: Pair<Float, Float>? = null
+    private var wasHooked = false
 
     private val rival = Rival(world)
     private var ticks = 0
@@ -97,12 +115,10 @@ class Duel(val rules: Rules, private val world: WorldServer, private val player:
         world.spawnEntityInWorld(rival)
     }
 
-    /** Place le joueur à son point de départ. */
-    fun place() {
-        val center = rules.center
-        player.playerNetServerHandler.setPlayerLocation(
-            center.x + 0.5, center.y.toDouble(), center.z + 0.5 - rules.startDistance / 2, 0f, 0f
-        )
+    /** Ramène le joueur à son point de départ. */
+    private fun place() {
+        val start = rules.start
+        player.playerNetServerHandler.setPlayerLocation(start.xCoord, start.yCoord, start.zCoord, 0f, 0f)
     }
 
     private fun start() {
@@ -122,9 +138,9 @@ class Duel(val rules: Rules, private val world: WorldServer, private val player:
         when {
             player.posY < rules.center.y - FALL_HEIGHT -> end(false)
             rival.posY < rules.center.y - FALL_HEIGHT -> end(true)
-            rules.hitsToWin in 1..hitsLanded -> end(true)
+            rules.hitsToWin in 1..swordHits -> end(true)
             rules.hitsToWin in 1..hitsTaken -> end(false)
-            fightTicks >= MAX_SECONDS * TICKS_PER_SECOND -> end(hitsLanded >= hitsTaken)
+            fightTicks >= MAX_SECONDS * TICKS_PER_SECOND -> end(swordHits + arrowHits >= hitsTaken)
         }
     }
 
@@ -132,6 +148,7 @@ class Duel(val rules: Rules, private val world: WorldServer, private val player:
     fun onKilled(victim: Entity) {
         if (state != State.FIGHTING || victim !== player && victim !== rival) return
         val isWon = victim === rival
+        lastHealths = if (isWon) player.health to 0f else 0f to rival.health
         say("${if (isWon) Rival.NAME else player.name} was killed by ${if (isWon) player.name else Rival.NAME}.")
         end(isWon)
     }
@@ -143,16 +160,25 @@ class Duel(val rules: Rules, private val world: WorldServer, private val player:
             event.isCanceled = true
             return
         }
-        // Un coup plus fort pendant les instants d'invulnérabilité n'est qu'un complément du précédent
-        if (event.source.entity is EntityPlayer && victim.hurtResistantTime == victim.maxHurtResistantTime) {
-            if (victim === player) hitsTaken++ else {
-                hitsLanded++
-                if (event.source.sourceOfDamage is EntityArrow) arrowHits++
-                if (event.source.sourceOfDamage is EntityFishHook) rodHits++
-            }
-        }
+        if (event.source.entity is EntityPlayer) count(victim, event.source.sourceOfDamage)
         if (rules.isHarmless) event.ammount = 0f
         if (isRigged) event.ammount *= if (victim === player) 6f else 0.1f
+    }
+
+    private fun count(victim: EntityLivingBase, weapon: Entity?) {
+        // Pendant les instants d'invulnérabilité, un coup plus fort n'est qu'un complément du précédent. Sauf après
+        // la canne : elle ne blesse pas, donc le coup d'épée compte en entier
+        val isVulnerable = victim.hurtResistantTime == victim.maxHurtResistantTime
+        when {
+            victim === player -> if (isVulnerable) hitsTaken++
+            !isVulnerable && !wasHooked -> {}
+            weapon is EntityFishHook -> { rodHits++; wasHooked = true }
+            else -> {
+                if (weapon is EntityArrow) arrowHits++ else swordHits++
+                if (!isVulnerable) silentHits++
+                wasHooked = false
+            }
+        }
     }
 
     fun onSpawn(entity: Entity) {
@@ -173,6 +199,7 @@ class Duel(val rules: Rules, private val world: WorldServer, private val player:
         state = State.OVER
         won = isWon
         endedAt = ticks
+        lastHealths = healths
         rival.target = null
         player.inventory.clear()
         player.clearActivePotions()

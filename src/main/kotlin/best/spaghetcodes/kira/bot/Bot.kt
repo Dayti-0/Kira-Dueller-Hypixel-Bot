@@ -89,6 +89,9 @@ object Bot {
 
     private const val NOBODY = -1
     private const val MAX_STRATEGY_ERRORS = 20
+
+    /** Le serveur confirme un coup en un aller-retour, au plus. */
+    private const val HIT_ANSWER_MS = 500L
     private const val ACTION_BAR: Byte = 2
 
     private val flow = MatchFlow(Clock::now)
@@ -100,6 +103,7 @@ object Bot {
 
     private var fight: Fight? = null
     private var attackedId = NOBODY
+    private var attackedAt = 0L
 
     private var runningSince = 0L
     private var pastRunningMs = 0L
@@ -217,7 +221,9 @@ object Bot {
 
     @SubscribeEvent
     fun onAttack(event: AttackEntityEvent) {
-        if (event.entity === mc.thePlayer) attackedId = event.target.entityId
+        if (event.entity !== mc.thePlayer) return
+        attackedId = event.target.entityId
+        attackedAt = Clock.now()
     }
 
     @SubscribeEvent
@@ -286,6 +292,8 @@ object Bot {
         when (entityId) {
             attackedId -> {
                 attackedId = NOBODY
+                // Trop tard pour un coup d'épée : c'est la canne ou une flèche qui vient de toucher
+                if (Clock.now() - attackedAt > HIT_ANSWER_MS) return
                 match.hitLanded(Clock.now())
                 val fight = fight ?: return
                 guarded(fight) { fight.strategy.onHitLanded() }
@@ -450,12 +458,14 @@ object Bot {
             AutoStop.Reason.LOSING_STREAK -> "kira.msg.autoStop.losses"
         }
         stop(message)
-        Tasks.client.after(RandomUtils.randomIntInRange(900, 1700)) { Chat.send("/l duels") }
-        Tasks.client.after(RandomUtils.randomIntInRange(4000, 6000)) { if (!isRunning) Reconnector.quit() }
+        val afterMessage = if (settings.sendAutoGG) settings.ggDelay else 0
+        Tasks.client.after(afterMessage + RandomUtils.randomIntInRange(900, 1700)) { Chat.send("/l duels") }
+        Tasks.client.after(afterMessage + RandomUtils.randomIntInRange(4000, 6000)) { if (!isRunning) Reconnector.quit() }
     }
 
+    /** Le message part même si le bot s'arrête entre-temps, comme après la dernière partie. */
     private fun say(message: String, delayMs: Int) {
         if (message.isBlank()) return
-        Tasks.session.after(delayMs) { Chat.send("/ac $message") }
+        Tasks.client.after(delayMs) { Chat.send("/ac $message") }
     }
 }

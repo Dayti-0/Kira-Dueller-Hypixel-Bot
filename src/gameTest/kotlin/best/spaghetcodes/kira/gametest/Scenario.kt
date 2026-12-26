@@ -34,20 +34,30 @@ object Scenario {
 
     private class Chapter(val title: String, val play: suspend Steps.() -> Unit)
 
-    private val chapters = ArrayDeque(
-        listOf(
-            Chapter("Chargement du jeu") { loading() },
+    /** Ce qui peut se vérifier séparément : en ligne, chaque partie a son propre Minecraft, et toutes tournent en même temps. */
+    private val parts = mapOf(
+        "menu" to listOf(
             Chapter("Menu, avec un vrai clavier et une vraie souris") { menu() },
-            Chapter("Affichage en jeu") { hud() },
-            Chapter("Un duel par mode") { oneDuelPerMode() },
+            Chapter("Affichage en jeu") { hud() }
+        ),
+        "duels-1" to listOf(Chapter("Un duel par mode") { duels(BotMode.CLASSIC, BotMode.CLASSIC_V2, BotMode.OP, BotMode.COMBO) }),
+        "duels-2" to listOf(Chapter("Un duel par mode") { duels(BotMode.SUMO, BotMode.BOXING, BotMode.BOW, BotMode.BLITZ) }),
+        "enchainement" to listOf(
             Chapter("Enchaînement des parties") { queue() },
-            Chapter("Arrêt automatique") { autoStop() },
-            Chapter("Bilan") { summary() }
+            Chapter("Arrêt automatique") { autoStop() }
         )
+    )
+
+    /** La partie demandée au lancement, ou toutes à la suite. */
+    private val chapters = ArrayDeque(
+        listOf(Chapter("Chargement du jeu") { loading() }) +
+            (parts[System.getProperty("kira.essai")] ?: parts.values.flatten()) +
+            Chapter("Bilan") { summary() }
     )
 
     private var current: Iterator<Unit>? = null
     private var isFinished = false
+    private var played = 0
 
     @SubscribeEvent
     fun onClientTick(event: TickEvent.ClientTickEvent) {
@@ -82,6 +92,9 @@ object Scenario {
         val handshake = FMLHandshakeMessage.ModList::class.java.declaredMethods.map { it.name }
         Report.check("Le mixin de Kira est appliqué", handshake.any { "removeMod" in it })
         expect("kira.toml est créé", 5) { File(Kira.folder, "kira.toml").length() > 0 }
+        // Le temps de choisir le mode suivant avant que le bot ne relance le même
+        Kira.settings.requeueDelayMs = 3000
+        Kira.settings.requeueDelayAfterLossMs = 3000
 
         val world = WorldSettings(1L, WorldSettings.GameType.SURVIVAL, false, false, WorldType.FLAT)
         world.setWorldName("3;minecraft:bedrock,2*minecraft:dirt,minecraft:grass;1;")
@@ -153,28 +166,20 @@ object Scenario {
         expect("Échap ferme l'éditeur", 5) { mc.currentScreen == null }
     }
 
-    private suspend fun Steps.oneDuelPerMode() {
-        val settings = Kira.settings
-        // Le temps de choisir le mode suivant avant que le bot ne relance le même
-        settings.requeueDelayMs = 3000
-        settings.requeueDelayAfterLossMs = 3000
-        val modes = BotMode.values()
-        GameMenuHost.chooseMode(modes.first())
-        RealInput.press("semicolon")
-        expect("La touche « ; » met le bot en marche", 5) { Bot.isRunning }
+    private suspend fun Steps.duels(vararg modes: BotMode) {
+        startBot(modes.first())
         for (mode in modes) {
-            if (settings.mode != mode) GameMenuHost.chooseMode(mode)
+            if (Kira.settings.mode != mode) GameMenuHost.chooseMode(mode)
             duel(mode)
         }
     }
 
     private suspend fun Steps.queue() {
         val settings = Kira.settings
-        GameMenuHost.chooseMode(BotMode.CLASSIC)
-        FakeHypixel.isNextRigged = true
-        duel(BotMode.CLASSIC, mustLose = true)
-
         settings.requeue = RequeueMode.PAPER
+        FakeHypixel.isNextRigged = true
+        startBot(BotMode.CLASSIC)
+        duel(BotMode.CLASSIC, mustLose = true)
         duel(BotMode.CLASSIC)
         Report.check("Le bot relance avec la feuille de papier", "papier" in FakeHypixel.commands)
         settings.requeue = RequeueMode.FAST
@@ -204,7 +209,6 @@ object Scenario {
     private suspend fun Steps.summary() {
         pause(1000)
         val games = Stats.session().games
-        Report.check("Un message de fin par partie", FakeHypixel.commands.count { it == "/ac gg" } == games, "$games parties")
         val history = File(Kira.folder, "history.csv").readLines()
         Report.check("L'historique contient toutes les parties", history.count { it.isNotBlank() } >= games, "${history.size} lignes")
         val learned = BotMode.values().sumOf { Learning.of(it).games }
@@ -221,6 +225,7 @@ object Scenario {
         val name = mode.displayName
         val previous = FakeHypixel.duel
         val before = Stats.session(name)
+        val messages = endMessages()
         val hasStarted = expect("$name : le bot trouve une partie", 45) {
             FakeHypixel.duel.let { it != null && it !== previous && it.state != Duel.State.WAITING }
         }
@@ -228,26 +233,34 @@ object Scenario {
         val duel = checkNotNull(FakeHypixel.duel)
         Report.check("$name : c'est le bon mode", duel.rules.queue == mode.queueCommand.removePrefix("/play "), duel.rules)
 
+        val trace = Trace("${++played}-${name.lowercase()}")
         var landed = 0
         var frames = 0
         var ticks = 0
         while (duel.won == null) {
             Bot.match?.let { landed = it.hitsLanded }
+            trace.add(duel)
             frames += Minecraft.getDebugFPS()
             if (++ticks == PHOTO_TICK) Camera.kept = "duel-${name.lowercase()}"
             yield(Unit)
         }
-        val melee = duel.hitsLanded - duel.arrowHits - duel.rodHits
+        trace.save()
+        val (health, rivalHealth) = duel.healths
         Report.note(
-            "$name : ${if (duel.won == true) "gagné" else "perdu"} en ${duel.seconds} s, ${duel.hitsLanded} coups donnés et " +
-                "${duel.hitsTaken} reçus, canne ${duel.rodHits} sur ${duel.rods}, flèches ${duel.arrowHits} sur ${duel.arrows}, " +
+            "$name : ${if (duel.won == true) "gagné" else "perdu"} en ${duel.seconds} s, " +
+                "vie restante %.1f contre %.1f, ".format(health, rivalHealth) +
+                "${duel.swordHits} coups d'épée (dont ${duel.silentHits} après la canne) contre ${duel.hitsTaken}, " +
+                "canne ${duel.rodHits} sur ${duel.rods}, flèches ${duel.arrowHits} sur ${duel.arrows}, " +
                 "${duel.pearls} perles, ${duel.potions} potions jetées, ${duel.consumed} consommées, ${frames / ticks} images par seconde"
         )
-        Report.check("$name : le bot compte bien ses coups", abs(landed - melee) <= 2, "$landed pour lui, $melee pour le serveur")
+        // Le jeu n'est pas averti des coups qui suivent la canne
+        val visible = duel.swordHits - duel.silentHits
+        Report.check("$name : le bot compte bien ses coups", abs(landed - visible) <= 2, "$landed pour lui, $visible pour le serveur")
         if (mustLose) {
             Report.check("$name : le duel truqué est perdu", duel.won == false)
         } else {
-            Report.check("$name : il se bat vraiment", duel.hitsLanded >= if (mode == BotMode.SUMO) 1 else 5, "${duel.hitsLanded} coups")
+            val hits = duel.swordHits + duel.arrowHits
+            Report.check("$name : il se bat vraiment", hits >= if (mode == BotMode.SUMO) 1 else 4, "$hits coups qui blessent")
             tools(mode, duel)
         }
 
@@ -255,8 +268,11 @@ object Scenario {
         val after = Stats.session(name)
         val isRight = if (duel.won == true) after.wins == before.wins + 1 else after.losses == before.losses + 1
         Report.check("$name : c'est le bon résultat", isRight, "$before puis $after")
+        expect("$name : il envoie son message de fin", 5) { endMessages() == messages + 1 }
         noErrors("pendant $name")
     }
+
+    private fun endMessages() = FakeHypixel.commands.count { it == "/ac gg" }
 
     /** Chaque mode a ses objets, et le bot doit s'en servir. */
     private fun tools(mode: BotMode, duel: Duel) = when (mode) {
@@ -268,6 +284,14 @@ object Scenario {
     }
 
     // --- Outils
+
+    /** Choisit le mode, et met le bot en marche avec sa touche s'il ne l'est pas déjà. */
+    private suspend fun Steps.startBot(mode: BotMode) {
+        GameMenuHost.chooseMode(mode)
+        if (Bot.isRunning) return
+        RealInput.press("semicolon")
+        expect("La touche « ; » met le bot en marche", 5) { Bot.isRunning }
+    }
 
     private suspend fun Steps.restartBot() {
         Bot.stop()

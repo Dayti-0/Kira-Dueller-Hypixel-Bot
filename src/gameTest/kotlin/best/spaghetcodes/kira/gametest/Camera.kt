@@ -60,7 +60,8 @@ object Camera {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     fun afterScreen(event: GuiScreenEvent.DrawScreenEvent.Post) {
         val canvas = canvasOf(event.gui) ?: return
-        if (compared != null) compare(canvas) else menuTimer.stop()
+        // L'éditeur affiche d'abord le panneau qu'il permet de déplacer
+        if (compared != null) compare(listOfNotNull(if (isEditingHud) hudCanvas else null, canvas)) else menuTimer.stop()
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -72,17 +73,20 @@ object Camera {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     fun afterHud(event: RenderGameOverlayEvent.Post) {
         if (event.type != RenderGameOverlayEvent.ElementType.ALL || mc.currentScreen != null) return
-        if (compared != null) compare(read(Hud, "canvas") as Canvas) else hudTimer.stop()
+        if (compared != null) compare(listOf(hudCanvas)) else hudTimer.stop()
         kept?.let { ScreenCheck.save(it, ScreenCheck.read()) }
         kept = null
     }
 
-    private fun compare(canvas: Canvas) {
+    private fun compare(canvases: List<Canvas>) {
         val name = compared ?: return
         val before = before ?: return
         compared = null
-        ScreenCheck.compare(name, canvas.list, Screens.atlas, before, ScreenCheck.read())
+        ScreenCheck.compare(name, canvases.map { it.list }, Screens.atlas, before, ScreenCheck.read())
     }
+
+    private val hudCanvas: Canvas
+        get() = read(Hud, "canvas") as Canvas
 
     private fun canvasOf(screen: GuiScreen): Canvas? =
         if (screen.javaClass.name.startsWith("best.spaghetcodes.kira.gui.")) (read(screen, "ui") as Ui).canvas else null
