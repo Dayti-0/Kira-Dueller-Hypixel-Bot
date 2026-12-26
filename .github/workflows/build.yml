@@ -43,8 +43,10 @@ jobs:
       - name: Préparer l'espace de travail
         run: |
           for attempt in 1 2 3; do
-            ./gradlew --no-daemon -q help && exit 0
+            # Un téléchargement peut rester bloqué sans jamais échouer
+            timeout --kill-after=15s 5m ./gradlew --no-daemon -q help && exit 0
             echo "::warning::Préparation interrompue (essai $attempt sur 3)"
+            pkill -f GradleDaemon || true
             sleep $((attempt * 15))
           done
           exit 1

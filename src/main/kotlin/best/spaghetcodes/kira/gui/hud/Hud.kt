@@ -3,6 +3,7 @@ package best.spaghetcodes.kira.gui.hud
 import best.spaghetcodes.kira.Kira
 import best.spaghetcodes.kira.bot.Bot
 import best.spaghetcodes.kira.bot.player.Mouse
+import best.spaghetcodes.kira.core.KiraLog
 import best.spaghetcodes.kira.core.mc
 import best.spaghetcodes.kira.gui.Screens
 import best.spaghetcodes.kira.gui.render.Box
@@ -25,12 +26,19 @@ object Hud {
     private var content: HudContent? = null
     private var updateAt = 0L
     private var drawn: Drawn? = null
+    private var hasFailed = false
 
     @SubscribeEvent
     fun onRenderOverlay(event: RenderGameOverlayEvent.Post) {
-        if (event.type != RenderGameOverlayEvent.ElementType.ALL) return
+        if (event.type != RenderGameOverlayEvent.ElementType.ALL || hasFailed) return
         if (!Kira.settings.showStatsOverlay || mc.gameSettings.showDebugInfo || Screens.isEditingHud) return
-        draw()
+        try {
+            draw()
+        } catch (e: Exception) {
+            // Mieux vaut perdre l'affichage que la partie en cours
+            hasFailed = true
+            KiraLog.error("Erreur d'affichage, panneau retiré jusqu'au prochain lancement", e)
+        }
     }
 
     fun draw() {
