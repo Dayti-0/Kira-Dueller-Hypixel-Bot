@@ -1,0 +1,98 @@
+# Provisoire, jamais sur main : les mêmes essais avec OptiFine, que beaucoup de joueurs installent
+name: Essai avec OptiFine
+
+on:
+  push:
+    branches: [claude/project-thread-25tpa7]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  optifine:
+    name: OptiFine (${{ matrix.part }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [epee, options, menu]
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Les fichiers compilés et testés pour la version qui est sur main
+      - name: Récupérer les deux mods
+        uses: actions/download-artifact@v8
+        with:
+          pattern: kira-*
+          path: mods
+          run-id: 51968638928
+          github-token: ${{ github.token }}
+
+      - name: Installer Java 8
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Installer l'écran virtuel et le lanceur
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb openbox xdotool x11-xserver-utils libgl1-mesa-dri libgl1 \
+            libxcursor1 libxrandr2 libxxf86vm1 libxtst6 libopenal1 imagemagick
+          pipx install portablemc==5.0.6
+
+      - name: Détourner l'adresse d'Hypixel
+        run: echo '127.0.0.1 mc.hypixel.net' | sudo tee -a /etc/hosts
+
+      - name: Retrouver Minecraft
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.minecraft
+          key: minecraft-1.8.9-forge-2318
+
+      - name: Installer OptiFine
+        run: |
+          file=OptiFine_1.8.9_HD_U_M5.jar
+          link=$(curl -fsSL "https://optifine.net/adloadx?f=$file" | grep -oE "downloadx\?f=$file&x=[0-9a-f]+" | head -n 1)
+          mkdir -p essai-en-jeu/mods
+          curl -fsSL -o "essai-en-jeu/mods/$file" "https://optifine.net/$link"
+          ls -l essai-en-jeu/mods
+          unzip -p "essai-en-jeu/mods/$file" META-INF/MANIFEST.MF
+
+      - name: Jouer
+        run: |
+          .github/scripts/essai-en-jeu.sh mods/kira-mod/*.jar mods/kira-essai/*.jar ${{ matrix.part }} &
+          script=$!
+          for _ in $(seq 84); do
+            kill -0 $script 2>/dev/null || break
+            sleep 5
+          done
+          if kill -0 $script 2>/dev/null; then
+            echo "=== Le jeu ne finit pas"
+            game=$(pgrep -x java | head -n 1)
+            if [ -n "$game" ]; then
+              "$JAVA_HOME_8_X64/bin/jstack" -l "$game" || true
+              export $(tr '\0' '\n' < "/proc/$game/environ" | grep -E '^(DISPLAY|XAUTHORITY)=')
+              import -window root ecran.png || true
+            fi
+            cat essai-en-jeu/essai/resultats.txt || true
+            pkill -x java || true
+          fi
+          wait $script
+
+      - name: Preuve qu'OptiFine était là
+        if: always()
+        run: grep -m 12 -iE "optifine_1.8.9|detected optifine|\[OptiFine\] (Build|OpenGL)" essai-en-jeu/lancement.log
+
+      - name: Images
+        if: always() && matrix.part == 'epee'
+        run: |
+          echo "=== IMAGES"
+          (cd essai-en-jeu/essai && tar -cf - epee-*.png) | xz -9 | base64 -w 1000
+          echo "=== FIN"
