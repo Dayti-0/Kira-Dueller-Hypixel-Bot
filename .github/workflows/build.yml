@@ -153,7 +153,7 @@ jobs:
         if: always() && matrix.part == 'epee'
         run: |
           echo "=== IMAGES"
-          (cd essai-en-jeu/essai && tar -cf - releve-*.png) | xz -9 | base64 -w 1000
+          (cd essai-en-jeu/essai && tar -cf - epee-*.png) | xz -9 | base64 -w 1000
           echo "=== FIN"
 
       - name: Publier les images et les journaux
@@ -197,9 +197,5 @@ jobs:
       - name: Relever
         run: tools/epee-1.7/relever.sh
 
-      - name: Images de l'épée
-        if: always()
-        run: |
-          echo "=== IMAGES"
-          (cd releve-1.7/releve && tar -cf - *.png) | xz -9 | base64 -w 1000
-          echo "=== FIN"
+      - name: Retrouver les mêmes positions
+        run: diff releve-1.7/releve/epee-1.7.10.txt src/gameTest/resources/epee-1.7.10.txt
