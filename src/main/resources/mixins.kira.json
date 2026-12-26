@@ -5,6 +5,10 @@
   "mixins": [
     "MixinModList"
   ],
+  "client": [
+    "MixinItemRenderer",
+    "MixinModelBiped"
+  ],
   "injectors": {
     "defaultRequire": 1
   }
