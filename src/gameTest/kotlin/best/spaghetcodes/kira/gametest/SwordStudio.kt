@@ -71,6 +71,8 @@ object SwordStudio {
     @Suppress("UNUSED_PARAMETER")
     fun onHand(event: RenderHandEvent) {
         if (gaps != null) return
+        // Dès maintenant : avec OptiFine, dessiner la main ci-dessous appelle de nouveau cette fonction
+        gaps = emptyMap()
         val version = if (Kira.settings.oldSword) "1.7" else "1.8"
         gaps = OldSwordPlaces.all.mapValues { (name, expected) ->
             val found = draw(name)
