@@ -2,7 +2,9 @@
 # Lance un vrai Minecraft 1.7.10 et relève où l'épée y est dessinée, pendant un coup et pendant une parade.
 # usage : relever.sh
 # Il faut Java 8 (JAVA_HOME_8_X64), xvfb, openbox et portablemc. Résultats dans releve-1.7/releve :
-# releve.txt, et une image par position. L'essai en jeu de Kira s'y compare (SwordSteps.kt).
+# - epee-1.7.10.txt, à copier dans src/gameTest/resources : l'essai en jeu de Kira s'y compare (SwordSteps.kt) ;
+# - une image par position ;
+# - releve.txt, le rythme de l'épée quand on pare en tenant le clic gauche face au sol, tick par tick.
 set -euo pipefail
 
 forge=1.7.10-10.13.4.1614-1.7.10
@@ -55,4 +57,4 @@ if ! grep -q '^TERMINE' releve/releve.txt 2>/dev/null; then
   done
   exit 1
 fi
-cat releve/releve.txt
+cat releve/epee-1.7.10.txt releve/releve.txt

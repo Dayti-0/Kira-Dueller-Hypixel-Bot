@@ -1,3 +1,6 @@
+// Forge déconseille ItemCameraTransforms, mais le nom de chaque vue n'existe que là
+@file:Suppress("DEPRECATION")
+
 package best.spaghetcodes.kira.gametest
 
 import best.spaghetcodes.kira.core.mc

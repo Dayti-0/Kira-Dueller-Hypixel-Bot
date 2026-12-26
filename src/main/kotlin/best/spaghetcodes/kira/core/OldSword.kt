@@ -1,3 +1,6 @@
+// Forge déconseille ItemCameraTransforms, mais le nom de chaque vue n'existe que là
+@file:Suppress("DEPRECATION")
+
 package best.spaghetcodes.kira.core
 
 import best.spaghetcodes.kira.Kira
@@ -40,18 +43,32 @@ object OldSword {
 
     /** Avancée du coup à montrer à la première personne, de 0 à 1. Pendant une parade, la 1.8 demande toujours 0. */
     @JvmStatic
-    fun swing(stack: ItemStack, swing: Float, partialTicks: Float): Float {
+    fun swing(stack: ItemStack?, swing: Float, partialTicks: Float): Float {
         val player = mc.thePlayer
-        return if (isOn && stack.item is ItemSword && player.isBlocking) player.getSwingProgress(partialTicks) else swing
+        return if (isOn && stack?.item is ItemSword && player.isBlocking) player.getSwingProgress(partialTicks) else swing
     }
 
     /** Angle du bras qui pare. La 1.8 le rentre vers le corps, la 1.7 le laissait droit. */
     @JvmStatic
     fun blockingArmTurn(turn: Float): Float = if (isOn) 0f else turn
 
+    /**
+     * Un joueur accroupi est dessiné plus bas depuis la 1.8. Son épée, elle, descend dans le sens du bras : bras
+     * levé, elle quitte la main. Ici, elle descend avec la main.
+     */
+    @JvmStatic
+    fun lowerWithHand(holder: EntityLivingBase) {
+        if (holdsOldSword(holder) && holder.isSneaking) translate(0f, 0.2f, 0f)
+    }
+
+    @JvmStatic
+    fun dropAlongArm(holder: EntityLivingBase, drop: Float): Float = if (holdsOldSword(holder)) 0f else drop
+
+    private fun holdsOldSword(holder: EntityLivingBase) = isOn && holder is EntityPlayer && holder.heldItem?.item is ItemSword
+
     /** Appelé juste avant que le jeu ne dessine ce que tient [holder]. */
     @JvmStatic
-    fun place(holder: EntityLivingBase, stack: ItemStack, view: TransformType) {
+    fun place(holder: EntityLivingBase?, stack: ItemStack, view: TransformType) {
         if (!isOn || holder !is EntityPlayer || stack.item !is ItemSword) return
         val newPlace = newPlaces[view] ?: return
         // Un pack de ressources peut choisir lui-même la place de l'épée

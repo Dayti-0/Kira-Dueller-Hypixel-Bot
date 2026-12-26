@@ -37,9 +37,11 @@ import java.util.UUID;
 @Mod(modid = "epee17", name = "Epee 1.7", version = "1")
 public class Reference {
 
-    private static final int STEPS = 20;
+    /** Chaque coup est relevé en dix étapes, du début à la fin. */
+    private static final int STEPS = 10;
 
     private final File folder = new File("releve");
+    private PrintWriter positions;
     private PrintWriter out;
     private boolean isStarted;
     private boolean isCaptured;
@@ -49,6 +51,9 @@ public class Reference {
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) throws Exception {
         folder.mkdirs();
+        positions = new PrintWriter(new File(folder, "epee-1.7.10.txt"), "UTF-8");
+        positions.println("# Où un vrai Minecraft 1.7.10 dessine l'épée. Fichier écrit par tools/epee-1.7.");
+        positions.println("# Une position par ligne : vue, geste et avancée du coup en dixièmes, puis la matrice finale, colonne par colonne.");
         out = new PrintWriter(new File(folder, "releve.txt"), "UTF-8");
         MinecraftForge.EVENT_BUS.register(this);
         FMLCommonHandler.instance().bus().register(this);
@@ -186,7 +191,7 @@ public class Reference {
         }
         set(settings, "field_74319_N", false);
         GL11.glPopAttrib();
-        out.flush();
+        positions.close();
     }
 
     /** La même vue est refaite par l'essai de Kira : ne rien y changer sans changer les deux. */
@@ -237,10 +242,10 @@ public class Reference {
 
     private void save(String view, boolean isBlocking, int step) throws Exception {
         String name = view + "-" + (isBlocking ? "parade" : "repos") + "-" + step;
-        StringBuilder line = new StringBuilder("POSITION ").append(name);
-        if (matrix == null) line.append(" pas dessinee");
-        else for (float value : matrix) line.append(' ').append(value);
-        out.println(line);
+        if (matrix == null) throw new IllegalStateException(name + " : aucune épée dessinée");
+        StringBuilder line = new StringBuilder(name);
+        for (float value : matrix) line.append(' ').append(value);
+        positions.println(line);
 
         Object mc = minecraft();
         int width = integer(mc, "field_71443_c");
