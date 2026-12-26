@@ -42,7 +42,6 @@ import net.minecraftforge.event.entity.player.AttackEntityEvent
 import net.minecraftforge.fml.common.eventhandler.EventPriority
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent
 import net.minecraftforge.fml.common.gameevent.TickEvent
-import net.minecraftforge.fml.common.network.FMLNetworkEvent
 
 /**
  * Le bot : le seul endroit qui écoute le jeu pour lui.
@@ -101,6 +100,7 @@ object Bot {
     private val reconnector = Reconnector(onGiveUp = { stop(it) })
     private val packets = PacketBridge(::onEntityHurt, ::onTitle)
 
+    private var wasConnected = false
     private var fight: Fight? = null
     private var attackedId = NOBODY
     private var attackedAt = 0L
@@ -187,6 +187,7 @@ object Bot {
     @SubscribeEvent
     fun onClientTick(event: TickEvent.ClientTickEvent) {
         Tasks.runDue()
+        checkConnection()
         val player = mc.thePlayer ?: return
         val isEndOfTick = event.phase == TickEvent.Phase.END
         if (!isEndOfTick) packets.attach(player)
@@ -231,25 +232,25 @@ object Bot {
         if (event.entity === mc.thePlayer) leaveRoom()
     }
 
-    // Ces deux évènements arrivent sur le thread du réseau
-
-    @SubscribeEvent
-    fun onConnected(event: FMLNetworkEvent.ClientConnectedToServerEvent) {
-        val isLocal = event.isLocal
-        Tasks.client.post {
-            reconnector.onConnected(isLocal)
-            if (isRunning) if (isLocal) stop("kira.msg.leftServer") else queue.retryLater()
-        }
+    /**
+     * Arrivée sur un serveur, ou départ. Forge a des évènements pour ça, mais aucun quand le serveur coupe
+     * la connexion sans prévenir : la disparition du monde, elle, ne trompe pas.
+     */
+    private fun checkConnection() {
+        val isConnected = mc.theWorld != null
+        if (isConnected == wasConnected) return
+        wasConnected = isConnected
+        if (isConnected) onConnected(isLocal = mc.isIntegratedServerRunning) else onDisconnected()
     }
 
-    @SubscribeEvent
-    @Suppress("UNUSED_PARAMETER")
-    fun onDisconnected(event: FMLNetworkEvent.ClientDisconnectionFromServerEvent) {
-        // Laisse à Minecraft le temps d'afficher l'écran qui explique le départ
-        Tasks.client.after(500) {
-            leaveRoom()
-            if (isRunning) reconnector.onDisconnected()
-        }
+    private fun onConnected(isLocal: Boolean) {
+        reconnector.onConnected(isLocal)
+        if (isRunning) if (isLocal) stop("kira.msg.leftServer") else queue.retryLater()
+    }
+
+    private fun onDisconnected() {
+        leaveRoom()
+        if (isRunning) reconnector.onDisconnected()
     }
 
     // --- Combat

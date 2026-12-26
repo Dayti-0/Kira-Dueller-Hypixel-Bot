@@ -62,7 +62,7 @@ La stratégie et le `Match` sont neufs à chaque partie. Aucun compteur, aucun v
 | `Tasks.session` | à l'arrêt du bot |
 | `Tasks.client` | jamais |
 
-Un évènement qui arrive sur un autre thread, comme une connexion ou un paquet, revient sur celui du jeu avec `Tasks.client.post`. Les fichiers sont lus et écrits par `Background`, un seul thread qui traite les demandes dans l'ordre : le jeu n'attend jamais le disque.
+Un paquet du serveur arrive sur un autre thread : il revient sur celui du jeu avec `Tasks.client.post`. Les fichiers sont lus et écrits par `Background`, un seul thread qui traite les demandes dans l'ordre : le jeu n'attend jamais le disque.
 
 ## Écrire une stratégie
 
