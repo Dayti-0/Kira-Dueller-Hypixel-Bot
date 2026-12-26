@@ -73,6 +73,7 @@ suspend fun Steps.taunts() {
 suspend fun Steps.arrowMeasures() {
     class Seen(val time: Long, val shot: ArrowShot, val pass: ArrowFlight.Pass)
 
+    Report.check("Le joueur n'est pas l'entité numéro 0", mc.thePlayer.entityId != 0)
     val seen = ArrayList<Seen>()
     val watch = ArrowWatch { shot, _, pass, _ -> seen += Seen(System.currentTimeMillis(), shot, pass) }
     val before = Learning.bow.arrows

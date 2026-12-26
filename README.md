@@ -116,7 +116,7 @@ Il faut un JDK 17 pour lancer Gradle. Le mod, lui, est compilé et testé avec J
 ./gradlew build   # les tests, puis le mod dans build/libs
 ```
 
-Chaque pull request est compilée et testée en ligne, puis essayée dans un vrai Minecraft 1.8.9 : un second mod y joue le rôle d'Hypixel et de l'adversaire, et vérifie ce que fait le bot. Le `.jar` et les captures d'écran sont joints à chaque exécution, dans l'onglet [Actions](https://github.com/Dayti-0/Kira-Dueller-Hypixel-Bot/actions).
+Chaque changement, sur `main` ou dans une pull request, est compilé et testé en ligne, puis essayé dans un vrai Minecraft 1.8.9 : un second mod y joue le rôle d'Hypixel et de l'adversaire, et vérifie ce que fait le bot. Le `.jar` et les captures d'écran sont joints à chaque exécution, dans l'onglet [Actions](https://github.com/Dayti-0/Kira-Dueller-Hypixel-Bot/actions).
 
 [docs/architecture.md](docs/architecture.md) explique comment le code est organisé, et comment ajouter un mode ou un réglage.
 
