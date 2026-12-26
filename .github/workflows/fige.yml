@@ -1,0 +1,90 @@
+# Provisoire, jamais sur main : la partie « enchainement » s'est figée une fois, avec ou sans la retouche de l'épée ?
+name: Essai figé
+
+on:
+  push:
+    branches: [claude/project-thread-25tpa7]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  fige:
+    name: ${{ matrix.version }} (${{ matrix.copy }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # 8b5371b, puis 2331d44 : la même version avec la lumière de l'épée en plus
+        version: [51968857335, 51971333069]
+        copy: [1, 2, 3, 4, 5, 6]
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Récupérer les deux mods
+        uses: actions/download-artifact@v8
+        with:
+          pattern: kira-*
+          path: mods
+          run-id: ${{ matrix.version }}
+          github-token: ${{ github.token }}
+
+      - name: Installer Java 8
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Installer l'écran virtuel et le lanceur
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb openbox xdotool x11-xserver-utils libgl1-mesa-dri libgl1 \
+            libxcursor1 libxrandr2 libxxf86vm1 libxtst6 libopenal1 imagemagick
+          pipx install portablemc==5.0.6
+
+      - name: Détourner l'adresse d'Hypixel
+        run: echo '127.0.0.1 mc.hypixel.net' | sudo tee -a /etc/hosts
+
+      - name: Retrouver Minecraft
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.minecraft
+          key: minecraft-1.8.9-forge-2318
+
+      - name: Jouer
+        run: |
+          .github/scripts/essai-en-jeu.sh mods/kira-mod/*.jar mods/kira-essai/*.jar enchainement &
+          script=$!
+          for _ in $(seq 66); do
+            kill -0 $script 2>/dev/null || break
+            sleep 5
+          done
+          if kill -0 $script 2>/dev/null; then
+            echo "=== FIGE"
+            cat essai-en-jeu/essai/resultats.txt || true
+            game=$(pgrep -x java | head -n 1)
+            if [ -n "$game" ]; then
+              echo "=== PILE 1"
+              "$JAVA_HOME_8_X64/bin/jstack" -l "$game" || true
+              sleep 5
+              echo "=== PILE 2"
+              "$JAVA_HOME_8_X64/bin/jstack" "$game" | grep -A 40 '"Client thread"' || true
+              export $(tr '\0' '\n' < "/proc/$game/environ" | grep -E '^(DISPLAY|XAUTHORITY)=')
+              import -window root ecran.png || true
+            fi
+            echo "=== JOURNAL"
+            tail -n 200 essai-en-jeu/lancement.log
+            if [ -f ecran.png ]; then
+              echo "=== IMAGES"
+              tar -cf - ecran.png | xz -9 | base64 -w 1000
+              echo "=== FIN"
+            fi
+            pkill -x java || true
+          fi
+          wait $script
