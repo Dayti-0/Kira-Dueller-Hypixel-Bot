@@ -168,3 +168,50 @@ jobs:
             essai-en-jeu/config/Kira
             essai-en-jeu/lancement.log
           if-no-files-found: ignore
+
+  # Provisoire : la même épée avec OptiFine, que beaucoup de joueurs installent
+  optifine:
+    name: Épée avec OptiFine
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Récupérer les deux mods
+        uses: actions/download-artifact@v8
+        with:
+          pattern: kira-*
+          path: mods
+
+      - name: Installer Java 8
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Installer l'écran virtuel et le lanceur
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb openbox xdotool x11-xserver-utils libgl1-mesa-dri libgl1 \
+            libxcursor1 libxrandr2 libxxf86vm1 libxtst6 libopenal1
+          pipx install portablemc==5.0.6
+
+      - name: Installer OptiFine
+        run: |
+          file=OptiFine_1.8.9_HD_U_M5.jar
+          link=$(curl -fsSL "https://optifine.net/adloadx?f=$file" | grep -oE "downloadx\?f=$file&x=[0-9a-f]+" | head -n 1)
+          mkdir -p essai-en-jeu/mods
+          curl -fsSL -o "essai-en-jeu/mods/$file" "https://optifine.net/$link"
+          unzip -p "essai-en-jeu/mods/$file" META-INF/MANIFEST.MF
+
+      - name: Jouer
+        run: .github/scripts/essai-en-jeu.sh mods/kira-mod/*.jar mods/kira-essai/*.jar epee
+
+      - name: Preuve qu'OptiFine était là
+        if: always()
+        run: grep -m 5 -i "optifine" essai-en-jeu/lancement.log
