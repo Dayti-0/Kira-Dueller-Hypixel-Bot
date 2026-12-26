@@ -1,5 +1,7 @@
 package best.spaghetcodes.kira.gametest
 
+import best.spaghetcodes.kira.bot.control.Reconnector
+import best.spaghetcodes.kira.utils.Tasks
 import net.minecraft.command.CommandBase
 import net.minecraft.command.ICommandSender
 import net.minecraft.entity.Entity
@@ -52,6 +54,9 @@ object FakeHypixel {
 
     /** Ce qui arrivera aux prochaines demandes, une par une. */
     val troubles = ConcurrentLinkedQueue<Trouble>()
+
+    /** Fait quitter ce monde au joueur, au pire moment pour le serveur. */
+    @Volatile var isClosing = false
 
     private val built = HashSet<Pair<Int, Rules>>()
     private var games = 0
@@ -117,6 +122,15 @@ object FakeHypixel {
             startDuel(player, rules)
         }
         duel?.tick()
+    }
+
+    /** Le serveur a déjà répondu aux demandes du jeu, mais pas encore lu le réseau : un départ mal fait fige le jeu. */
+    @SubscribeEvent
+    fun onWorldTick(event: TickEvent.WorldTickEvent) {
+        if (!isClosing || event.phase != TickEvent.Phase.START) return
+        isClosing = false
+        Tasks.client.post { Reconnector.quit() }
+        Thread.sleep(500)
     }
 
     private fun startDuel(player: EntityPlayerMP, rules: Rules) {

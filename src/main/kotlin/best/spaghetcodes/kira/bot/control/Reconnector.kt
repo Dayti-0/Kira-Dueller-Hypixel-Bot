@@ -127,8 +127,12 @@ class Reconnector(private val onGiveUp: (messageKey: String) -> Unit) {
 
         fun quit() {
             val world = mc.theWorld ?: return
-            world.sendQuittingDisconnectingPacket()
+            // Dans son propre monde, le jeu arrête aussi son serveur interne, et attend sa réponse. Si la connexion est
+            // coupée avant, ce serveur peut s'arrêter de lui-même sans répondre : le jeu reste figé pour toujours
+            val isLocal = mc.isIntegratedServerRunning
+            if (!isLocal) world.sendQuittingDisconnectingPacket()
             mc.loadWorld(null)
+            if (isLocal) world.sendQuittingDisconnectingPacket()
             mc.displayGuiScreen(GuiMultiplayer(GuiMainMenu()))
         }
     }

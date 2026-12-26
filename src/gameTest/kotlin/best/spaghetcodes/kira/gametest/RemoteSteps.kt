@@ -19,7 +19,7 @@ import java.net.InetAddress
 
 /** Le bot doit revenir après une coupure, mais ni après un bannissement ni quand le joueur s'en va. */
 suspend fun Steps.reconnection() {
-    Reconnector.quit()
+    leaveOwnWorld()
     val server = RemoteServer()
     server.open()
     outage(server)
@@ -32,13 +32,19 @@ suspend fun Steps.reconnection() {
 
 /** Les limites qu'il serait trop long d'atteindre avec de vrais duels. */
 suspend fun Steps.limits() {
-    Reconnector.quit()
+    leaveOwnWorld()
     val server = RemoteServer()
     server.open()
     losingStreak(server)
     timeLimit(server)
     server.close()
     noErrors("pendant les arrêts automatiques")
+}
+
+/** Quitte le monde du faux Hypixel, si une autre partie ne l'a pas déjà fait. */
+private suspend fun Steps.leaveOwnWorld() {
+    FakeHypixel.isClosing = true
+    expect("Quitter un monde solo ne fige pas le jeu", 15) { mc.theWorld == null }
 }
 
 private suspend fun Steps.outage(server: RemoteServer) {
