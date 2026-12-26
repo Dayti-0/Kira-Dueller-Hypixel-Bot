@@ -3,7 +3,6 @@ package best.spaghetcodes.kira.bot.bots
 import best.spaghetcodes.kira.bot.Match
 import best.spaghetcodes.kira.bot.Strategy
 import best.spaghetcodes.kira.bot.features.BowShooter
-import best.spaghetcodes.kira.bot.features.BurstStrafe
 import best.spaghetcodes.kira.bot.features.OpponentWatch
 import best.spaghetcodes.kira.bot.features.RodParams
 import best.spaghetcodes.kira.bot.features.RodTactics
@@ -19,7 +18,6 @@ import best.spaghetcodes.kira.utils.EntityUtils
 import best.spaghetcodes.kira.utils.RandomUtils
 import best.spaghetcodes.kira.utils.WorldUtils
 import net.minecraft.entity.player.EntityPlayer
-import kotlin.math.abs
 
 /**
  * Façon de jouer Classic : canne à moyenne distance, arc de loin, épée au contact.
@@ -49,10 +47,6 @@ abstract class RodBowFighter(match: Match, values: ParamValues) : Strategy(match
     private var openUntil = 0L
     private var openShotAt = 0L
     private var reactiveShotAt = 0L
-
-    // Déplacement
-    private val burstStrafe = BurstStrafe(params.closeBurstWindow, params.closeBurstFlip, params.closeHoldWindow)
-    private var strafeChangedAt = 0L
 
     // --- Ce qui change d'une version à l'autre
 
@@ -112,7 +106,7 @@ abstract class RodBowFighter(match: Match, values: ParamValues) : Strategy(match
         if (rod.tryCast(player, opponent, distance, isBowThreat)) return
         val turnsAway = EntityUtils.entityFacingAway(player, opponent)
         if (tryBow(player, distance, turnsAway)) return
-        strafe(player, opponent, distance, turnsAway)
+        strafe(player, distance, turnsAway)
     }
 
     /** Un projectile est en route : ni canne, ni arc, ni parade pour l'instant. */
@@ -173,29 +167,12 @@ abstract class RodBowFighter(match: Match, values: ParamValues) : Strategy(match
 
     // --- Pas de côté
 
-    private fun strafe(player: EntityPlayer, opponent: EntityPlayer, distance: Float, turnsAway: Boolean) {
+    private fun strafe(player: EntityPlayer, distance: Float, turnsAway: Boolean) {
         when {
             parry.isActive -> Strafe.towards(parry.side)
             turnsAway -> Strafe.towards(Side.left(WorldUtils.leftOrRightToPoint(player, WorldUtils.CENTER)))
-            distance < 5f -> {
-                if (distance < 2f) burstStrafe.update() else burstStrafe.side = Strafe.against(player, opponent, burstStrafe.side)
-                Strafe.towards(burstStrafe.side)
-            }
-            else -> {
-                updateMidStrafe(distance)
-                if (distance in 8f..15f) Strafe.wander() else Strafe.towards(burstStrafe.side)
-            }
-        }
-    }
-
-    private fun updateMidStrafe(distance: Float) {
-        val sinceChange = now() - strafeChangedAt
-        val isRoutine = distance < 6.5f && sinceChange > RandomUtils.randomIntInRange(820, 1100)
-        val isStuck = distance in 1.8f..3.6f && match.previousDistance > 0f &&
-            abs(distance - match.previousDistance) < 0.03f && sinceChange > 260
-        if (isRoutine || isStuck) {
-            burstStrafe.side = burstStrafe.side.opposite
-            strafeChangedAt = now()
+            distance < Strafe.MIN_DISTANCE -> Strafe.stop()
+            else -> Strafe.wander()
         }
     }
 }

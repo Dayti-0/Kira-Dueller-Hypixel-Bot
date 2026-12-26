@@ -2,8 +2,6 @@ package best.spaghetcodes.kira.bot.bots
 
 import best.spaghetcodes.kira.bot.Match
 import best.spaghetcodes.kira.bot.Strategy
-import best.spaghetcodes.kira.bot.features.BurstStrafe
-import best.spaghetcodes.kira.bot.features.Side
 import best.spaghetcodes.kira.bot.features.Strafe
 import best.spaghetcodes.kira.bot.player.Aim
 import best.spaghetcodes.kira.bot.player.Inventory
@@ -20,8 +18,8 @@ import kotlin.math.abs
 /**
  * Boxing : cent coups pour gagner, et personne ne perd de vie.
  *
- * Reste collé à l'adversaire tant que les coups s'enchaînent, change de côté sans arrêt le reste du
- * temps, et revient vers le milieu dès qu'un mur approche.
+ * Court droit sur l'adversaire, relance sa course après chaque coup pour le repousser plus loin, et
+ * reste collé à lui tant que les coups s'enchaînent.
  */
 class Boxing(match: Match, values: ParamValues) : Strategy(match) {
 
@@ -31,8 +29,6 @@ class Boxing(match: Match, values: ParamValues) : Strategy(match) {
     private var isRushing = true
     private var jumpedAt = 0L
 
-    // Pas de côté
-    private val burstStrafe = BurstStrafe(params.burstWindow, params.burstFlip, params.holdWindow, burstChance = 55)
     private var comboUntil = 0L
 
     override fun onStart() {
@@ -57,7 +53,7 @@ class Boxing(match: Match, values: ParamValues) : Strategy(match) {
         val isRecovering = now() - match.lastHitTakenAt < params.kbRecoveryMs
         keepDistance(distance, isComboing, isRecovering)
         jump(player, opponent, distance, isComboing || isRecovering)
-        strafe(player, opponent, distance)
+        if (distance < Strafe.MIN_DISTANCE) Strafe.stop() else Strafe.wander()
     }
 
     private fun keepDistance(distance: Float, isComboing: Boolean, isRecovering: Boolean) {
@@ -88,19 +84,5 @@ class Boxing(match: Match, values: ParamValues) : Strategy(match) {
     private fun hop(holdMs: IntRange) {
         jumpedAt = now()
         Movement.singleJump(RandomUtils.randomIntInRange(holdMs))
-    }
-
-    private fun strafe(player: EntityPlayer, opponent: EntityPlayer, distance: Float) {
-        when {
-            distance < 5f -> burstStrafe.side = Strafe.against(player, opponent, burstStrafe.side)
-            distance < 7.5f -> burstStrafe.update()
-            else -> return Strafe.wander()
-        }
-        val isLeft = burstStrafe.side == Side.LEFT
-        // Coincé contre un mur, on ne se décale plus : repartir de l'autre côté
-        if (WorldUtils.isWallBeside(player, isLeft, 2) && !WorldUtils.isWallBeside(player, !isLeft, 2)) {
-            burstStrafe.side = burstStrafe.side.opposite
-        }
-        Strafe.towards(burstStrafe.side)
     }
 }

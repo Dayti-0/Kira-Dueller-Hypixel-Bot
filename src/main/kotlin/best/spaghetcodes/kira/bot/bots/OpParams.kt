@@ -15,10 +15,7 @@ class OpParams(v: ParamValues) {
         val OP = paramSpace("op_tuner.json") {
             param("rodCdCloseMsBase", 300, 420, 20, 320)
             param("rodCdBiasMax", 1.05, 1.3, 0.03, 1.2)
-            param("rodBanMeleeDist", 3.5, 4.5, 0.1, 4)
-            param("rodCloseMin", 1.6, 2.6, 0.1, 2)
-            param("rodCloseMax", 2.6, 4, 0.1, 3.2)
-            param("rodMainMin", 2.5, 4, 0.15, 3.5)
+            param("rodBanMeleeDist", 4.5, 5.5, 0.1, 5)
             param("rodMainMax", 5, 7.2, 0.1, 6)
             param("rodInterceptMin", 4.5, 6.5, 0.1, 5.8)
             param("rodInterceptMax", 6, 7.6, 0.1, 7.2)

@@ -4,7 +4,6 @@ import best.spaghetcodes.kira.bot.Match
 import best.spaghetcodes.kira.bot.Script
 import best.spaghetcodes.kira.bot.ScriptScope
 import best.spaghetcodes.kira.bot.Strategy
-import best.spaghetcodes.kira.bot.features.Side
 import best.spaghetcodes.kira.bot.features.Strafe
 import best.spaghetcodes.kira.bot.features.consume
 import best.spaghetcodes.kira.bot.pause
@@ -20,8 +19,7 @@ import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.potion.Potion
 
 /**
- * Combo : les coups s'enchaînent sans temps mort, celui qui garde l'autre en l'air gagne. Ici, pas de
- * W-tap après un coup : s'arrêter, même un instant, laisse l'adversaire sortir de portée.
+ * Combo : les coups s'enchaînent sans temps mort, celui qui garde l'autre en l'air gagne.
  *
  * Boit la force et mange une pomme avant le contact, puis remange avant la fin de la régénération.
  * Les perles servent à sortir d'un enchaînement ou à rattraper un adversaire qui s'éloigne.
@@ -37,7 +35,6 @@ class Combo(match: Match, values: ParamValues) : Strategy(match) {
     private var pearlAt = 0L
 
     private var jumpedAt = 0L
-    private var side = Side.random()
 
     override fun onStart() {
         Aim.start()
@@ -48,6 +45,9 @@ class Combo(match: Match, values: ParamValues) : Strategy(match) {
             eatApple()
         }
     }
+
+    /** Un seul tick : plus long, le W-tap laisserait l'adversaire retomber hors de portée. */
+    override fun onHitLanded() = Movement.wTap()
 
     override fun onTick(player: EntityPlayer, opponent: EntityPlayer, distance: Float) {
         if (!player.isSprinting) Movement.startSprinting()
@@ -61,7 +61,7 @@ class Combo(match: Match, values: ParamValues) : Strategy(match) {
             Movement.startForward()
         }
         jump(player, distance)
-        strafe(player, opponent, distance)
+        if (distance < Strafe.MIN_DISTANCE) Strafe.stop() else Strafe.wander()
     }
 
     // --- Objets
@@ -113,15 +113,16 @@ class Combo(match: Match, values: ParamValues) : Strategy(match) {
         retryLater()
     }
 
-    private fun canPearl(): Boolean =
-        now() - match.startedAt > PEARLS_AFTER_MS && now() - pearlAt > PEARL_COOLDOWN_MS && Inventory.has("pearl")
+    private fun canPearl(): Boolean = now() - pearlAt > PEARL_COOLDOWN_MS && Inventory.has("pearl")
 
     /** Projeté en l'air par plusieurs coups d'affilée : une perle ramène au contact. */
     private fun isJuggled(player: EntityPlayer): Boolean =
-        match.opponentCombo >= 3 && !player.onGround && player.motionY > params.defensivePearlMinMotionY
+        match.opponentCombo >= JUGGLE_HITS && !player.onGround && player.motionY > params.defensivePearlMinMotionY
 
+    /** Au début, tout le monde s'éloigne pour manger : le poursuivre gaspillerait les perles. */
     private fun isOpponentLeaving(player: EntityPlayer, opponent: EntityPlayer, distance: Float): Boolean =
-        distance > params.quickPearlDistanceMin && EntityUtils.entityFacingAway(opponent, player)
+        now() - match.startedAt > CHASE_AFTER_MS && distance > params.quickPearlDistanceMin &&
+            EntityUtils.entityFacingAway(opponent, player)
 
     /** Jette une perle sur l'adversaire, après [aimMs] pour laisser le temps de viser. */
     private suspend fun ScriptScope.throwPearl(aimMs: IntRange) {
@@ -143,21 +144,11 @@ class Combo(match: Match, values: ParamValues) : Strategy(match) {
 
     // --- Déplacement
 
+    /** Saute pour arriver plus vite. Au contact, jamais : en l'air, on ne rattrape plus un adversaire repoussé. */
     private fun jump(player: EntityPlayer, distance: Float) {
-        if (!player.onGround) return
-        if (distance > 8f && now() - jumpedAt >= params.farJumpCooldownMs) {
-            Movement.singleJump(RandomUtils.randomIntInRange(130, 180))
-            jumpedAt = now()
-        } else if (match.combo >= 3 && distance >= 3.2f) {
-            // L'adversaire est en l'air : sauter permet de rester à portée
-            Movement.singleJump(RandomUtils.randomIntInRange(100, 150))
-        }
-    }
-
-    private fun strafe(player: EntityPlayer, opponent: EntityPlayer, distance: Float) {
-        if (distance >= 5f) return Strafe.wander()
-        side = Strafe.against(player, opponent, side)
-        Strafe.towards(side)
+        if (!player.onGround || distance <= 8f || now() - jumpedAt < params.farJumpCooldownMs) return
+        Movement.singleJump(RandomUtils.randomIntInRange(130, 180))
+        jumpedAt = now()
     }
 
     private companion object {
@@ -167,7 +158,8 @@ class Combo(match: Match, values: ParamValues) : Strategy(match) {
         /** La régénération d'une pomme dure 30 s : on remange un peu avant. */
         const val APPLE_PERIOD_MS = 26_000L
         const val STRENGTH_RENEWAL_TICKS = 100
-        const val PEARLS_AFTER_MS = 45_000L
-        const val PEARL_COOLDOWN_MS = 10_000L
+        const val JUGGLE_HITS = 5
+        const val PEARL_COOLDOWN_MS = 3_000L
+        const val CHASE_AFTER_MS = 45_000L
     }
 }

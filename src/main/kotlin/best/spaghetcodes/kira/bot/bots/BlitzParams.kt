@@ -24,10 +24,7 @@ class BlitzParams(v: ParamValues) {
             // Seuls certains kits ont une canne : elle garde les réglages de départ du mode OP
             fixed("rodCdCloseMsBase", 320)
             fixed("rodCdBiasMax", 1.2)
-            fixed("rodBanMeleeDist", 4)
-            fixed("rodCloseMin", 2)
-            fixed("rodCloseMax", 3.2)
-            fixed("rodMainMin", 3.5)
+            fixed("rodBanMeleeDist", 5)
             fixed("rodMainMax", 6)
             fixed("rodInterceptMin", 5.8)
             fixed("rodInterceptMax", 7.2)

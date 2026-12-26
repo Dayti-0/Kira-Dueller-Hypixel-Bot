@@ -209,8 +209,10 @@ object Scenario {
     private suspend fun Steps.summary() {
         pause(1000)
         val games = Stats.session().games
-        val history = File(Kira.folder, "history.csv").readLines()
-        Report.check("L'historique contient toutes les parties", history.count { it.isNotBlank() } >= games, "${history.size} lignes")
+        if (games > 0) {
+            val history = File(Kira.folder, "history.csv").readLines()
+            Report.check("L'historique contient toutes les parties", history.count { it.isNotBlank() } >= games, "${history.size} lignes")
+        }
         val learned = BotMode.values().sumOf { Learning.of(it).games }
         Report.check("L'apprentissage a retenu toutes les parties", learned == games, "$learned sur $games")
         Report.note("Dessin du menu : ${Camera.menuTimer}")
@@ -278,9 +280,10 @@ object Scenario {
     private fun tools(mode: BotMode, duel: Duel) = when (mode) {
         BotMode.CLASSIC, BotMode.CLASSIC_V2 -> Report.check("${mode.displayName} : il lance la canne", duel.rods > 0, duel.rods)
         BotMode.OP -> Report.check("OP : il jette ses potions", duel.potions >= 2, duel.potions)
-        BotMode.COMBO -> Report.check("Combo : il boit sa potion de force", duel.consumed > 0, duel.consumed)
+        BotMode.COMBO -> Report.check("Combo : il boit sa potion et mange une pomme", duel.consumed >= 2, duel.consumed)
         BotMode.BOW -> Report.check("Bow : il tire à l'arc et touche", duel.arrowHits > 0, "${duel.arrowHits} sur ${duel.arrows}")
-        BotMode.SUMO, BotMode.BOXING, BotMode.BLITZ -> true
+        BotMode.BLITZ -> Report.check("Blitz : il se sert de son arc", duel.arrows > 0, duel.arrows)
+        BotMode.SUMO, BotMode.BOXING -> true
     }
 
     // --- Outils

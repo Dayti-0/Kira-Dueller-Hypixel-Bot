@@ -26,8 +26,9 @@ Le mod est réécrit : nouveau menu, nouveau moteur de combat, nouvel apprentiss
 
 - La canne, l'arc et les perles suivent la trajectoire calculée par Minecraft et visent là où l'adversaire sera. Avant, un lancer de canne sur deux était perdu, et les flèches tombaient trop court au-delà de 27 blocs environ.
 - La relance du sprint après un coup (W-tap) a enfin lieu. Elle était annulée au tick suivant.
+- De près, le bot court droit sur l'adversaire. Il se décalait sans arrêt, ce qui lui faisait rater des coups.
 - **OP** : la seconde potion de régénération est gardée pour quand la vie baisse. Le bot ne reste plus immobile quand l'adversaire mange.
-- **Combo** : plus de W-tap, qui laissait l'adversaire s'échapper. Les perles de défense ne sont plus gaspillées, et l'armure cassée est remplacée.
+- **Combo** : projeté en l'air, le bot revient au contact avec une perle, même en début de partie. Ces perles étaient souvent gaspillées. Il remplace aussi son armure cassée.
 - **Sumo** : le regard ne se fige plus et le bot continue d'avancer en sautant.
 - **Boxing** : la distance se règle dans le bon sens. Les murs sont vraiment détectés, au lieu d'être devinés.
 - **Bow** : tire sans s'arrêter.

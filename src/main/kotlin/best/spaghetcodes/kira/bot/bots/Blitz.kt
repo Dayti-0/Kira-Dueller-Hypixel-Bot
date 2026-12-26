@@ -43,7 +43,6 @@ class Blitz(match: Match, values: ParamValues) : Strategy(match) {
     private val action = Script()
     private var actionAt = 0L
     private var shotAt = 0L
-    private var side = Side.random()
 
     override fun onStart() {
         Aim.start()
@@ -133,10 +132,7 @@ class Blitz(match: Match, values: ParamValues) : Strategy(match) {
         when {
             EntityUtils.entityFacingAway(player, opponent) ->
                 Strafe.towards(Side.left(WorldUtils.leftOrRightToPoint(player, WorldUtils.CENTER)))
-            distance < 8f -> {
-                side = Strafe.against(player, opponent, side)
-                Strafe.towards(side)
-            }
+            distance < Strafe.MIN_DISTANCE -> Strafe.stop()
             else -> Strafe.wander()
         }
     }

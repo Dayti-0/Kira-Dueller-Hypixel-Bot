@@ -121,8 +121,10 @@ class Fighter(private val random: Random) {
     }
 
     private companion object {
-        /** Retard de ce qu'il voit, puis temps pour y réagir. */
-        const val DISPLAY_TICKS = 3
+        /** Retard de ce qu'il voit, le même que pour le bot : un tick de trajet et trois pour lisser les déplacements. */
+        const val DISPLAY_TICKS = 4
+
+        /** Temps pour réagir à ce qu'il voit. */
         const val REACTION_TICKS = 3
 
         /** En degrés par tick. */

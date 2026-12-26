@@ -46,7 +46,10 @@ enum class Rules(
     ),
     COMBO(
         "Combo Duel", "duels_combo_duel",
-        listOf(stack(Items.diamond_sword).with(Enchantment.sharpness, 2), potion(8233), potion(8233), stack(Items.golden_apple, 64), stack(Items.ender_pearl, 5)),
+        listOf(
+            stack(Items.diamond_sword).with(Enchantment.sharpness, 2), potion(8233), potion(8233),
+            ItemStack(Items.golden_apple, 32, ENCHANTED), stack(Items.ender_pearl, 5)
+        ),
         DIAMOND_ARMOR, armorProtection = 4, hurtTicks = 4
     ),
     SUMO("Sumo Duel", "duels_sumo_duel", emptyList(), startDistance = 8.0, isHarmless = true),
@@ -112,6 +115,9 @@ enum class Rules(
 private val IRON_ARMOR = listOf(Items.iron_helmet, Items.iron_chestplate, Items.iron_leggings, Items.iron_boots)
 private val DIAMOND_ARMOR = listOf(Items.diamond_helmet, Items.diamond_chestplate, Items.diamond_leggings, Items.diamond_boots)
 private val LEATHER_ARMOR = listOf(Items.leather_helmet, Items.leather_chestplate, Items.leather_leggings, Items.leather_boots)
+
+/** Une pomme en or enchantée est une pomme en or avec cette valeur de dégâts. */
+private const val ENCHANTED = 1
 
 private fun stack(item: Item, count: Int = 1) = ItemStack(item, count)
 

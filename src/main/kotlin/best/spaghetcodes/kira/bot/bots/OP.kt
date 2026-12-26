@@ -61,8 +61,6 @@ class OP(match: Match, values: ParamValues) : Strategy(match) {
     private var pushForwardUntil = 0L
     private var noJumpUntil = 0L
     private var canStrafe = false
-    private var side = Side.random()
-    private var sideChangedAt = 0L
 
     override fun onStart() {
         Aim.start()
@@ -125,7 +123,7 @@ class OP(match: Match, values: ParamValues) : Strategy(match) {
         if (rod.tryCast(player, opponent, distance, opponentWatch.isAiming)) return
         val turnsAway = EntityUtils.entityFacingAway(player, opponent)
         if (!areHandsTaken() && tryBow(distance, turnsAway)) return
-        strafe(player, opponent, distance, turnsAway)
+        strafe(player, distance, turnsAway)
     }
 
     /** Un lancer ou un tir est en cours. */
@@ -247,24 +245,12 @@ class OP(match: Match, values: ParamValues) : Strategy(match) {
         if (distance < 1.4f && now() >= pushForwardUntil) Movement.stopForward() else Movement.startForward()
     }
 
-    private fun strafe(player: EntityPlayer, opponent: EntityPlayer, distance: Float, turnsAway: Boolean) {
+    private fun strafe(player: EntityPlayer, distance: Float, turnsAway: Boolean) {
         when {
             !canStrafe -> Strafe.stop()
             turnsAway -> Strafe.towards(Side.left(WorldUtils.leftOrRightToPoint(player, WorldUtils.CENTER)))
-            distance >= 8f && (opponentWatch.holdsBow || opponentWatch.holdsRod) -> Strafe.wander()
-            else -> {
-                if (distance < 5f) side = Strafe.against(player, opponent, side) else updateMidStrafe(distance)
-                Strafe.towards(side)
-            }
-        }
-    }
-
-    private fun updateMidStrafe(distance: Float) {
-        if (distance >= 6.5f) return
-        val pause = if (distance < 5.5f) 1500..2200 else 2000..3000
-        if (now() - sideChangedAt > RandomUtils.randomIntInRange(pause)) {
-            side = side.opposite
-            sideChangedAt = now()
+            distance < Strafe.MIN_DISTANCE -> Strafe.stop()
+            else -> Strafe.wander()
         }
     }
 

@@ -1,5 +1,6 @@
 package best.spaghetcodes.kira.bot.player
 
+import best.spaghetcodes.kira.core.mc
 import best.spaghetcodes.kira.utils.RandomUtils
 import best.spaghetcodes.kira.utils.Task
 import best.spaghetcodes.kira.utils.Tasks
@@ -64,14 +65,21 @@ object Movement {
         Keys.release(Key.JUMP)
     }
 
-    /** Lâche « avancer » un court instant pour relancer le sprint, et donc le recul du prochain coup. */
-    fun wTap(durationMs: Int) {
+    /**
+     * Lâche « avancer » un court instant pour relancer le sprint, et donc le recul du prochain coup.
+     * Sans [durationMs], ne lâche que le temps d'un tick du jeu.
+     */
+    fun wTap(durationMs: Int = 0) {
         wTap?.cancel()
         wantsForward = true
         Keys.release(Key.FORWARD)
-        wTap = Tasks.match.after(durationMs) {
-            if (wantsForward) Keys.press(Key.FORWARD)
-        }
+        wTap = Tasks.match.after(durationMs, ::endWTap)
+    }
+
+    /** Le jeu lit les touches une fois par tick : rappuyer avant qu'il ait vu celle-ci relâchée ne relancerait rien. */
+    private fun endWTap() {
+        val isSeenHeld = (mc.thePlayer?.movementInput?.moveForward ?: 0f) > 0f
+        if (isSeenHeld) wTap = Tasks.match.after(0, ::endWTap) else if (wantsForward) Keys.press(Key.FORWARD)
     }
 
     fun clearLeftRight() {

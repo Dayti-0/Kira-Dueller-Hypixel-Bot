@@ -29,11 +29,6 @@ class ClassicParams(v: ParamValues) {
     val parryJumpCd by v.int
     val allowParryDelayMs by v.int
 
-    // Au corps à corps
-    val closeBurstWindow = v.ints("closeBurstWindowMinMs", "closeBurstWindowMaxMs")
-    val closeBurstFlip = v.ints("closeBurstFlipMinMs", "closeBurstFlipMaxMs")
-    val closeHoldWindow = v.ints("closeHoldWindowMinMs", "closeHoldWindowMaxMs")
-
     companion object {
 
         val CLASSIC = paramSpace("classic_tuner.json") {
@@ -50,10 +45,7 @@ class ClassicParams(v: ParamValues) {
             param("reserveTightMs", 8000, 12000, 100, 10000)
             param("rodCdCloseMsBase", 260, 360, 10, 300)
             param("rodCdBiasMax", 1.1, 1.5, 0.01, 1.25)
-            param("rodBanMeleeDist", 3, 4.5, 0.05, 3.5)
-            param("rodCloseMin", 1.5, 2.5, 0.05, 2)
-            param("rodCloseMax", 3, 4.5, 0.05, 3.4)
-            param("rodMainMin", 2.5, 4, 0.05, 3)
+            param("rodBanMeleeDist", 4, 5, 0.05, 4.5)
             param("rodMainMax", 5, 8, 0.05, 6.8)
             param("rodInterceptMin", 4.5, 6.5, 0.05, 5.8)
             param("rodInterceptMax", 6, 8, 0.05, 7.2)
@@ -73,12 +65,6 @@ class ClassicParams(v: ParamValues) {
             fixed("midReserve", 2)
             fixedRodTimings()
             fixed("allowParryDelayMs", 2800)
-            fixed("closeBurstWindowMinMs", 280)
-            fixed("closeBurstWindowMaxMs", 420)
-            fixed("closeBurstFlipMinMs", 60)
-            fixed("closeBurstFlipMaxMs", 110)
-            fixed("closeHoldWindowMinMs", 220)
-            fixed("closeHoldWindowMaxMs", 340)
         }
 
         val CLASSIC_V2 = paramSpace("classicv2_tuner.json") {
@@ -99,7 +85,6 @@ class ClassicParams(v: ParamValues) {
             param("rodCdCloseMsBase", 320, 400, 10, 340)
             param("rodCdBiasMax", 1.05, 1.5, 0.01, 1.25)
             param("rodBanMeleeDist", 4.2, 5, 0.05, 4.85)
-            param("rodMainMin", 3.2, 3.8, 0.05, 3.55)
             param("rodMainMax", 6, 7, 0.05, 6.5)
             param("rodInterceptMin", 4.8, 6.4, 0.05, 5.8)
             param("rodInterceptMax", 6.2, 8.2, 0.05, 7.2)
@@ -122,24 +107,11 @@ class ClassicParams(v: ParamValues) {
             param("parryHoldMaxMs", 820, 1200, 10, 980)
             param("parryJumpCd", 400, 800, 10, 580)
             param("allowParryDelayMs", 2000, 3600, 50, 2800)
-            param("closeBurstWindowMinMs", 200, 360, 10, 210)
-            param("closeBurstWindowMaxMs", 320, 520, 10, 320)
-            param("closeBurstFlipMinMs", 40, 100, 5, 60)
-            param("closeBurstFlipMaxMs", 80, 160, 5, 110)
-            param("closeHoldWindowMinMs", 160, 300, 10, 200)
-            param("closeHoldWindowMaxMs", 240, 300, 10, 260)
             param("antiJumpZoneDist", 8, 8.4, 0.05, 8.15)
             param("startupJumpDelayMs", 255, 270, 5, 260)
             param("continuousJumpMinIntervalMs", 180, 210, 5, 190)
 
             fixed("openVolleyMax", 1)
-            fixed("rodCloseMin", 2)
-            fixed("rodCloseMax", 2.7)
-            // Toujours en dessous de rodBanMeleeDist : la canne n'est jamais lancée d'aussi près
-            fixed("rodAntiSpamClosePassiveMin", 340)
-            fixed("rodAntiSpamClosePassiveMax", 350)
-            fixed("rodAntiSpamCloseActiveMin", 290)
-            fixed("rodAntiSpamCloseActiveMax", 320)
         }
     }
 }

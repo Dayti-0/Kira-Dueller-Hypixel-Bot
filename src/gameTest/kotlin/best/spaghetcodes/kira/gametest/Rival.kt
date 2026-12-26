@@ -60,7 +60,10 @@ class Rival(room: WorldServer) : EntityPlayerMP(
         val target = target
         if (target == null) rest() else fight(target)
         onUpdateEntity()
+        // Le serveur ne connaît pas la vitesse d'un joueur : le recul d'un coup part toujours de zéro
         motion = Vec3(motionX, motionY, motionZ)
+        motionX = 0.0
+        motionZ = 0.0
     }
 
     /** Le jeu d'origine ignore les coups sans dégâts entre joueurs. Les serveurs comme Hypixel, non : la canne repousse. */

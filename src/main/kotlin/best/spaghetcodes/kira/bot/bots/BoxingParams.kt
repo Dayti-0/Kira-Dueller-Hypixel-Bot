@@ -18,11 +18,6 @@ class BoxingParams(v: ParamValues) {
     val targetDistRecovery = v.floats("stopForwardCloseDistDefault", "resumeForwardDistDefault")
     val kbRecoveryMs by v.int
 
-    // Pas de côté
-    val burstFlip = v.ints("burstFlipMin", "burstFlipMax")
-    val burstWindow = v.ints("burstWindowMin", "burstWindowMax")
-    val holdWindow = v.ints("holdWindowMin", "holdWindowMax")
-
     companion object {
 
         val BOXING = paramSpace("boxing_tuner.json") {
@@ -38,12 +33,6 @@ class BoxingParams(v: ParamValues) {
             param("stopForwardCloseDistDefault", 0.95, 1.3, 0.01, 1.1)
             param("resumeForwardDistDefault", 1.4, 1.9, 0.01, 1.6)
             param("kbRecoveryMs", 600, 1400, 50, 1100)
-            param("burstFlipMin", 40, 80, 1, 55)
-            param("burstFlipMax", 80, 130, 1, 95)
-            param("burstWindowMin", 180, 320, 5, 240)
-            param("burstWindowMax", 320, 480, 5, 380)
-            param("holdWindowMin", 160, 300, 5, 220)
-            param("holdWindowMax", 280, 420, 5, 340)
         }
     }
 }

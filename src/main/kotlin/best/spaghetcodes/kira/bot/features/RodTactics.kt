@@ -17,17 +17,14 @@ class RodParams(v: ParamValues) {
     val rodCdCloseMsBase by v.int
     val rodCdBiasMax by v.float
     val rodBanMeleeDist by v.float
-    val rodClose = v.floats("rodCloseMin", "rodCloseMax")
-    val rodMain = v.floats("rodMainMin", "rodMainMax")
+    val rodMainMax by v.float
     val rodIntercept = v.floats("rodInterceptMin", "rodInterceptMax")
     val rodMidInstant = v.floats("rodMidInstantMin", "rodMidInstantMax")
     val rodMaxRangeHard by v.float
     val farThreshold by v.float
     val reentryRodGraceMs by v.int
-    val rodAntiSpamClosePassive = v.ints("rodAntiSpamClosePassiveMin", "rodAntiSpamClosePassiveMax")
     val rodAntiSpamMidPassive = v.ints("rodAntiSpamMidPassiveMin", "rodAntiSpamMidPassiveMax")
     val rodAntiSpamFarPassive = v.ints("rodAntiSpamFarPassiveMin", "rodAntiSpamFarPassiveMax")
-    val rodAntiSpamCloseActive = v.ints("rodAntiSpamCloseActiveMin", "rodAntiSpamCloseActiveMax")
     val rodAntiSpamMidActive = v.ints("rodAntiSpamMidActiveMin", "rodAntiSpamMidActiveMax")
     val rodAntiSpamFarActive = v.ints("rodAntiSpamFarActiveMin", "rodAntiSpamFarActiveMax")
 }
@@ -35,14 +32,10 @@ class RodParams(v: ParamValues) {
 /** Temps de repos de la canne, dans les modes où l'apprentissage n'y touche pas. */
 fun ParamList.fixedRodTimings() {
     fixed("reentryRodGraceMs", 300)
-    fixed("rodAntiSpamClosePassiveMin", 340)
-    fixed("rodAntiSpamClosePassiveMax", 420)
     fixed("rodAntiSpamMidPassiveMin", 520)
     fixed("rodAntiSpamMidPassiveMax", 680)
     fixed("rodAntiSpamFarPassiveMin", 520)
     fixed("rodAntiSpamFarPassiveMax", 700)
-    fixed("rodAntiSpamCloseActiveMin", 260)
-    fixed("rodAntiSpamCloseActiveMax", 320)
     fixed("rodAntiSpamMidActiveMin", 380)
     fixed("rodAntiSpamMidActiveMax", 520)
     fixed("rodAntiSpamFarActiveMin", 400)
@@ -109,8 +102,7 @@ class RodTactics(
         if (distance > params.rodMaxRangeHard) return false
 
         val interruptsBow = isBowThreat && distance <= 10f
-        val isUseful = rodSeen || distance in params.rodMain || distance in params.rodIntercept ||
-            (distance in params.rodClose && (player.hurtTime > 0 || isClosing))
+        val isUseful = rodSeen || distance <= params.rodMainMax || distance in params.rodIntercept
         val shouldCast = interruptsBow ||
             (antiSpamOver && isMidRange && !bow.isBusy && !isBusy) ||
             (antiSpamOver && isUseful && !EntityUtils.entityFacingAway(player, opponent) && (rod.isReady || isReentry))
@@ -121,11 +113,11 @@ class RodTactics(
     /** Lance la canne sans se demander si c'est le bon moment. */
     fun cast(opponent: EntityPlayer, distance: Float) {
         bow.cancel()
-        val passive = !opponentWatch.usedRodWithin(5000)
-        val pause = when {
-            distance < 3.0f -> if (passive) params.rodAntiSpamClosePassive else params.rodAntiSpamCloseActive
-            distance <= 6.2f -> if (passive) params.rodAntiSpamMidPassive else params.rodAntiSpamMidActive
-            else -> if (passive) params.rodAntiSpamFarPassive else params.rodAntiSpamFarActive
+        val isFar = distance > 6.2f
+        val pause = if (opponentWatch.usedRodWithin(5000)) {
+            if (isFar) params.rodAntiSpamFarActive else params.rodAntiSpamMidActive
+        } else {
+            if (isFar) params.rodAntiSpamFarPassive else params.rodAntiSpamMidPassive
         }
         rod.cast(opponent)
         reentryUntil = 0L
