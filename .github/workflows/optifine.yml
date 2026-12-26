@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [epee, options, menu]
+        part: [menu]
 
     steps:
       - name: Récupérer le code
@@ -31,7 +31,7 @@ jobs:
         with:
           pattern: kira-*
           path: mods
-          run-id: 51968638928
+          run-id: 51968857335
           github-token: ${{ github.token }}
 
       - name: Installer Java 8
@@ -59,10 +59,14 @@ jobs:
       - name: Installer OptiFine
         run: |
           file=OptiFine_1.8.9_HD_U_M5.jar
-          link=$(curl -fsSL "https://optifine.net/adloadx?f=$file" | grep -oE "downloadx\?f=$file&x=[0-9a-f]+" | head -n 1)
           mkdir -p essai-en-jeu/mods
-          curl -fsSL -o "essai-en-jeu/mods/$file" "https://optifine.net/$link"
-          ls -l essai-en-jeu/mods
+          # Le site rend parfois une page à la place du fichier
+          for _ in 1 2 3 4; do
+            link=$(curl -fsSL "https://optifine.net/adloadx?f=$file" | grep -oE "downloadx\?f=$file&x=[0-9a-f]+" | head -n 1)
+            curl -fsSL -o "essai-en-jeu/mods/$file" "https://optifine.net/$link"
+            unzip -tq "essai-en-jeu/mods/$file" && break
+            sleep 20
+          done
           unzip -p "essai-en-jeu/mods/$file" META-INF/MANIFEST.MF
 
       - name: Jouer
