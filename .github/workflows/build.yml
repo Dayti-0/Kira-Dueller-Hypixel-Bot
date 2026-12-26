@@ -107,7 +107,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [menu, duels-1, duels-2, enchainement, options, reconnexion, limites]
+        part: [menu, epee, duels-1, duels-2, enchainement, options, reconnexion, limites]
 
     steps:
       - name: Récupérer le code
@@ -148,6 +148,14 @@ jobs:
       - name: Jouer
         run: .github/scripts/essai-en-jeu.sh mods/kira-mod/*.jar mods/kira-essai/*.jar ${{ matrix.part }}
 
+      # Provisoire : les fichiers publiés ne se lisent pas depuis le cloud, le journal si
+      - name: Images de l'épée
+        if: always() && matrix.part == 'epee'
+        run: |
+          echo "=== IMAGES"
+          (cd essai-en-jeu/essai && tar -cf - releve-*.png) | xz -9 | base64 -w 1000
+          echo "=== FIN"
+
       - name: Publier les images et les journaux
         if: always()
         uses: actions/upload-artifact@v7
@@ -160,3 +168,38 @@ jobs:
             essai-en-jeu/config/Kira
             essai-en-jeu/lancement.log
           if-no-files-found: ignore
+
+  # Provisoire : relève la place de l'épée dans un vrai Minecraft 1.7.10
+  reference:
+    name: Référence 1.7.10
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Installer Java 8
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Installer l'écran virtuel et le lanceur
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb openbox xdotool x11-xserver-utils libgl1-mesa-dri libgl1 \
+            libxcursor1 libxrandr2 libxxf86vm1 libxtst6 libopenal1
+          pipx install portablemc==5.0.6
+
+      - name: Relever
+        run: tools/epee-1.7/relever.sh
+
+      - name: Images de l'épée
+        if: always()
+        run: |
+          echo "=== IMAGES"
+          (cd releve-1.7/releve && tar -cf - *.png) | xz -9 | base64 -w 1000
+          echo "=== FIN"
