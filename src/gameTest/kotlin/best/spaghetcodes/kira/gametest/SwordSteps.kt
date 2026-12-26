@@ -2,8 +2,10 @@ package best.spaghetcodes.kira.gametest
 
 import best.spaghetcodes.kira.Kira
 import best.spaghetcodes.kira.core.mc
+import net.minecraft.client.renderer.block.model.FaceBakery
 import net.minecraft.entity.player.EntityPlayerMP
 import net.minecraft.init.Items
+import net.minecraft.item.Item
 import net.minecraft.item.ItemStack
 import net.minecraft.server.MinecraftServer
 import net.minecraft.util.BlockPos
@@ -25,14 +27,31 @@ suspend fun Steps.oldSword() {
         )
     }
 
+    val color = SwordStudio.guardColor
+    val isSameColor = ScreenCheck.isSameColor(color, GUARD_COLOR)
+    Report.check("Sa tranche a la même couleur qu'en 1.7.10", isSameColor, "%06x".format(color and 0xFFFFFF))
+    Report.check("Toutes les épées sont éclairées comme elle", swords.all(::isLitFromOutside))
+
     Kira.settings.oldSword = false
     val without = measure().filterKeys { it.startsWith("main-parade-") }.values.minOrNull() ?: 0f
-    Report.check("Sans l'option, elle reste celle de la 1.8", without > 0.1f, "%.2f bloc d'écart au moins".format(without))
+    val isUnchanged = without > 0.1f && swords.none(::isLitFromOutside)
+    Report.check("Sans l'option, elle reste celle de la 1.8", isUnchanged, "%.2f bloc d'écart au moins".format(without))
     Kira.settings.oldSword = true
 
     punchGround()
     noErrors("pendant l'animation de l'épée")
 }
+
+/** Relevé dans l'image de la 1.7.10 : le dessus de la garde y est éclairé. La 1.8 le laisse dans l'ombre (030f0d). */
+private const val GUARD_COLOR = 0x08241F
+
+private val swords = listOf(Items.wooden_sword, Items.stone_sword, Items.iron_sword, Items.golden_sword, Items.diamond_sword)
+
+/** Chaque face reçoit-elle la lumière du côté où on la voit ? */
+private fun isLitFromOutside(sword: Item): Boolean =
+    mc.renderItem.itemModelMesher.getItemModel(ItemStack(sword)).generalQuads.all {
+        it.face == FaceBakery.getFacingFromVertexData(it.vertexData)
+    }
 
 private suspend fun Steps.measure(): Map<String, Float> {
     SwordStudio.gaps = null

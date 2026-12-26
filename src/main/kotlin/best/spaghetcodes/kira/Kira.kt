@@ -20,6 +20,7 @@ import net.minecraftforge.client.ClientCommandHandler
 import net.minecraftforge.common.MinecraftForge
 import net.minecraftforge.fml.common.Mod
 import net.minecraftforge.fml.common.event.FMLInitializationEvent
+import net.minecraftforge.fml.common.event.FMLPreInitializationEvent
 import java.io.File
 
 /** Point d'entrée du mod : charge les fichiers, puis branche chaque partie sur les évènements de Forge. */
@@ -32,6 +33,11 @@ import java.io.File
 )
 class Kira {
 
+    /** Le jeu prépare les modèles des objets avant `init` : l'épée doit déjà les attendre. */
+    @Mod.EventHandler
+    @Suppress("UNUSED_PARAMETER")
+    fun preInit(event: FMLPreInitializationEvent) = MinecraftForge.EVENT_BUS.register(OldSword)
+
     @Mod.EventHandler
     @Suppress("UNUSED_PARAMETER")
     fun init(event: FMLInitializationEvent) {
@@ -41,7 +47,7 @@ class Kira {
 
         KeyBindings.register()
         ClientCommandHandler.instance.registerCommand(KiraCommand)
-        listOf(Bot, KeyBindings, CameraController, OldSword, RemoteMonitor, Hud).forEach(MinecraftForge.EVENT_BUS::register)
+        listOf(Bot, KeyBindings, CameraController, RemoteMonitor, Hud).forEach(MinecraftForge.EVENT_BUS::register)
 
         Runtime.getRuntime().addShutdownHook(Thread { settings.save(); Background.flush() })
         KiraLog.info("Kira ${BuildInfo.VERSION} prêt, mode ${settings.mode.displayName}")
