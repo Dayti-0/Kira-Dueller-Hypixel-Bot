@@ -232,6 +232,10 @@ kira.setting.hudScale.info=Can also be changed with the mouse wheel while moving
 kira.setting.hudPosition=Display position
 kira.setting.hudPosition.info=Placed with the mouse, directly on the screen.
 
+kira.section.sword=Sword
+kira.setting.oldSword=Sword like in 1.7
+kira.setting.oldSword.info=Block hitting is back: the sword finishes its swing even while blocking. Only the picture changes, not the reach or the damage.
+
 kira.section.camera=Camera
 kira.setting.cinematicCamera=Cinematic camera
 kira.setting.cinematicCamera.info=Films the fight from the side and from further away. The bot plays the same way.

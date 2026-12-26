@@ -38,6 +38,8 @@ Entre deux combats, il peut aussi :
 - **apprendre** : à chaque partie il essaie des réglages proches de ceux d'origine, et revient plus souvent à ceux qui gagnent ;
 - **compter les résultats**, y compris ceux de vos propres duels si vous le demandez.
 
+Que vous jouiez ou que ce soit le bot, l'épée s'anime comme en 1.7, avec son « block hit » : elle finit son coup même en parant. Seule l'image change, et la page « Affichage » permet de revenir à l'épée de la 1.8.
+
 ## Installation
 
 1. Installez [Forge 11.15.1.2318 pour Minecraft 1.8.9](https://files.minecraftforge.net/net/minecraftforge/forge/index_1.8.9.html).

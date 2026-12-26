@@ -37,7 +37,7 @@ flowchart LR
 | `bot.control` | Ce qui se passe entre deux combats, et les options qui s'ajoutent à toutes les stratégies |
 | `bot.chat` | La lecture des messages d'Hypixel |
 | `bot.tuning` | L'apprentissage |
-| `core` | Réglages, raccourcis, journal, diagnostic |
+| `core` | Réglages, raccourcis, journal, diagnostic, caméra et épée de la 1.7 |
 | `gui` | Le menu et l'affichage en jeu |
 | `stats` | Résultats et historique |
 | `utils` | Horloge, tâches différées, écriture des fichiers, textes |
@@ -154,13 +154,15 @@ Les tests vérifient qu'aucune de ces étapes n'est oubliée.
 | **Images du menu** | Chaque page est dessinée dans `build/previews` | `PreviewTest` |
 | **Essai en jeu** | Le mod dans un vrai Minecraft 1.8.9 avec Forge | `src/gameTest`, à chaque pull request |
 
-L'essai en jeu installe un second mod, `kira-essai`, jamais livré. `FakeHypixel` répond aux mêmes commandes qu'Hypixel sur le serveur intégré du jeu, avec les mêmes phrases dans le chat. `Rival` est l'adversaire. `RemoteServer` est un serveur distant qui coupe la connexion, annonce un redémarrage ou bannit le joueur, pour vérifier que le bot revient, ou qu'il s'arrête. `Scenario` se sert de Kira comme un joueur, avec un vrai clavier et une vraie souris, joue un duel dans chaque mode, et compare le menu affiché par la carte graphique à celui attendu. Une `Scene` provoque une situation précise, comme une marche à franchir ou des flèches à esquiver. En ligne, l'essai est découpé en neuf parties qui tournent en même temps, chacune dans son propre Minecraft.
+L'essai en jeu installe un second mod, `kira-essai`, jamais livré. `FakeHypixel` répond aux mêmes commandes qu'Hypixel sur le serveur intégré du jeu, avec les mêmes phrases dans le chat. `Rival` est l'adversaire. `RemoteServer` est un serveur distant qui coupe la connexion, annonce un redémarrage ou bannit le joueur, pour vérifier que le bot revient, ou qu'il s'arrête. `Scenario` se sert de Kira comme un joueur, avec un vrai clavier et une vraie souris, joue un duel dans chaque mode, et compare le menu affiché par la carte graphique à celui attendu. Une `Scene` provoque une situation précise, comme une marche à franchir ou des flèches à esquiver. En ligne, l'essai est découpé en dix parties qui tournent en même temps, chacune dans son propre Minecraft.
 
 Il ne remplace pas une partie sur Hypixel : l'adversaire est simple, il n'y a pas de latence, et rien n'y imite l'anti-triche.
+
+L'épée de la 1.7 est comparée à la vraie : `epee-1.7.10.txt` contient la place exacte où un Minecraft 1.7.10 la dessine à chaque moment d'un coup, relevée par `tools/epee-1.7`.
 
 ## La compilation
 
 - Gradle tourne avec un JDK 17, mais compile et teste le mod avec Java 8, comme le jeu. Avec une version plus récente, le code peut appeler des fonctions que le jeu n'a pas : tout compile, puis Minecraft se ferme dès le premier appel.
 - La version du mod n'est écrite que dans `build.gradle.kts`.
 - Le `.jar` contient tout ce qu'il lui faut. La bibliothèque standard de Kotlin y est renommée, pour ne pas se mélanger à celle d'un autre mod. Mixin garde son nom : Forge doit le trouver.
-- Le seul mixin, `MixinModList`, retire Kira de la liste des mods envoyée au serveur.
+- `MixinModList` retire Kira de la liste des mods envoyée au serveur. Les autres mixins ne servent qu'à dessiner l'épée de la 1.7 (`OldSword`) : si un autre mod a déjà changé ce code, ils s'effacent au lieu d'empêcher le jeu de démarrer.

@@ -114,6 +114,7 @@ object SettingsCatalog {
             decimalSlider(Settings::hudScale, ValueScale.steps(0.6f, 2f, 0.1f), ValueUnit.SCALE) { it.showStatsOverlay },
             HudPosition { it.showStatsOverlay }
         ),
+        SettingsSection("sword", Icon.SWORD, Switch(Settings::oldSword)),
         SettingsSection("camera", Icon.CAMERA, Switch(Settings::cinematicCamera)),
         SettingsSection(
             "menu", Icon.MONITOR,

@@ -8,6 +8,7 @@ import best.spaghetcodes.kira.core.Config
 import best.spaghetcodes.kira.core.DefaultSettings
 import best.spaghetcodes.kira.core.KeyBindings
 import best.spaghetcodes.kira.core.KiraLog
+import best.spaghetcodes.kira.core.OldSword
 import best.spaghetcodes.kira.core.Settings
 import best.spaghetcodes.kira.core.mc
 import best.spaghetcodes.kira.gui.hud.Hud
@@ -40,7 +41,7 @@ class Kira {
 
         KeyBindings.register()
         ClientCommandHandler.instance.registerCommand(KiraCommand)
-        listOf(Bot, KeyBindings, CameraController, RemoteMonitor, Hud).forEach(MinecraftForge.EVENT_BUS::register)
+        listOf(Bot, KeyBindings, CameraController, OldSword, RemoteMonitor, Hud).forEach(MinecraftForge.EVENT_BUS::register)
 
         Runtime.getRuntime().addShutdownHook(Thread { settings.save(); Background.flush() })
         KiraLog.info("Kira ${BuildInfo.VERSION} prêt, mode ${settings.mode.displayName}")

@@ -48,9 +48,11 @@ suspend fun Steps.duelOptions() {
     startBot(BotMode.CLASSIC)
     val duels = HitBlockMode.values().mapNotNull { kind ->
         settings.hitBlockMode = kind.ordinal
+        SwordProbe.reset()
         // Un coup sur deux : il en faut plusieurs à la suite, et c'est en Combo qu'il y en a le plus
         duelIn(if (kind == HitBlockMode.HITS) BotMode.COMBO else BotMode.CLASSIC)?.also {
             Report.check("« Hit & Block », réglage $kind : il bloque à l'épée", it.blocks > 0, "${it.blocks} fois pour ${it.swordHits} coups")
+            Report.check("Son épée finit ses coups en parant", SwordProbe.blockHitFrames > 0, "visible sur ${SwordProbe.blockHitFrames} images")
         }
     }
     pause(2000)
