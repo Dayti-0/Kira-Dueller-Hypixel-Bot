@@ -10,6 +10,9 @@ object RealInput {
 
     private val window by lazy { run("search", "--onlyvisible", "--name", "^Minecraft").lines().last { it.isNotBlank() } }
 
+    const val LEFT = 1
+    const val RIGHT = 3
+
     fun press(vararg keys: String) {
         run("key", "--delay", "60", *keys)
     }
@@ -21,6 +24,15 @@ object RealInput {
     /** [x] et [y] sont en pixels, depuis le coin en haut à gauche de l'image du jeu. */
     fun click(x: Int, y: Int) {
         run("mousemove", "--window", window, "$x", "$y", "sleep", "0.1", "click", "1")
+    }
+
+    /** Enfonce [button] et le garde ainsi jusqu'à [release]. */
+    fun hold(button: Int) {
+        run("mousedown", "$button")
+    }
+
+    fun release(button: Int) {
+        run("mouseup", "$button")
     }
 
     private fun run(vararg arguments: String): String {
