@@ -2,6 +2,7 @@ package best.spaghetcodes.kira.bot.tuning
 
 import java.util.Random
 import kotlin.math.abs
+import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.sqrt
@@ -37,6 +38,19 @@ internal class ParamLearner(val spec: ParamSpec) {
 
     fun score(option: Option, average: Double): Double =
         (priorScore(option, average) * PRIOR_GAMES + option.reward) / (PRIOR_GAMES + option.games)
+
+    /** Probabilité, entre 0 et 1, que [option] soit vraiment meilleure que [other], et pas seulement chanceuse. */
+    fun certainty(option: Option, other: Option, average: Double): Double {
+        val gap = score(option, average) - score(other, average)
+        val deviations = gap / sqrt(variance(option, average) + variance(other, average))
+        // Bonne approximation de la loi normale, à un centième près
+        return 1 / (1 + exp(-1.702 * deviations))
+    }
+
+    private fun variance(option: Option, average: Double): Double {
+        val score = score(option, average)
+        return score * (1 - score) / (PRIOR_GAMES + option.games + 1)
+    }
 
     fun closestTo(value: Double): Option = options.minByOrNull { abs(it.value - value) }!!
 

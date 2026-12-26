@@ -30,8 +30,12 @@ class Tuner(private val space: ParamSpace, private val file: File, private val r
         }
     }
 
-    /** Un réglage que l'apprentissage préfère à sa valeur d'origine. */
-    class Change(val key: String, val from: Double, val to: Double, val gain: Double)
+    /**
+     * Un réglage que l'apprentissage préfère à sa valeur d'origine.
+     *
+     * @property certainty probabilité, entre 0 et 1, que la nouvelle valeur soit vraiment meilleure
+     */
+    class Change(val key: String, val from: Double, val to: Double, val certainty: Double)
 
     private var learners = freshLearners()
 
@@ -40,6 +44,10 @@ class Tuner(private val space: ParamSpace, private val file: File, private val r
     var wins = 0
         private set
     private var totalReward = 0.0
+
+    /** Part de victoires, ou null sans partie. */
+    val winRate: Float?
+        get() = if (games == 0) null else wins.toFloat() / games
 
     /** Note moyenne des parties jouées, proche de 0,5 tant qu'il y en a peu. */
     private val average: Double
@@ -51,13 +59,16 @@ class Tuner(private val space: ParamSpace, private val file: File, private val r
 
     fun newTrial(): Trial = Trial(learners.associateWith { it.pick(average, random) })
 
-    /** Les réglages qui ont le plus gagné à changer, du plus utile au moins utile. */
+    /** Les réglages que l'apprentissage changerait aujourd'hui, du plus sûr au moins sûr. */
     fun changes(): List<Change> = learners.mapNotNull { learner ->
         val best = learner.best(average)
         val original = learner.closestTo(learner.spec.default)
-        val gain = learner.score(best, average) - learner.score(original, average)
-        if (best === original) null else Change(learner.spec.key, original.value, best.value, gain)
-    }.sortedByDescending { it.gain }
+        if (best === original) {
+            null
+        } else {
+            Change(learner.spec.key, original.value, best.value, learner.certainty(best, original, average))
+        }
+    }.sortedByDescending { it.certainty }
 
     /** Oublie tout. L'ancien fichier est gardé à côté. */
     fun reset() {

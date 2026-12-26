@@ -10,7 +10,7 @@ import best.spaghetcodes.kira.core.KeyBindings
 import best.spaghetcodes.kira.core.KiraLog
 import best.spaghetcodes.kira.core.Settings
 import best.spaghetcodes.kira.core.mc
-import best.spaghetcodes.kira.gui.Hud
+import best.spaghetcodes.kira.gui.hud.Hud
 import best.spaghetcodes.kira.monitor.RemoteMonitor
 import best.spaghetcodes.kira.stats.Stats
 import best.spaghetcodes.kira.utils.Background

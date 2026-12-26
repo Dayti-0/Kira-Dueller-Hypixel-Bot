@@ -21,12 +21,17 @@ object Stats {
     private val session = HashMap<String, WinLoss>()
     private val games = ArrayDeque<GameRecord>()
 
+    /** Heure de lancement du jeu : la session commence là. */
+    var sessionStart = 0L
+        private set
+
     /** Change à chaque partie : évite à l'interface de tout recalculer à chaque image. */
     @Volatile
     var version = 0
         private set
 
     fun load(folder: File) {
+        sessionStart = System.currentTimeMillis()
         store = StatsStore(File(folder, "stats.json"))
         history = MatchHistory(File(folder, "history.csv"))
         val saved = store.load()

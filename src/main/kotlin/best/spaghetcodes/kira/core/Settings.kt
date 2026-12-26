@@ -150,7 +150,7 @@ open class DefaultSettings : Settings {
 
     override var hitBlock = false
     override var hitBlockMode = 0
-    override var hitBlockChance = 0
+    override var hitBlockChance = 50
     override var hitBlockMinHits = 2
     override var hitBlockMaxHits = 4
     override var hitBlockTradeDistance = 3.8f

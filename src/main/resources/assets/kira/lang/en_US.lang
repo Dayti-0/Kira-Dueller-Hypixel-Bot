@@ -1,88 +1,405 @@
-duck.toggleBot=Toggle Bot
-duck.configGui=Open Config GUI
+# Keys, in the Minecraft controls
+duck.toggleBot=Start or stop the bot
+duck.configGui=Open the menu
 category.duck=! Kira Dueller
-kira.gui.tab.general=General
-kira.gui.tab.combat=Combat
-kira.gui.tab.stats=Stats
-kira.gui.title=KIRA CONFIG
-kira.gui.status.online=Status: §aONLINE
-kira.gui.status.offline=Status: §cOFFLINE
-kira.gui.action.saveAndClose=Save & Close
-kira.gui.common.na=N/A
-kira.gui.common.none=None
-kira.gui.section.botBehavior=Bot Behavior
-kira.gui.bot.classic=Classic
-kira.gui.bot.classicv2=ClassicV2
-kira.gui.bot.op=OP
-kira.gui.bot.combo=Combo
-kira.gui.bot.sumo=Sumo
-kira.gui.bot.boxing=Boxing
-kira.gui.bot.bow=Bow
-kira.gui.bot.blitz=Blitz
-kira.gui.option.currentBot.enabled=Current Bot
-kira.gui.option.currentBot.disabled=Current Bot (disabled in rotation mode)
-kira.gui.option.lobbyMovement=Lobby Movement
-kira.gui.option.requeueMode=Requeue Mode
-kira.gui.requeue.fast=Fast
-kira.gui.requeue.paper=Paper
-kira.gui.option.tuner=Tuner
-kira.gui.option.remoteMonitoring=Remote Monitoring
-kira.gui.option.disableChatMessages=Disable Chat Messages
-kira.gui.option.cinematicCamera=Cinematic Camera
-kira.gui.section.modeRotation=Mode Rotation
-kira.gui.option.modeRotation=Mode Rotation
-kira.gui.option.gamesPerMode=Games Per Mode
-kira.gui.option.rotationMode1=Rotation Mode 1
-kira.gui.option.rotationMode2=Rotation Mode 2
-kira.gui.option.rotationMode3=Rotation Mode 3
-kira.gui.section.autoDisconnect=Auto Disconnect
-kira.gui.option.afterXGames=After X Games
-kira.gui.option.afterXMinutes=After X Minutes
-kira.gui.option.antiBug=Anti Bug
-kira.gui.section.requeueTimings=Requeue Timings
-kira.gui.option.autoRequeueDelay=Auto Requeue Delay (ms)
-kira.gui.option.requeueAfterNoGame=Requeue After No Game (s)
-kira.gui.section.chatMacros=Chat Macros
-kira.gui.option.gameStartMessage=Game Start Message
-kira.gui.option.startMessageDelay=Start Message Delay (ms)
-kira.gui.option.enableAutoGG=AutoGG
-kira.gui.option.autoGGDelay=AutoGG Delay (ms)
-kira.gui.section.clicker=Clicker
-kira.gui.option.minCps=Min CPS
-kira.gui.option.maxCps=Max CPS
-kira.gui.section.aim=Aim
-kira.gui.option.horizontalLookSpeed=Horizontal Look Speed
-kira.gui.option.verticalLookSpeed=Vertical Look Speed
-kira.gui.option.lookRandomization=Look Randomization
-kira.gui.section.reachTarget=Reach & Targeting
-kira.gui.option.maxLookDistance=Max Look Distance
-kira.gui.option.maxAttackDistance=Max Attack Distance
-kira.gui.option.kiraHit=Kira Hit
-kira.gui.section.hitBlock=Hit & Block
-kira.gui.option.hitBlock=Hit & Block
-kira.gui.option.hitBlockMode=H&B Mode
-kira.gui.option.hitBlockMode.chance=Chance
-kira.gui.option.hitBlockMode.cooldown=Cooldown Hits
-kira.gui.option.hitBlockMode.prediction=Prediction
-kira.gui.option.hitBlockChance=H&B Chance (%%)
-kira.gui.option.hitBlockMinHits=H&B Min Hits
-kira.gui.option.hitBlockMaxHits=H&B Max Hits
-kira.gui.option.hitBlockTradeDistance=H&B Trade Distance
-kira.gui.option.hitBlockBlockDuration=H&B Block Duration (ticks)
-kira.gui.section.misc=Misc
-kira.gui.option.boxingFish=Boxing: Use Fish
-kira.gui.option.antiDetection=Anti Detection
-kira.gui.option.winSneak=Win Sneak
-kira.gui.section.statistics=Statistics
-kira.gui.option.category=Category
-kira.gui.option.showStatsOverlay=Show Stats Overlay
-kira.gui.stats.wins=Wins
-kira.gui.stats.losses=Losses
-kira.gui.stats.gamesPlayed=Games Played
-kira.gui.stats.wlr=W/L Ratio
-kira.gui.stats.winRate=Win Rate
-kira.gui.stats.sessionTime=Session Time
-kira.gui.stats.sessionTimeValue=%dm
-kira.gui.stats.category.global=Global
-kira.gui.stats.category.session=Session
-kira.gui.info.saved=Configuration saved!
+
+# Menu window
+kira.menu.version=Version %s
+kira.menu.search=Search settings
+kira.menu.close=Close
+kira.search.empty=No result for “%s”
+
+kira.page.home=Home
+kira.page.combat=Combat
+kira.page.automation=Automation
+kira.page.display=Display
+kira.page.stats=Statistics
+kira.page.learning=Learning
+kira.page.diagnostic=Diagnostics
+kira.page.search=Results
+
+kira.action.start=Start
+kira.action.stop=Stop
+kira.action.move=Move
+kira.action.resetSetting=Back to the original value
+
+kira.status.running=Running
+kira.status.stopped=Stopped
+kira.phase.lobby=Ready to look for a game
+kira.phase.searching=Looking for a game
+kira.phase.waiting=In the waiting room
+kira.phase.playing=Fighting
+kira.phase.playingAgainst=Fighting %s
+
+# Home
+kira.home.key=or press %s
+kira.home.session=This session
+kira.home.modes=Game mode
+kira.home.neverPlayed=Never played
+kira.home.record=%s wins, %s losses
+kira.home.recent=Latest games
+kira.home.allGames=See all
+
+# Statistics
+kira.stats.period.session=Session
+kira.stats.period.total=Total
+kira.stats.allModes=All modes
+kira.stats.ownGames=My games
+kira.stats.wins=Wins
+kira.stats.losses=Losses
+kira.stats.winRate=Win rate
+kira.stats.ratio=W/L ratio
+kira.stats.runningTime=Active time
+kira.stats.win=Win
+kira.stats.loss=Loss
+kira.stats.against=vs %s
+kira.stats.byPlayer=without the bot
+kira.stats.trend=Win rate over time
+kira.stats.trend.info=Each point sums up the last %s games
+kira.stats.trend.empty=The curve will appear after %s games
+kira.stats.byMode=Win rate by mode
+kira.stats.history=History
+kira.stats.empty=No game recorded yet
+
+# Learning
+kira.learning.mode=Mode shown
+kira.learning.games=Games learned from
+kira.learning.confirmed=Confirmed settings
+kira.learning.changes=Preferred values for now
+kira.learning.from=Original
+kira.learning.to=Preferred
+kira.learning.certainty=Certainty
+kira.learning.empty=Not enough games yet to prefer another setting
+kira.learning.info=In each game, the bot tries values close to the original ones, then goes back more often to those that win. The certainty is the probability that the preferred value is really better: below 95%%, it may just be luck.
+kira.learning.reset=Forget everything
+kira.learning.reset.confirm=Click again to forget everything
+kira.learning.reset.done=Learning reset, a copy of the old one is kept
+
+# Diagnostics
+kira.diagnostic.copy=Copy the report
+kira.diagnostic.copied=Report copied
+kira.diagnostic.folder=Open the folder
+kira.diagnostic.state=Mod status
+kira.diagnostic.log=Log
+kira.diagnostic.log.empty=Nothing to report
+kira.check.versions=Versions
+kira.check.versions.detail=Kira %s, Minecraft %s, Forge %s
+kira.check.gameKeys=Game keys
+kira.check.gameKeys.ok=All those used by the bot are assigned
+kira.check.gameKeys.missing=Without a key, the bot cannot: %s
+kira.check.shortcuts=Mod shortcuts
+kira.check.shortcuts.ok=%s for the bot, %s for this menu
+kira.check.shortcuts.none=No key for “%s”
+kira.check.shortcuts.conflict=The %s key is also used for “%s”
+kira.check.server=Server
+kira.check.server.none=Offline
+kira.check.server.hypixel=Connected to Hypixel
+kira.check.server.other=The bot can only play on Hypixel
+kira.check.files=Files
+kira.check.files.ok=Settings and results in config/Kira
+kira.check.files.blocked=Cannot write to config/Kira
+kira.check.errors=Errors
+kira.check.errors.none=None since launch
+kira.check.errors.some=%s since launch, see the log
+kira.check.memory=Memory
+kira.check.memory.detail=%s MB used out of %s
+
+# In-game display
+kira.hud.winRate=Win rate
+kira.hud.ratio=W/L ratio
+kira.hud.winsPerHour=Per hour
+kira.hud.clicks=Clicks/s
+kira.hudEditor.help=Drag to move, scroll to resize
+kira.hudEditor.reset=Reset
+kira.hudEditor.done=Done
+
+# Settings: combat
+kira.section.clicks=Clicks
+kira.setting.kiraHit=Automatic clicks
+kira.setting.kiraHit.info=Clicks as soon as the opponent is in range. Without it, the bot only aims and moves.
+kira.setting.clicksPerSecond=Clicks per second
+kira.setting.clicksPerSecond.info=The pace keeps changing between these two values.
+kira.setting.maxDistanceAttack=Click range
+kira.setting.maxDistanceAttack.info=A hit only lands within 3 blocks. Starting a little earlier helps to hit first.
+
+kira.section.aim=Aim
+kira.setting.lookSpeedHorizontal=Horizontal speed
+kira.setting.lookSpeedHorizontal.info=How fast the view turns to the sides.
+kira.setting.lookSpeedVertical=Vertical speed
+kira.setting.lookSpeedVertical.info=How fast the view moves up or down.
+kira.setting.lookRand=Variation
+kira.setting.lookRand.info=Small random offset in each move of the view.
+kira.setting.maxDistanceLook=Tracking distance
+kira.setting.maxDistanceLook.info=Beyond it, the bot no longer looks at the opponent.
+
+kira.section.hitBlock=Hit & Block
+kira.setting.hitBlock=Block after a hit
+kira.setting.hitBlock.info=Raises the sword for a short moment after landing a hit, to take less damage.
+kira.setting.hitBlockMode=When to block
+kira.setting.hitBlockMode.info=At random, every few hits, or when the opponent can hit back.
+kira.setting.hitBlockMode.chance=Random
+kira.setting.hitBlockMode.hits=By hits
+kira.setting.hitBlockMode.prediction=Prediction
+kira.setting.hitBlockChance=Chance
+kira.setting.hitBlockChance.info=Chance to block after landing a hit. At 0%%, the bot never blocks.
+kira.setting.hitsBeforeBlock=Hits between two blocks
+kira.setting.hitsBeforeBlock.info=The number is picked at random between these two values.
+kira.setting.hitBlockTradeDistance=Hit back distance
+kira.setting.hitBlockTradeDistance.info=Only blocks if the opponent is close enough to hit back.
+kira.setting.hitBlockDurationTicks=Block duration
+kira.setting.hitBlockDurationTicks.info=One tick is 50 milliseconds.
+kira.setting.hitBlockComboTicks=Pause during a combo
+kira.setting.hitBlockComboTicks.info=Does not block while the opponent is pushed back by a hit this recent.
+kira.setting.recentHitSelfTicks=Last hit taken
+kira.setting.recentHitSelfTicks.info=A more recent hit taken means the opponent is hitting back.
+kira.setting.recentHitTargetTicks=Last hit landed
+kira.setting.recentHitTargetTicks.info=Beyond it, the hit landed is too old to block.
+
+kira.section.boxing=Boxing
+kira.setting.boxingFish=Switch to the fish
+kira.setting.boxingFish.info=Takes the fish in hand after about a minute of fighting.
+
+# Settings: automation
+kira.section.requeue=Next game
+kira.setting.requeueMode=Start another game
+kira.setting.requeueMode.info=With the /play command, or the paper given by Hypixel.
+kira.setting.requeueMode.fast=Command
+kira.setting.requeueMode.paper=Paper
+kira.setting.requeueDelayMs=Pause after a win
+kira.setting.requeueDelayMs.info=Wait before looking for the next game.
+kira.setting.requeueDelayAfterLossMs=Pause after a loss
+kira.setting.requeueDelayAfterLossMs.info=Wait before looking for the next game.
+kira.setting.rqNoGame=Search again
+kira.setting.rqNoGame.info=New request if nothing has started after this time.
+
+kira.section.rotation=Mode rotation
+kira.setting.enableModeRotation=Change mode automatically
+kira.setting.enableModeRotation.info=After a few games, or after two minutes without an opponent.
+kira.setting.modeRotationGames=Games per mode
+kira.setting.modeRotationGames.info=Number of games before moving on to the next mode.
+kira.setting.rotationModes=Modes played
+kira.setting.rotationModes.info=Click a mode to add it at the end or to remove it. The number gives the order.
+
+kira.section.autoStop=Automatic stop
+kira.setting.disconnectAfterGames=After a number of games
+kira.setting.disconnectAfterGames.info=Stops the bot and leaves the server. The count begins when the bot starts.
+kira.setting.disconnectAfterMinutes=After a playing time
+kira.setting.disconnectAfterMinutes.info=Stops the bot and leaves the server, never in the middle of a fight.
+kira.setting.antiBug=After 15 losses in a row
+kira.setting.antiBug.info=Stops the bot and leaves the server: it is often the sign of a problem.
+
+kira.section.messages=Automatic messages
+kira.setting.sendStartMessage=Start message
+kira.setting.sendStartMessage.info=Written in the chat at the start of each fight.
+kira.setting.startMessage=Start text
+kira.setting.startMessage.info=The opponent can see it.
+kira.setting.startMessageDelay=Start delay
+kira.setting.startMessageDelay.info=Wait after the fight starts.
+kira.setting.sendAutoGG=End message
+kira.setting.sendAutoGG.info=“AutoGG”: written in the chat at the end of each fight.
+kira.setting.ggMessage=End text
+kira.setting.ggMessage.info=The opponent can see it.
+kira.setting.ggDelay=End delay
+kira.setting.ggDelay.info=Wait after the fight ends.
+
+kira.section.waiting=Before and after the fight
+kira.setting.lobbyMovement=Move in the waiting room
+kira.setting.lobbyMovement.info=Runs and jumps until the fight starts.
+kira.setting.winSneak=Victory dance
+kira.setting.winSneak.info=Sneaks several times in a row after a win.
+kira.setting.antiDetection=Anti-detection
+kira.setting.antiDetection.info=Writes to an opponent who stays away without fighting, and answers their accusations.
+
+# Settings: display
+kira.section.hud=In-game display
+kira.setting.showStatsOverlay=Show the results in game
+kira.setting.showStatsOverlay.info=Mode, wins and losses of the session, in a corner of the screen.
+kira.setting.hudDetails=Show the details
+kira.setting.hudDetails.info=Adds the ratio, the wins per hour and the clicks per second.
+kira.setting.hudScale=Display size
+kira.setting.hudScale.info=Can also be changed with the mouse wheel while moving it.
+kira.setting.hudPosition=Display position
+kira.setting.hudPosition.info=Placed with the mouse, directly on the screen.
+
+kira.section.camera=Camera
+kira.setting.cinematicCamera=Cinematic camera
+kira.setting.cinematicCamera.info=Films the fight from the side and from further away. The bot plays the same way.
+
+kira.section.menu=Menu and chat
+kira.setting.interfaceScale=Menu size
+kira.setting.interfaceScale.info=The normal size already adapts to the screen.
+kira.setting.interfaceScale.small=Small
+kira.setting.interfaceScale.normal=Normal
+kira.setting.interfaceScale.large=Large
+kira.setting.interfaceAnimations=Animations
+kira.setting.interfaceAnimations.info=Smooth transitions in the menu.
+kira.setting.disableChatMessages=Hide the messages of the mod
+kira.setting.disableChatMessages.info=No longer writes the results and the mode changes in the chat.
+
+kira.section.tracking=Tracking
+kira.setting.trackOwnGames=Count my games
+kira.setting.trackOwnGames.info=Also records the duels played without the bot, in a separate category.
+kira.setting.remoteMonitoringEnabled=External tracking
+kira.setting.remoteMonitoringEnabled.info=Writes the state of the bot to kira/kira_status.json, for a script or another screen.
+
+kira.setting.enableTuner=Learn from each game
+kira.setting.enableTuner.info=Adjusts the way of playing from one game to the next, based on what wins most often.
+
+# Numbers, durations and units
+kira.format.decimal=.
+kira.format.percent=%s%%
+kira.format.hours=%s h %s
+kira.format.wholeHours=%s h
+kira.format.minutes=%s min
+kira.format.seconds=%s s
+kira.format.days=%s d
+kira.format.now=Just now
+kira.format.ago=%s ago
+kira.format.game=%s game
+kira.format.games=%s games
+kira.unit.never=Never
+kira.unit.clicks=%s
+kira.unit.blocks=%s blocks
+kira.unit.blocks.one=%s block
+kira.unit.decimal_blocks=%s blocks
+kira.unit.decimal_blocks.one=%s block
+kira.unit.degrees=%s°
+kira.unit.decimal_degrees=%s°
+kira.unit.percent=%s%%
+kira.unit.scale=%s%%
+kira.unit.hits=%s hits
+kira.unit.hits.one=%s hit
+kira.unit.ticks=%s ticks
+kira.unit.ticks.one=%s tick
+kira.unit.games=%s games
+kira.unit.games.one=%s game
+kira.unit.games_or_never=%s games
+kira.unit.games_or_never.one=%s game
+kira.unit.minutes_or_never=%s min
+kira.unit.seconds=%s s
+kira.unit.milliseconds=%s s
+
+# Chat messages
+kira.msg.started=Bot running, %s mode.
+kira.msg.stopped=Bot stopped.
+kira.msg.leftServer=You left the server: the bot has stopped.
+kira.msg.banned=This account is banned from this server: the bot has stopped.
+kira.msg.reconnectFailed=Could not reconnect: the bot has stopped.
+kira.msg.strategyError=Too many errors during the fight: the bot has stopped. Details are in /kira, Diagnostics page.
+kira.msg.screenError=The menu could not be displayed. /kira report copies what is needed to report the problem.
+kira.msg.won=Victory! Session: %s won, %s lost, ratio %s.
+kira.msg.lost=Defeat. Session: %s won, %s lost, ratio %s.
+kira.msg.rotation.games=Next mode: %s.
+kira.msg.rotation.noOpponent=No opponent for two minutes, switching to %s.
+kira.msg.autoStop.games=Number of games reached: the bot is stopping.
+kira.msg.autoStop.minutes=Playing time reached: the bot is stopping.
+kira.msg.autoStop.losses=15 losses in a row: the bot is stopping.
+kira.msg.mode=Mode chosen: %s.
+kira.msg.modes=Possible modes: %s.
+kira.msg.stats.session=Session: %s wins, %s losses.
+kira.msg.stats.total=Total: %s wins, %s losses.
+kira.msg.reportCopied=Report copied, ready to be pasted.
+kira.msg.help.1=/kira: opens the menu
+kira.msg.help.2=/kira on, /kira off: starts or stops the bot
+kira.msg.help.3=/kira mode Classic: chooses the mode
+kira.msg.help.4=/kira stats: results of the session and in total
+kira.msg.help.5=/kira hud: moves the in-game display
+kira.msg.help.6=/kira report: copies a diagnostic report
+
+# Learned settings
+kira.param.min=%s, minimum
+kira.param.max=%s, maximum
+
+kira.param.openSpacing=Time between two opening arrows (ms)
+kira.param.openShotMinDist=Distance to open with the bow (blocks)
+kira.param.bowMinUseDist=Distance to take out the bow (blocks)
+kira.param.bowCancelCloseDist=Distance to put the bow away (blocks)
+kira.param.reactiveCdMs=Time between two shots in reply (ms)
+kira.param.reserveTightMs=Start of the fight when arrows are saved (ms)
+kira.param.earlyReserve=Arrows kept at the start of the fight
+kira.param.midReserve=Arrows kept afterwards
+kira.param.bowDrawParryEnabled=Parry when the opponent draws the bow (0 or 1)
+
+kira.param.stillFrameThreshold=Speed of a motionless opponent (blocks per tick)
+kira.param.stillFramesNeeded=Time to consider them motionless (ticks)
+kira.param.bowSlowThreshold=Speed of an opponent drawing the bow (blocks per tick)
+kira.param.bowSlowFramesNeeded=Time to consider that they draw the bow (ticks)
+
+kira.param.rodCdCloseMsBase=Time between two rod casts (ms)
+kira.param.rodCdBiasMax=Largest increase between two casts (×)
+kira.param.rodBanMeleeDist=Distance too short for the rod (blocks)
+kira.param.rodClose=Close cast (blocks)
+kira.param.rodMain=Usual cast (blocks)
+kira.param.rodIntercept=Cast to break a rush (blocks)
+kira.param.rodMidInstant=Immediate cast (blocks)
+kira.param.rodMaxRangeHard=Maximum range of the rod (blocks)
+kira.param.farThreshold=Distance considered as far (blocks)
+kira.param.reentryRodGraceMs=Rod allowed after coming back from afar (ms)
+kira.param.rodAntiSpamMidPassive=Rod pause at mid range, against a passive opponent (ms)
+kira.param.rodAntiSpamFarPassive=Rod pause from afar, against a passive opponent (ms)
+kira.param.rodAntiSpamMidActive=Rod pause at mid range, against an aggressive opponent (ms)
+kira.param.rodAntiSpamFarActive=Rod pause from afar, against an aggressive opponent (ms)
+
+kira.param.parryMinDist=Distance to parry arrows (blocks)
+kira.param.parryCloseCancelDist=Distance to stop parrying (blocks)
+kira.param.parryCooldownMs=Time between two parries (ms)
+kira.param.parryHold=Duration of a parry (ms)
+kira.param.parryJumpCd=Time between two jumps while parrying (ms)
+kira.param.allowParryDelayMs=Start of the fight without parrying (ms)
+
+kira.param.closeBurstWindow=Duration of quick sidesteps (ms)
+kira.param.closeBurstFlip=Pace of quick sidesteps (ms)
+kira.param.closeHoldWindow=Duration of a long sidestep (ms)
+kira.param.antiJumpZoneDist=Distance to stop jumping (blocks)
+kira.param.startupJumpDelayMs=Wait before the first jump (ms)
+kira.param.continuousJumpMinIntervalMs=Time between two jumps (ms)
+
+kira.param.feetSplashSafeDistance=Distance to splash a potion at your feet (blocks)
+kira.param.feetSplashRetreatMaxMs=Longest retreat before splashing a potion (ms)
+kira.param.secondRegenGapDelayMs=Wait before the second regeneration (ms)
+
+kira.param.farJumpCooldownMs=Time between two jumps from afar (ms)
+kira.param.quickPearlDistanceMin=Distance to throw a pearl (blocks)
+kira.param.defensivePearlMinMotionY=Upward speed that triggers an emergency pearl
+
+kira.param.startHopDelayMs=Wait before the first jump (ms)
+kira.param.blockZoneLockMs=Time between two jumps (ms)
+kira.param.rearmInnerDist=Distance of close jumps (blocks)
+kira.param.zoneRearmDelayMs=Time between two close jumps (ms)
+kira.param.attackStartDist=Distance to always hit (blocks)
+kira.param.attackLatchMs=Shortest duration of an attack (ms)
+kira.param.hardAttackDist=Distance to hit when the aim is good (blocks)
+kira.param.preAimDot=Aim accuracy required to hit from further away
+kira.param.wTapShortMs=Short W-tap (ms)
+kira.param.wTapLongMs=Long W-tap (ms)
+kira.param.postHitDriveMs=Push after a hit (ms)
+kira.param.stopForwardDist=Distance to stop moving forward (blocks)
+kira.param.reForwardDist=Distance to move forward again (blocks)
+kira.param.edgeProbeFar=Distance at which the void is detected (blocks)
+kira.param.predictiveProbeBonus=Margin added according to speed (blocks)
+kira.param.startAntivoidDisableMs=Start of the fight without void detection (ms)
+kira.param.strafePeriodMs=Duration of a sidestep (ms)
+kira.param.centerBiasIntervalMs=Pace of the return to the center (ms)
+kira.param.antiStallEps=Speed of a stuck fight (blocks per tick)
+kira.param.antiStallDelayMs=Wait before breaking a stuck fight (ms)
+
+kira.param.jumpCooldownMs=Time between two jumps (ms)
+kira.param.warmupDistanceStop=End of the approach jumps (blocks)
+kira.param.warmupJumpEvery=Pace of the approach jumps (ms)
+kira.param.comboLock=Duration of a combo after a hit (ms)
+kira.param.targetDistCombo=Distance to keep in a combo (blocks)
+kira.param.targetDistNeutralMin=Distance to keep in an even fight (blocks)
+kira.param.stopForwardCloseDistDefault=Shortest distance after a hit taken (blocks)
+kira.param.resumeForwardDistDefault=Longest distance after a hit taken (blocks)
+kira.param.kbRecoveryMs=Recovery time after a hit taken (ms)
+kira.param.burstFlip=Pace of quick sidesteps (ms)
+kira.param.burstWindow=Duration of quick sidesteps (ms)
+kira.param.holdWindow=Duration of a long sidestep (ms)
+
+kira.param.shotPauseMs=Walk between two shots (ms)
+kira.param.pearlCooldownMs=Time between two pearls (ms)
+kira.param.pearlEscapeDist=Distance to escape with a pearl (blocks)
+
+kira.param.jumpAggroDist=Distance beyond which to jump (blocks)
+kira.param.stopForwardComboDist=Distance to stop moving forward in a combo (blocks)
+kira.param.potionHpThreshold=Health at which to heal

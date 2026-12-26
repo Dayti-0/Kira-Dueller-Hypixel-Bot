@@ -69,7 +69,7 @@ class TunerTest {
         val change = tuner.changes().first()
         assertEquals("distance", change.key)
         assertEquals(3.0, change.from)
-        assertTrue(change.to < 2.7 && change.gain > 0.1, "${change.to}, gain ${change.gain}")
+        assertTrue(change.to < 2.7 && change.certainty > 0.95, "${change.to}, certitude ${change.certainty}")
     }
 
     @Test

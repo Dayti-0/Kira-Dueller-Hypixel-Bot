@@ -2,7 +2,6 @@ package best.spaghetcodes.kira.utils
 
 import best.spaghetcodes.kira.Kira
 import best.spaghetcodes.kira.core.mc
-import net.minecraft.client.resources.I18n
 import net.minecraft.util.ChatComponentText
 import net.minecraft.util.EnumChatFormatting
 
@@ -32,6 +31,3 @@ object Chat {
         mc.thePlayer?.addChatMessage(ChatComponentText("$PREFIX$color$text"))
     }
 }
-
-/** Texte traduit dans la langue du jeu. */
-fun tr(key: String, vararg args: Any): String = I18n.format(key, *args)

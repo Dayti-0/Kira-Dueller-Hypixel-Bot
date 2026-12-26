@@ -16,8 +16,11 @@ enum class Key(private val find: (GameSettings) -> KeyBinding) {
     ATTACK({ it.keyBindAttack }),
     USE({ it.keyBindUseItem });
 
+    val binding: KeyBinding
+        get() = find(mc.gameSettings)
+
     val code: Int
-        get() = find(mc.gameSettings).keyCode
+        get() = binding.keyCode
 
     /** Une touche sans attribution ne peut pas être enfoncée : la page « Diagnostic » le signale. */
     val isAssigned: Boolean

@@ -29,6 +29,7 @@ import best.spaghetcodes.kira.stats.Stats
 import best.spaghetcodes.kira.utils.Chat
 import best.spaghetcodes.kira.utils.Clock
 import best.spaghetcodes.kira.utils.EntityUtils
+import best.spaghetcodes.kira.utils.Format
 import best.spaghetcodes.kira.utils.RandomUtils
 import best.spaghetcodes.kira.utils.Tasks
 import best.spaghetcodes.kira.utils.tr
@@ -42,7 +43,6 @@ import net.minecraftforge.fml.common.eventhandler.EventPriority
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent
 import net.minecraftforge.fml.common.gameevent.TickEvent
 import net.minecraftforge.fml.common.network.FMLNetworkEvent
-import java.util.Locale
 
 /**
  * Le bot : le seul endroit qui écoute le jeu pour lui.
@@ -385,7 +385,7 @@ object Bot {
         val session = Stats.session()
         Chat.info(
             if (won) "kira.msg.won" else "kira.msg.lost",
-            session.wins, session.losses, String.format(Locale.ROOT, "%.2f", session.ratio)
+            session.wins, session.losses, Format.ratio(session.ratio)
         )
     }
 
@@ -433,11 +433,12 @@ object Bot {
 
     private fun changeMode(switch: ModeRotation.Switch, delayMs: Int) {
         Kira.changeMode(switch.mode)
-        KiraLog.info("Rotation vers ${switch.mode.displayName} (${switch.reason})")
-        when (switch.reason) {
-            ModeRotation.Reason.GAMES_PLAYED -> Chat.info("kira.msg.rotation.games", switch.mode.displayName)
-            ModeRotation.Reason.NO_OPPONENT -> Chat.info("kira.msg.rotation.noOpponent", switch.mode.displayName)
+        val message = when (switch.reason) {
+            ModeRotation.Reason.GAMES_PLAYED -> "kira.msg.rotation.games"
+            ModeRotation.Reason.NO_OPPONENT -> "kira.msg.rotation.noOpponent"
         }
+        KiraLog.info(tr(message, switch.mode.displayName))
+        Chat.info(message, switch.mode.displayName)
         queue.requestNewMode(delayMs)
     }
 
