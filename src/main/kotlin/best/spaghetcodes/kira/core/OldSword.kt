@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.GlStateManager.rotate
 import net.minecraft.client.renderer.GlStateManager.scale
 import net.minecraft.client.renderer.GlStateManager.translate
 import net.minecraft.client.renderer.block.model.BakedQuad
+import net.minecraft.client.renderer.block.model.FaceBakery
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms.TransformType
 import net.minecraft.client.resources.model.IBakedModel
 import net.minecraft.client.resources.model.ModelResourceLocation
@@ -144,12 +145,7 @@ object OldSword {
      */
     private class LitSword(private val model: IPerspectiveAwareModel) : IPerspectiveAwareModel by model {
 
-        private val faces = model.generalQuads.map { face ->
-            val corners = face.vertexData.clone()
-            // Avec les shaders d'OptiFine, les coins sont rangés autrement : la tranche reste alors telle quelle
-            if (corners.size == FACE_SIZE) ForgeHooksClient.fillNormal(corners, face.face)
-            BakedQuad(corners, face.tintIndex, face.face)
-        }
+        private val faces = model.generalQuads.map { lightFromOutside(it) }
 
         override fun getGeneralQuads(): List<BakedQuad> = if (isOn) faces else model.generalQuads
 
@@ -158,6 +154,16 @@ object OldSword {
             // Dans l'inventaire, Forge prend un modèle plus simple, sans tranche
             return if (placed.left === model) Pair.of(this, placed.right) else placed
         }
+    }
+
+    private fun lightFromOutside(face: BakedQuad): BakedQuad {
+        val corners = face.vertexData.clone()
+        // Avec les shaders d'OptiFine, les coins sont décrits autrement : la face reste telle quelle
+        if (corners.size != FACE_SIZE) return face
+        val side = FaceBakery.getFacingFromVertexData(corners)
+        // Pour éclairer une face, Forge lit ce qui est écrit dans ses coins, et OptiFine le côté où elle regarde
+        ForgeHooksClient.fillNormal(corners, side)
+        return BakedQuad(corners, face.tintIndex, side)
     }
 
     /**

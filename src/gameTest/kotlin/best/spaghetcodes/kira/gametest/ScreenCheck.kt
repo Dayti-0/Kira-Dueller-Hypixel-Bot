@@ -65,6 +65,8 @@ object ScreenCheck {
         )
     }
 
+    fun isSameColor(a: Int, b: Int): Boolean = gap(a, b) <= TOLERANCE
+
     private fun gap(a: Int, b: Int): Int = maxOf(
         abs((a shr 16 and 0xFF) - (b shr 16 and 0xFF)), abs((a shr 8 and 0xFF) - (b shr 8 and 0xFF)), abs((a and 0xFF) - (b and 0xFF))
     )
