@@ -6,6 +6,7 @@ import best.spaghetcodes.kira.bot.tuning.ArrowShot
 import best.spaghetcodes.kira.core.mc
 import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.entity.projectile.EntityArrow
+import kotlin.math.hypot
 
 /**
  * Regarde où passent les flèches du bot par rapport à l'adversaire, pour corriger les suivantes : [onPass]
@@ -53,8 +54,11 @@ class ArrowWatch(private val onPass: (ArrowShot, ArrowFlight, ArrowFlight.Pass, 
 
     private fun newArrow(player: EntityPlayer): EntityArrow? =
         mc.theWorld.loadedEntityList.firstOrNull {
-            it is EntityArrow && it.ticksExisted <= 2 && it.entityId != lastArrowId && isShotBy(player, it)
+            it is EntityArrow && it.ticksExisted <= 2 && it.entityId != lastArrowId && isShotBy(player, it) && isFlying(it)
         } as EntityArrow?
+
+    /** Le jeu ne reçoit pas toujours la vitesse des flèches : sans elle, impossible de dire où elles passent. */
+    private fun isFlying(arrow: EntityArrow): Boolean = hypot(arrow.motionX, arrow.motionZ) > MIN_SPEED
 
     /** Vrai une fois la flèche passée, ou perdue. */
     private fun follow(arrow: Tracked, opponent: EntityPlayer): Boolean {
@@ -74,6 +78,9 @@ class ArrowWatch(private val onPass: (ArrowShot, ArrowFlight, ArrowFlight.Pass, 
         const val SMOOTHING_TICKS = 2
         const val MAX_LATENCY_TICKS = 40
         const val MAX_FLIGHT_TICKS = 80
+
+        /** En blocs par tick. L'arc à peine bandé tire déjà à 0,3. */
+        const val MIN_SPEED = 0.1
 
         /** Plus loin de lui, l'adversaire n'est plus celui qu'on visait : perle, mort, retour au départ. */
         const val MAX_SIDE = 5.0

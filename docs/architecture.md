@@ -152,7 +152,7 @@ Les tests vérifient qu'aucune de ces étapes n'est oubliée.
 |---|---|---|
 | **Tests automatiques** | Tout ce qui ne dépend pas du jeu : chat, file d'attente, apprentissage, trajectoires, fichiers, menu, textes | `src/test`, avec `./gradlew test` |
 | **Images du menu** | Chaque page est dessinée dans `build/previews` | `PreviewTest` |
-| **Essai en jeu** | Le mod dans un vrai Minecraft 1.8.9 avec Forge | `src/gameTest`, à chaque pull request |
+| **Essai en jeu** | Le mod dans un vrai Minecraft 1.8.9 avec Forge | `src/gameTest`, à chaque changement sur `main` ou dans une pull request |
 
 L'essai en jeu installe un second mod, `kira-essai`, jamais livré. `FakeHypixel` répond aux mêmes commandes qu'Hypixel sur le serveur intégré du jeu, avec les mêmes phrases dans le chat. `Rival` est l'adversaire. `RemoteServer` est un serveur distant qui coupe la connexion, annonce un redémarrage ou bannit le joueur, pour vérifier que le bot revient, ou qu'il s'arrête. `Scenario` se sert de Kira comme un joueur, avec un vrai clavier et une vraie souris, joue un duel dans chaque mode, et compare le menu affiché par la carte graphique à celui attendu. Une `Scene` provoque une situation précise, comme une marche à franchir ou des flèches à esquiver. En ligne, l'essai est découpé en dix parties qui tournent en même temps, chacune dans son propre Minecraft.
 
