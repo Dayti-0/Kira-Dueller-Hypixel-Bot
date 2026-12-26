@@ -2,17 +2,14 @@ package best.spaghetcodes.kira.core
 
 import best.spaghetcodes.kira.bot.BotMode
 import best.spaghetcodes.kira.utils.Background
-import gg.essential.vigilance.Vigilance
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import java.io.File
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** Lit et écrit un vrai kira.toml, avec la même bibliothèque que dans le jeu. */
 class ConfigTest {
 
     @get:Rule
@@ -20,51 +17,45 @@ class ConfigTest {
 
     private val file by lazy { File(folder.root, "kira.toml") }
 
-    /** Hors du jeu, Vigilance échoue en préparant ses propres menus, dont le mod ne se sert pas. */
-    @BeforeTest
-    fun prepareLibrary() {
-        runCatching { Vigilance.initialize() }
-    }
+    private fun load() = Config(file).also { assertTrue(Background.flush()) }
 
-    private fun waitForFile() {
-        for (i in 0 until 50) {
-            if (file.length() > 200) break
-            Thread.sleep(50)
-        }
-        Thread.sleep(200)
-        println("=== kira.toml\n" + file.readText().replace("\t", "<TAB>") + "\n=== fin")
-    }
+    /** Écrit comme le faisait la version 1. */
+    private val oldFile = """
+
+        [general]
+        	throw_after_x_games = 0
+        	rotation_mode_2 = 0
+        	rotation_mode_1 = 4
+        	api_key = "ancienne clé"
+        	remote_monitoring = false
+        	tuner = false
+        	mode_rotation = true
+        	rotation_mode_3 = 7
+        	show_stats_overlay = false
+        	current_bot = 2
+
+        [autogg]
+        	autogg_message = "bien joué"
+
+        [auto_requeue]
+        	requeue_mode = "PAPER"
+        	auto_requeue_delay = 2500
+
+        [combat]
+        	"hit_&_block" = true
+        	"hit_&_block_mode" = 2
+        	"h&b_block_duration_(ticks)" = 5
+        	look_randomization = 0.65
+        	min_cps = 9
+        	max_cps = 12
+
+
+    """.trimIndent()
 
     @Test
     fun `the settings of version 1 are kept`() {
-        file.writeText(
-            """
-            [general]
-            current_bot = 2
-            tuner = false
-            mode_rotation = true
-            rotation_mode_1 = 4
-            rotation_mode_2 = 0
-            rotation_mode_3 = 7
-            show_stats_overlay = false
-            api_key = "ancienne clé"
-
-            [combat]
-            min_cps = 9
-            max_cps = 12
-            look_randomization = 0.65
-            "hit_&_block" = true
-            "hit_&_block_mode" = 2
-            "h&b_block_duration_(ticks)" = 5
-
-            [autogg]
-            autogg_message = "bien joué"
-
-            [auto_requeue]
-            requeue_mode = "PAPER"
-            """.trimIndent()
-        )
-        val config = Config(file)
+        file.writeText(oldFile)
+        val config = load()
 
         assertEquals(BotMode.OP, config.mode)
         assertFalse(config.enableTuner)
@@ -80,21 +71,25 @@ class ConfigTest {
         assertEquals(RequeueMode.PAPER, config.requeue)
         // Les réglages qui n'existaient pas ont leur valeur d'origine
         assertEquals(1f, config.hudScale)
+
+        // Revenir à la version 1 reste possible : rien n'a disparu du fichier
+        val lines = file.readLines()
+        assertTrue(lines.containsAll(oldFile.lines()), file.readText())
+        assertEquals(listOf(file), folder.root.listFiles()?.toList())
     }
 
     @Test
     fun `a first launch writes the original settings`() {
-        val config = Config(file)
-        assertEquals(DefaultSettings().rotation, config.rotation)
-        config.save()
-        assertTrue(Background.flush())
-        waitForFile()
-        assertTrue(file.length() > 0)
+        assertEquals(DefaultSettings().rotation, load().rotation)
+        val toml = TomlFile.parse(file.readText())
+        assertFalse(toml.isDamaged)
+        assertEquals(DefaultSettings().minCPS.toLong(), toml["combat", "min_cps"])
+        assertEquals("Classic,ClassicV2,OP", toml["general", "rotation_modes"])
     }
 
     @Test
     fun `changes survive a restart`() {
-        Config(file).apply {
+        load().apply {
             mode = BotMode.BOXING
             hudX = 0.25f
             ggMessage = "« bien joué » à \"tous\""
@@ -103,9 +98,8 @@ class ConfigTest {
             save()
         }
         assertTrue(Background.flush())
-        waitForFile()
 
-        val config = Config(file)
+        val config = load()
         assertEquals(BotMode.BOXING, config.mode)
         assertEquals(0.25f, config.hudX)
         assertEquals("« bien joué » à \"tous\"", config.ggMessage)
@@ -114,8 +108,24 @@ class ConfigTest {
     }
 
     @Test
-    fun `a damaged file does not stop the game`() {
-        file.writeText("[general\ncurrent_bot = ???")
-        assertEquals(DefaultSettings().minCPS, Config(file).minCPS)
+    fun `a value of the wrong type is replaced`() {
+        file.writeText("[combat]\nmin_cps = \"beaucoup\"\nmax_cps = 12.0\n")
+        val config = load()
+        assertEquals(DefaultSettings().minCPS, config.minCPS)
+        assertEquals(12, config.maxCPS)
+    }
+
+    @Test
+    fun `a damaged file is kept aside and what is readable is used`() {
+        val text = "[general]\ncurrent_bot = 5\ntuner = fal"
+        file.writeText(text)
+        val config = load()
+        assertEquals(BotMode.BOXING.ordinal, config.currentBot)
+        assertTrue(config.enableTuner)
+
+        assertFalse(TomlFile.parse(file.readText()).isDamaged)
+        val copy = folder.root.listFiles()!!.single { it != file }
+        assertTrue(copy.name.startsWith("kira_corrupt_"), copy.name)
+        assertEquals(text, copy.readText())
     }
 }

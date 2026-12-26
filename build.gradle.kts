@@ -1,17 +1,19 @@
 import dev.architectury.pack200.java.Pack200Adapter
+import net.fabricmc.loom.task.RemapJarTask
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 
 plugins {
     kotlin("jvm")
     id("gg.essential.loom")
     id("dev.architectury.architectury-pack200")
+    id("com.github.johnrengelman.shadow")
 }
 
 group = "best.spaghetcodes"
 version = "2.0.0" // Le seul endroit où l'écrire : le code et mcmod.info la reprennent d'ici
 
 val minecraftVersion = "1.8.9"
-val essential = "gg.essential:essential-1.8.9-forge:4955+g395141645"
+val mixinTweaker = "org.spongepowered.asm.launch.MixinTweaker"
 
 loom {
     runConfigs {
@@ -22,7 +24,7 @@ loom {
 
     launchConfigs {
         getByName("client") {
-            arg("--tweakClass", "gg.essential.loader.stage0.EssentialSetupTweaker")
+            arg("--tweakClass", mixinTweaker)
             arg("--mixin", "mixins.kira.json")
         }
     }
@@ -39,27 +41,24 @@ loom {
 
 repositories {
     mavenCentral()
-    maven("https://repo.essential.gg/repository/maven-public")
     maven("https://repo.spongepowered.org/repository/maven-public")
 }
 
-val embed: Configuration by configurations.creating
-configurations.implementation.get().extendsFrom(embed)
+/** Ce que le .jar emporte avec lui : aucun autre mod n'est nécessaire, et rien n'est téléchargé au lancement. */
+val bundled: Configuration by configurations.creating
+configurations.implementation.get().extendsFrom(bundled)
 
 dependencies {
     minecraft("com.mojang:minecraft:$minecraftVersion")
     mappings("de.oceanlabs.mcp:mcp_stable:22-$minecraftVersion")
     forge("net.minecraftforge:forge:$minecraftVersion-11.15.1.2318-$minecraftVersion")
 
-    // Essential fournit Vigilance et Kotlin au lancement du jeu ; seul son chargeur est dans le .jar
-    compileOnly(essential)
-    embed("gg.essential:loader-launchwrapper:1.1.3")
-
-    compileOnly("org.spongepowered:mixin:0.8.5-SNAPSHOT")
+    bundled(kotlin("stdlib-jdk8"))
+    // 0.7.11 est la version prévue pour Minecraft 1.8.9. Le générateur, lui, ne sert qu'à compiler
+    bundled("org.spongepowered:mixin:0.7.11-SNAPSHOT") { isTransitive = false }
     annotationProcessor("org.spongepowered:mixin:0.8.5-SNAPSHOT:processor")
 
     testImplementation(kotlin("test-junit"))
-    testImplementation(essential)
 }
 
 val generateBuildInfo by tasks.registering {
@@ -87,16 +86,36 @@ val generateBuildInfo by tasks.registering {
 kotlin.sourceSets["main"].kotlin.srcDir(generateBuildInfo)
 
 tasks {
-    jar {
-        from(embed.files.map { zipTree(it) })
+    val unfinishedJars = layout.buildDirectory.dir("devlibs")
 
+    jar {
+        destinationDirectory.set(unfinishedJars)
         manifest.attributes(
-            mapOf(
-                "ModSide" to "CLIENT",
-                "TweakClass" to "gg.essential.loader.stage0.EssentialSetupTweaker",
-                "MixinConfigs" to "mixins.kira.json"
-            )
+            "ModSide" to "CLIENT",
+            "TweakClass" to mixinTweaker,
+            "MixinConfigs" to "mixins.kira.json",
+            // Sans ces deux lignes, Forge ne verrait dans le .jar que le chargeur de mixins, pas le mod
+            "FMLCorePluginContainsFMLMod" to true,
+            "ForceLoadAsMod" to true
         )
+    }
+
+    shadowJar {
+        destinationDirectory.set(unfinishedJars)
+        archiveClassifier.set("all-dev")
+        configurations = listOf(bundled)
+        dependencies { exclude(dependency("org.jetbrains:annotations")) }
+        // D'autres mods emportent aussi Kotlin, dans d'autres versions : le nôtre change de nom
+        relocate("kotlin.", "best.spaghetcodes.kira.shaded.kotlin.")
+        exclude(
+            "META-INF/maven/**", "META-INF/versions/**", "META-INF/*.kotlin_module", "**/*.kotlin_builtins",
+            "META-INF/services/javax.annotation.processing.Processor", "org/spongepowered/tools/**"
+        )
+    }
+
+    named<RemapJarTask>("remapJar") {
+        input.set(shadowJar.flatMap { it.archiveFile })
+        archiveClassifier.set("")
     }
 
     processResources {
@@ -110,9 +129,6 @@ tasks {
     }
 
     test {
-        testLogging {
-            exceptionFormat = TestExceptionFormat.FULL
-            showStandardStreams = true
-        }
+        testLogging.exceptionFormat = TestExceptionFormat.FULL
     }
 }

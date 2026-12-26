@@ -52,11 +52,11 @@ jobs:
 
       - name: Vérifier le contenu du mod
         run: |
-          ls -l build/libs
+          ls -l build/libs build/devlibs
           jar=$(ls build/libs/*.jar)
-          unzip -l "$jar" | awk '{print $1, $4}'
-          unzip -p "$jar" mcmod.info META-INF/MANIFEST.MF mixins.kira.json
-          unzip -p "$jar" mixins.kira.refmap.json || echo "pas de refmap"
+          unzip -Z1 "$jar" | awk -F/ '{print NF>4 ? $1"/"$2"/"$3"/"$4"/…" : $0}' | sort | uniq -c
+          unzip -p "$jar" mcmod.info META-INF/MANIFEST.MF mixins.kira.refmap.json
+          unzip -Z1 "$jar" | grep '^META-INF/' || true
 
       - name: Publier les rapports de test
         if: always()

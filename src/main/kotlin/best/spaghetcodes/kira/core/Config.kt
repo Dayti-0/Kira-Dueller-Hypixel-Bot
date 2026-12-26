@@ -2,224 +2,166 @@ package best.spaghetcodes.kira.core
 
 import best.spaghetcodes.kira.bot.BotMode
 import best.spaghetcodes.kira.utils.Background
-import gg.essential.vigilance.Vigilant
-import gg.essential.vigilance.data.Property
-import gg.essential.vigilance.data.PropertyType.DECIMAL_SLIDER
-import gg.essential.vigilance.data.PropertyType.NUMBER
-import gg.essential.vigilance.data.PropertyType.SWITCH
-import gg.essential.vigilance.data.PropertyType.TEXT
+import best.spaghetcodes.kira.utils.SafeFiles
 import java.io.File
+import java.io.IOException
+import kotlin.properties.ReadWriteProperty
+import kotlin.reflect.KProperty
 
 /**
  * Les réglages, enregistrés dans kira.toml.
  *
- * Attention : la catégorie et le nom de chaque propriété forment sa clé dans le fichier. Les changer
- * ferait perdre la valeur choisie par le joueur. Les libellés et les bornes de l'interface sont
- * dans SettingsCatalog.
+ * Changer une section ou une clé ferait perdre la valeur choisie par le joueur : ce sont celles de la
+ * version 1. Les libellés et les bornes affichés par le menu sont dans SettingsCatalog.
  */
-class Config(file: File) : Vigilant(file), Settings {
+class Config(private val file: File) : Settings {
 
     private val defaults = DefaultSettings()
+    private val toml = read()
+
+    /** Ce que contient le fichier, pour ne l'écrire que si quelque chose a changé. */
+    @Volatile
+    private var savedText: String? = null
 
     // --- Bot
-
-    @Property(NUMBER, name = "Current Bot", category = GENERAL)
-    override var currentBot = defaults.currentBot
-
-    @Property(SWITCH, name = "Tuner", category = GENERAL)
-    override var enableTuner = defaults.enableTuner
-
-    @Property(SWITCH, name = "Lobby Movement", category = GENERAL)
-    override var lobbyMovement = defaults.lobbyMovement
-
-    @Property(SWITCH, name = "Win Sneak", category = GENERAL)
-    override var winSneak = defaults.winSneak
-
-    @Property(SWITCH, name = "Anti Detection", category = MISC)
-    override var antiDetection = defaults.antiDetection
-
-    @Property(SWITCH, name = "Boxing Fish", category = MISC)
-    override var boxingFish = defaults.boxingFish
+    override var currentBot by saved(GENERAL, "current_bot", defaults.currentBot)
+    override var enableTuner by saved(GENERAL, "tuner", defaults.enableTuner)
+    override var lobbyMovement by saved(GENERAL, "lobby_movement", defaults.lobbyMovement)
+    override var winSneak by saved(GENERAL, "win_sneak", defaults.winSneak)
+    override var antiDetection by saved(MISC, "anti_detection", defaults.antiDetection)
+    override var boxingFish by saved(MISC, "boxing_fish", defaults.boxingFish)
 
     // --- Clics et visée
-
-    @Property(SWITCH, name = "Kira Hit", category = COMBAT)
-    override var kiraHit = defaults.kiraHit
-
-    @Property(NUMBER, name = "Min CPS", category = COMBAT)
-    override var minCPS = defaults.minCPS
-
-    @Property(NUMBER, name = "Max CPS", category = COMBAT)
-    override var maxCPS = defaults.maxCPS
-
-    @Property(NUMBER, name = "Horizontal Look Speed", category = COMBAT)
-    override var lookSpeedHorizontal = defaults.lookSpeedHorizontal
-
-    @Property(NUMBER, name = "Vertical Look Speed", category = COMBAT)
-    override var lookSpeedVertical = defaults.lookSpeedVertical
-
-    @Property(DECIMAL_SLIDER, name = "Look Randomization", category = COMBAT)
-    override var lookRand = defaults.lookRand
-
-    @Property(NUMBER, name = "Max Look Distance", category = COMBAT)
-    override var maxDistanceLook = defaults.maxDistanceLook
-
-    @Property(NUMBER, name = "Max Attack Distance", category = COMBAT)
-    override var maxDistanceAttack = defaults.maxDistanceAttack
+    override var kiraHit by saved(COMBAT, "kira_hit", defaults.kiraHit)
+    override var minCPS by saved(COMBAT, "min_cps", defaults.minCPS)
+    override var maxCPS by saved(COMBAT, "max_cps", defaults.maxCPS)
+    override var lookSpeedHorizontal by saved(COMBAT, "horizontal_look_speed", defaults.lookSpeedHorizontal)
+    override var lookSpeedVertical by saved(COMBAT, "vertical_look_speed", defaults.lookSpeedVertical)
+    override var lookRand by saved(COMBAT, "look_randomization", defaults.lookRand)
+    override var maxDistanceLook by saved(COMBAT, "max_look_distance", defaults.maxDistanceLook)
+    override var maxDistanceAttack by saved(COMBAT, "max_attack_distance", defaults.maxDistanceAttack)
 
     // --- Hit & Block
-
-    @Property(SWITCH, name = "Hit & Block", category = COMBAT)
-    override var hitBlock = defaults.hitBlock
-
-    @Property(NUMBER, name = "Hit & Block Mode", category = COMBAT)
-    override var hitBlockMode = defaults.hitBlockMode
-
-    @Property(NUMBER, name = "Hit & Block Chance", category = COMBAT)
-    override var hitBlockChance = defaults.hitBlockChance
-
-    @Property(NUMBER, name = "Hit & Block Min Hits", category = COMBAT)
-    override var hitBlockMinHits = defaults.hitBlockMinHits
-
-    @Property(NUMBER, name = "Hit & Block Max Hits", category = COMBAT)
-    override var hitBlockMaxHits = defaults.hitBlockMaxHits
-
-    @Property(DECIMAL_SLIDER, name = "H&B Trade Distance", category = COMBAT)
-    override var hitBlockTradeDistance = defaults.hitBlockTradeDistance
-
-    @Property(NUMBER, name = "H&B Block Duration (ticks)", category = COMBAT)
-    override var hitBlockDurationTicks = defaults.hitBlockDurationTicks
-
-    @Property(NUMBER, name = "H&B Combo Ticks", category = COMBAT)
-    override var hitBlockComboTicks = defaults.hitBlockComboTicks
-
-    @Property(NUMBER, name = "H&B Recent Self Hit (ticks)", category = COMBAT)
-    override var recentHitSelfTicks = defaults.recentHitSelfTicks
-
-    @Property(NUMBER, name = "H&B Recent Target Hit (ticks)", category = COMBAT)
-    override var recentHitTargetTicks = defaults.recentHitTargetTicks
+    override var hitBlock by saved(COMBAT, "hit_&_block", defaults.hitBlock)
+    override var hitBlockMode by saved(COMBAT, "hit_&_block_mode", defaults.hitBlockMode)
+    override var hitBlockChance by saved(COMBAT, "hit_&_block_chance", defaults.hitBlockChance)
+    override var hitBlockMinHits by saved(COMBAT, "hit_&_block_min_hits", defaults.hitBlockMinHits)
+    override var hitBlockMaxHits by saved(COMBAT, "hit_&_block_max_hits", defaults.hitBlockMaxHits)
+    override var hitBlockTradeDistance by saved(COMBAT, "h&b_trade_distance", defaults.hitBlockTradeDistance)
+    override var hitBlockDurationTicks by saved(COMBAT, "h&b_block_duration_(ticks)", defaults.hitBlockDurationTicks)
+    override var hitBlockComboTicks by saved(COMBAT, "h&b_combo_ticks", defaults.hitBlockComboTicks)
+    override var recentHitSelfTicks by saved(COMBAT, "h&b_recent_self_hit_(ticks)", defaults.recentHitSelfTicks)
+    override var recentHitTargetTicks by saved(COMBAT, "h&b_recent_target_hit_(ticks)", defaults.recentHitTargetTicks)
 
     // --- Enchaînement des parties
-
-    @Property(TEXT, name = "Requeue Mode", category = REQUEUE)
-    override var requeueMode = defaults.requeueMode
-
-    @Property(NUMBER, name = "Requeue Delay", category = REQUEUE)
-    override var requeueDelayMs = defaults.requeueDelayMs
-
-    @Property(NUMBER, name = "Requeue Delay After Loss", category = REQUEUE)
-    override var requeueDelayAfterLossMs = defaults.requeueDelayAfterLossMs
-
-    @Property(NUMBER, name = "Requeue After No Game", category = REQUEUE)
-    override var rqNoGame = defaults.rqNoGame
-
-    @Property(SWITCH, name = "Mode Rotation", category = GENERAL)
-    override var enableModeRotation = defaults.enableModeRotation
-
-    @Property(NUMBER, name = "Games Per Mode", category = GENERAL)
-    override var modeRotationGames = defaults.modeRotationGames
-
-    @Property(TEXT, name = "Rotation Modes", category = GENERAL)
-    override var rotationModes = ""
-
-    // La version 1 n'avait que trois places, chacune avec le numéro d'un mode
-    @Property(NUMBER, name = "Rotation Mode 1", category = GENERAL)
-    private var oldRotationMode1 = BotMode.CLASSIC.ordinal
-
-    @Property(NUMBER, name = "Rotation Mode 2", category = GENERAL)
-    private var oldRotationMode2 = BotMode.CLASSIC_V2.ordinal
-
-    @Property(NUMBER, name = "Rotation Mode 3", category = GENERAL)
-    private var oldRotationMode3 = BotMode.OP.ordinal
+    override var requeueMode by saved(REQUEUE, "requeue_mode", defaults.requeueMode)
+    override var requeueDelayMs by saved(REQUEUE, "requeue_delay", defaults.requeueDelayMs)
+    override var requeueDelayAfterLossMs by saved(REQUEUE, "requeue_delay_after_loss", defaults.requeueDelayAfterLossMs)
+    override var rqNoGame by saved(REQUEUE, "requeue_after_no_game", defaults.rqNoGame)
+    override var enableModeRotation by saved(GENERAL, "mode_rotation", defaults.enableModeRotation)
+    override var modeRotationGames by saved(GENERAL, "games_per_mode", defaults.modeRotationGames)
+    override var rotationModes by saved(GENERAL, "rotation_modes", oldRotation() ?: defaults.rotationModes)
 
     // --- Arrêt automatique
-
-    @Property(NUMBER, name = "Disconnect After X Games", category = GENERAL)
-    override var disconnectAfterGames = defaults.disconnectAfterGames
-
-    @Property(NUMBER, name = "Disconnect After X Minutes", category = GENERAL)
-    override var disconnectAfterMinutes = defaults.disconnectAfterMinutes
-
-    @Property(SWITCH, name = "Anti Bug", category = GENERAL)
-    override var antiBug = defaults.antiBug
+    override var disconnectAfterGames by saved(GENERAL, "disconnect_after_x_games", defaults.disconnectAfterGames)
+    override var disconnectAfterMinutes by saved(GENERAL, "disconnect_after_x_minutes", defaults.disconnectAfterMinutes)
+    override var antiBug by saved(GENERAL, "anti_bug", defaults.antiBug)
 
     // --- Messages
-
-    @Property(SWITCH, name = "Game Start Message", category = AUTO_GG)
-    override var sendStartMessage = defaults.sendStartMessage
-
-    @Property(TEXT, name = "Start Message", category = AUTO_GG)
-    override var startMessage = defaults.startMessage
-
-    @Property(NUMBER, name = "Start Message Delay", category = AUTO_GG)
-    override var startMessageDelay = defaults.startMessageDelay
-
-    @Property(SWITCH, name = "Enable AutoGG", category = AUTO_GG)
-    override var sendAutoGG = defaults.sendAutoGG
-
-    @Property(TEXT, name = "AutoGG Message", category = AUTO_GG)
-    override var ggMessage = defaults.ggMessage
-
-    @Property(NUMBER, name = "AutoGG Delay", category = AUTO_GG)
-    override var ggDelay = defaults.ggDelay
-
-    @Property(SWITCH, name = "Disable Chat Messages", category = GENERAL)
-    override var disableChatMessages = defaults.disableChatMessages
+    override var sendStartMessage by saved(AUTO_GG, "game_start_message", defaults.sendStartMessage)
+    override var startMessage by saved(AUTO_GG, "start_message", defaults.startMessage)
+    override var startMessageDelay by saved(AUTO_GG, "start_message_delay", defaults.startMessageDelay)
+    override var sendAutoGG by saved(AUTO_GG, "enable_autogg", defaults.sendAutoGG)
+    override var ggMessage by saved(AUTO_GG, "autogg_message", defaults.ggMessage)
+    override var ggDelay by saved(AUTO_GG, "autogg_delay", defaults.ggDelay)
+    override var disableChatMessages by saved(GENERAL, "disable_chat_messages", defaults.disableChatMessages)
 
     // --- Affichage
-
-    @Property(SWITCH, name = "Show Stats Overlay", category = GENERAL)
-    override var showStatsOverlay = defaults.showStatsOverlay
-
-    @Property(DECIMAL_SLIDER, name = "Overlay X", category = DISPLAY)
-    override var hudX = defaults.hudX
-
-    @Property(DECIMAL_SLIDER, name = "Overlay Y", category = DISPLAY)
-    override var hudY = defaults.hudY
-
-    @Property(DECIMAL_SLIDER, name = "Overlay Scale", category = DISPLAY)
-    override var hudScale = defaults.hudScale
-
-    @Property(SWITCH, name = "Overlay Details", category = DISPLAY)
-    override var hudDetails = defaults.hudDetails
-
-    @Property(SWITCH, name = "Mode Camera", category = GENERAL)
-    override var cinematicCamera = defaults.cinematicCamera
-
-    @Property(NUMBER, name = "Interface Scale", category = DISPLAY)
-    override var interfaceScale = defaults.interfaceScale
-
-    @Property(SWITCH, name = "Interface Animations", category = DISPLAY)
-    override var interfaceAnimations = defaults.interfaceAnimations
+    override var showStatsOverlay by saved(GENERAL, "show_stats_overlay", defaults.showStatsOverlay)
+    override var hudX by saved(DISPLAY, "overlay_x", defaults.hudX)
+    override var hudY by saved(DISPLAY, "overlay_y", defaults.hudY)
+    override var hudScale by saved(DISPLAY, "overlay_scale", defaults.hudScale)
+    override var hudDetails by saved(DISPLAY, "overlay_details", defaults.hudDetails)
+    override var cinematicCamera by saved(GENERAL, "mode_camera", defaults.cinematicCamera)
+    override var interfaceScale by saved(DISPLAY, "interface_scale", defaults.interfaceScale)
+    override var interfaceAnimations by saved(DISPLAY, "interface_animations", defaults.interfaceAnimations)
 
     // --- Suivi et outils externes
-
-    @Property(SWITCH, name = "Track Own Games", category = GENERAL)
-    override var trackOwnGames = defaults.trackOwnGames
-
-    @Property(SWITCH, name = "Remote Monitoring", category = GENERAL)
-    override var remoteMonitoringEnabled = defaults.remoteMonitoringEnabled
+    override var trackOwnGames by saved(GENERAL, "track_own_games", defaults.trackOwnGames)
+    override var remoteMonitoringEnabled by saved(GENERAL, "remote_monitoring", defaults.remoteMonitoringEnabled)
 
     init {
-        initialize()
-        if (rotationModes.isEmpty()) {
-            rotation = listOf(oldRotationMode1, oldRotationMode2, oldRotationMode3).mapNotNull(BotMode::byIndex)
-            markDirty()
-        }
+        save()
     }
 
     /** Enregistre en arrière-plan. */
     override fun save() {
-        markDirty()
-        Background.run(::writeData)
+        val text = toml.toString()
+        if (text == savedText) return
+        savedText = text
+        Background.run {
+            try {
+                SafeFiles.write(file, text)
+            } catch (e: IOException) {
+                savedText = null
+                throw e
+            }
+        }
+    }
+
+    private fun read(): TomlFile {
+        if (!file.exists()) return TomlFile.parse("")
+        val content = try {
+            TomlFile.parse(file.readText())
+        } catch (e: IOException) {
+            KiraLog.error("Lecture de ${file.name} impossible", e)
+            null
+        }
+        if (content == null || content.isDamaged) SafeFiles.setAside(file)
+        return content ?: TomlFile.parse("")
+    }
+
+    /** La version 1 n'avait que trois places dans la rotation, chacune avec le numéro d'un mode. */
+    private fun oldRotation(): String? {
+        val modes = (1..3).mapNotNull { place ->
+            (toml[GENERAL, "rotation_mode_$place"] as? Number)?.let { BotMode.byIndex(it.toInt()) }
+        }
+        return modes.distinct().joinToString(",") { it.displayName }.ifEmpty { null }
+    }
+
+    private fun <T : Any> saved(section: String, key: String, default: T): ReadWriteProperty<Any?, T> =
+        SavedValue(section, key, default)
+
+    /** Un réglage gardé dans [toml]. S'il y manque ou n'a pas le bon type, prend la valeur [default]. */
+    private inner class SavedValue<T : Any>(
+        private val section: String, private val key: String, default: T
+    ) : ReadWriteProperty<Any?, T> {
+
+        private var value: T = convert(toml[section, key], default) ?: default.also { toml[section, key] = it }
+
+        override fun getValue(thisRef: Any?, property: KProperty<*>): T = value
+
+        override fun setValue(thisRef: Any?, property: KProperty<*>, value: T) {
+            if (value == this.value) return
+            this.value = value
+            toml[section, key] = value
+        }
     }
 
     private companion object {
-        const val GENERAL = "General"
-        const val COMBAT = "Combat"
-        const val REQUEUE = "Auto Requeue"
-        const val AUTO_GG = "AutoGG"
-        const val MISC = "Misc"
-        const val DISPLAY = "Display"
+        const val GENERAL = "general"
+        const val COMBAT = "combat"
+        const val REQUEUE = "auto_requeue"
+        const val AUTO_GG = "autogg"
+        const val MISC = "misc"
+        const val DISPLAY = "display"
+
+        /** [raw] dans le type de [example], ou null si ce n'est pas possible. */
+        @Suppress("UNCHECKED_CAST")
+        fun <T : Any> convert(raw: Any?, example: T): T? = when (example) {
+            is Int -> (raw as? Number)?.toInt()
+            is Float -> (raw as? Number)?.toFloat()
+            else -> raw?.takeIf { it.javaClass == example.javaClass }
+        } as T?
     }
 }
