@@ -18,9 +18,13 @@ import kotlin.math.hypot
  */
 object FireAvoidance {
 
+    /** Passages d'affilée dans le feu, deux par tick. */
+    private var stay = 0
+
     /** À appeler à chaque demi-tick, une fois les touches choisies par la stratégie. */
     fun tick(player: EntityPlayer, opponent: EntityPlayer?) {
         val fires = firesAround(player)
+        stay = if (fires.any { isTouched(it, player.posX, player.posY, player.posZ) }) stay + 1 else 0
         if (fires.isEmpty()) return
         val plan = Plan(player, opponent, fires)
         if (plan.isSafe) return
@@ -39,6 +43,9 @@ object FireAvoidance {
             .filter { mc.theWorld.getBlockState(it).block === Blocks.fire }
     }
 
+    private fun isTouched(fire: BlockPos, x: Double, y: Double, z: Double): Boolean =
+        abs(x - fire.x - 0.5) < REACH && abs(z - fire.z - 0.5) < REACH && y < fire.y + 1 && y + HEIGHT > fire.y
+
     private class Plan(private val player: EntityPlayer, opponent: EntityPlayer?, private val fires: List<BlockPos>) {
 
         private val ground = WorldUtils.groundBelow(player)
@@ -55,7 +62,7 @@ object FireAvoidance {
         else (EntityUtils.getDistanceNoY(player, opponent) - CONTACT).coerceAtLeast(0.0)
 
         val isSafe: Boolean
-            get() = burningTicks(wanted) == 0
+            get() = burn(Walk(player, ground), wanted).ticks == 0
 
         fun best(): Walk.Input = WAYS.filter(::hasRoom).minByOrNull(::cost) ?: wanted
 
@@ -67,31 +74,38 @@ object FireAvoidance {
             return WorldUtils.hasRoom(player, direction, ROOM)
         }
 
-        private fun burningTicks(way: Walk.Input): Int {
-            val walk = Walk(player, ground)
-            return walk.burningTicks(way)
-        }
-
-        private fun Walk.burningTicks(way: Walk.Input): Int = (1..TICKS).count {
-            step(way)
-            isBurning(this)
-        }
-
-        private fun isBurning(walk: Walk): Boolean = fires.any {
-            abs(walk.x - it.x - 0.5) < REACH && abs(walk.z - it.z - 0.5) < REACH && walk.y < it.y + 1 && walk.y + HEIGHT > it.y
+        /** Marche une demi-seconde de cette façon, et dit ce que le feu y ferait. */
+        private fun burn(walk: Walk, way: Walk.Input): Burn {
+            var ticks = 0
+            var inFire = stay / 2
+            var ignites = false
+            repeat(TICKS) {
+                walk.step(way)
+                if (fires.any { isTouched(it, walk.x, walk.y, walk.z) }) {
+                    ticks++
+                    if (++inFire >= IGNITION_TICKS) ignites = true
+                } else {
+                    inFire = 0
+                }
+            }
+            return Burn(ticks, ignites)
         }
 
         /** En blocs : le chemin perdu, plus le prix de chaque tick dans le feu. */
         private fun cost(way: Walk.Input): Double {
             val walk = Walk(player, ground)
-            val burning = walk.burningTicks(way)
+            val burn = burn(walk, way)
             val dx = walk.x - player.posX
             val dz = walk.z - player.posZ
             val progress = if (goal == null) -hypot(dx, dz) / 2 else (dx * goal.xCoord + dz * goal.zCoord).let { if (it > room) 2 * room - it else it }
             val changes = abs(way.forward - wanted.forward) + abs(way.left - wanted.left)
-            return burning * BURNING_COST - progress + changes * CHANGE_COST + if (way.jumps && !wanted.jumps) JUMP_COST else 0.0
+            return burn.ticks * BURNING_COST + (if (burn.ignites) IGNITION_COST else 0.0) - progress +
+                changes * CHANGE_COST + if (way.jumps && !wanted.jumps) JUMP_COST else 0.0
         }
     }
+
+    /** Ce que coûte une façon de marcher : [ticks] dans le feu, et si le joueur s'y enflamme. */
+    private class Burn(val ticks: Int, val ignites: Boolean)
 
     private const val RADIUS = 4
     private const val TICKS = 12
@@ -100,8 +114,15 @@ object FireAvoidance {
     /** Distance à laquelle les deux joueurs se touchent presque. */
     private const val CONTACT = 1.5
 
-    /** Chaque dégât du feu arrête net le joueur, et y rester une seconde l'enflamme pour huit. */
+    /** Chaque dégât du feu arrête net le joueur. */
     private const val BURNING_COST = 0.4
+
+    /**
+     * Le serveur compte le feu deux fois par tick : une demi-seconde d'affilée suffit pour s'enflammer pendant
+     * huit secondes, soit quatre cœurs.
+     */
+    private const val IGNITION_TICKS = 9
+    private const val IGNITION_COST = 4.0
 
     /** En l'air, on ne se dirige presque plus. */
     private const val JUMP_COST = 0.5

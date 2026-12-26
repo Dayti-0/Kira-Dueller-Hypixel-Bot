@@ -90,7 +90,7 @@ suspend fun Steps.fire() {
     val duel = scene(BotMode.OP, Scene.FIRE, seconds = 45) { it.firesLit >= 12 } ?: return
     val detail = "${duel.burningTicks} ticks pour ${duel.firesLit} feux, ${duel.longestBurn} de suite au plus"
     Report.check("OP : il évite le feu au sol", duel.firesLit >= 8 && duel.burningTicks <= duel.firesLit * 5, detail)
-    Report.check("OP : il ne s'enflamme pas", duel.longestBurn < 20, duel.longestBurn)
+    Report.check("OP : il ne prend presque jamais feu", duel.ignitions.size <= 1, "après ${duel.ignitions} ticks d'affilée dans les flammes")
 }
 
 /** Un adversaire qui fuit pour manger est nargué, mais pas à chaque fois. */

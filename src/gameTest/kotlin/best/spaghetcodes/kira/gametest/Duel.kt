@@ -112,13 +112,18 @@ class Duel(
     @Volatile var walked = 0.0
         private set
 
-    /** Feux allumés sur le chemin du joueur, ticks qu'il y a passés, et plus longue suite de ces ticks. */
+    /** Feux allumés sur le chemin du joueur, ticks qu'il y a passés d'affilée et en tout, et plus longue suite. */
     @Volatile var firesLit = 0
+        private set
+    @Volatile var burnFor = 0
         private set
     @Volatile var burningTicks = 0
         private set
     @Volatile var longestBurn = 0
         private set
+
+    /** Pour chaque fois où il a pris feu, ticks d'affilée passés dans les flammes juste avant. */
+    val ignitions = CopyOnWriteArrayList<Int>()
 
     /** Fois où l'adversaire a fui. */
     val retreats: Int
@@ -141,8 +146,13 @@ class Duel(
     private var stopPlace = Vec3(0.0, 0.0, 0.0)
     private var stopTicks = 0
     private val fires = ArrayList<BlockPos>()
-    private var burnFor = 0
     private var wasHooked = false
+
+    /** Le joueur est en flammes. */
+    private var isAlight = false
+
+    /** Tick du dernier coup compté en entier par chacun. */
+    private val lastFullHits = HashMap<Entity, Int>()
     private var wasSneaking = false
     private var sneakedAt = 0
 
@@ -254,6 +264,8 @@ class Duel(
         burnFor = if (isBurning) burnFor + 1 else 0
         if (isBurning) burningTicks++
         longestBurn = maxOf(longestBurn, burnFor)
+        if (player.isBurning && !isAlight) ignitions += burnFor
+        isAlight = player.isBurning
 
         if (fightTicks % FIRE_PERIOD != 0) return
         val ahead = if (distance > 6) 3 / distance else 0.0
@@ -312,8 +324,10 @@ class Duel(
 
     private fun count(victim: EntityLivingBase, weapon: Entity?) {
         // Pendant les instants d'invulnérabilité, un coup plus fort n'est qu'un complément du précédent. Sauf après
-        // la canne : elle ne blesse pas, donc le coup d'épée compte en entier
-        val isVulnerable = victim.hurtResistantTime == victim.maxHurtResistantTime
+        // la canne : elle ne blesse pas, donc le coup d'épée compte en entier. Deux clics peuvent aussi arriver
+        // dans le même tick
+        val isVulnerable = victim.hurtResistantTime == victim.maxHurtResistantTime && lastFullHits[victim] != fightTicks
+        if (isVulnerable) lastFullHits[victim] = fightTicks
         when {
             victim === player -> if (isVulnerable) hitsTaken++
             !isVulnerable && !wasHooked -> {}
