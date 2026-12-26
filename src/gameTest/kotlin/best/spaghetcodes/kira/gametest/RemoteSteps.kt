@@ -1,7 +1,9 @@
 package best.spaghetcodes.kira.gametest
 
+import best.spaghetcodes.kira.Kira
 import best.spaghetcodes.kira.bot.Bot
 import best.spaghetcodes.kira.bot.BotMode
+import best.spaghetcodes.kira.bot.Phase
 import best.spaghetcodes.kira.bot.control.Reconnector
 import best.spaghetcodes.kira.core.KiraLog
 import best.spaghetcodes.kira.core.mc
@@ -54,14 +56,44 @@ private suspend fun Steps.restart(server: RemoteServer) {
 
     join(server)
     val logins = server.logins
-    server.say("This proxy is restarting soon! Please reconnect to mc.hypixel.net")
+    server.announceRestart()
     expect("Prévenu d'un redémarrage, il change aussitôt de serveur", 10) { isInside && hypixel.logins == 1 }
     expect("Et y cherche une partie", 15) { hypixel.requests == 1 }
     hypixel.close()
     expect("Coupé à nouveau, il revient à l'adresse choisie par le joueur", 45) { isInside && server.logins == logins + 1 }
-    Bot.stop()
-    Reconnector.quit()
+    hypixel.open()
+    restartDuringDuel(server, hypixel)
+    hypixel.close()
 }
+
+private suspend fun Steps.restartDuringDuel(server: RemoteServer, hypixel: RemoteServer) {
+    Kira.settings.disconnectAfterGames = 2
+    startDuel(server)
+    server.announceRestart()
+    pause(3000)
+    Report.check("Prévenu d'un redémarrage en plein duel, il reste", isInside && hypixel.logins == 1)
+    server.endDuel()
+    expect("Le duel fini, il change de serveur", 10) { isInside && hypixel.logins == 2 }
+    startDuel(hypixel)
+    hypixel.endDuel()
+    expect("Ce duel a compté : le bot s'arrête après deux parties", 10) { !Bot.isRunning && wasTold("kira.msg.autoStop.games") }
+    expect("Et il quitte le serveur", 30) { mc.theWorld == null }
+    Kira.settings.disconnectAfterGames = 0
+}
+
+/** Un duel réduit aux lignes du chat : il n'y a personne en face. */
+private suspend fun Steps.startDuel(server: RemoteServer) {
+    server.say("Opponent: $RIVAL")
+    expect("Un duel commence", 10) { Bot.phase == Phase.PLAYING }
+}
+
+private fun RemoteServer.endDuel() {
+    say("Classic Duel - 00:03")
+    say("${mc.thePlayer.name} WINNER! $RIVAL")
+    say("45% - Melee Accuracy - 38%")
+}
+
+private fun RemoteServer.announceRestart() = say("This proxy is restarting soon! Please reconnect to mc.hypixel.net")
 
 private suspend fun Steps.departure(server: RemoteServer) {
     join(server)
@@ -84,6 +116,8 @@ private suspend fun Steps.join(server: RemoteServer) {
     expect("Le joueur rejoint un serveur distant", 30) { isInside && server.logins == logins + 1 }
     startBot(BotMode.CLASSIC)
 }
+
+private const val RIVAL = "Rival"
 
 /** Du quart de la hauteur de l'écran au milieu du bouton « Se déconnecter ». */
 private const val DISCONNECT_BUTTON = 114

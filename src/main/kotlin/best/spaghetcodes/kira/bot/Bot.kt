@@ -238,8 +238,9 @@ object Bot {
     private fun checkConnection() {
         val current = mc.thePlayer?.sendQueue
         if (current === connection) return
+        if (connection != null) onDisconnected()
         connection = current
-        if (current != null) onConnected(isLocal = mc.isIntegratedServerRunning) else onDisconnected()
+        if (current != null) onConnected(isLocal = mc.isIntegratedServerRunning)
     }
 
     private fun onConnected(isLocal: Boolean) {
@@ -357,12 +358,12 @@ object Bot {
     private fun onMatchEnded(durationMs: Long?) {
         val match = closeMatch(durationMs) ?: return
         if (!isRunning) return
-        if (reconnector.isRestartPending) return reconnector.restartConnection()
-        if (settings.sendAutoGG) say(settings.ggMessage, settings.ggDelay)
-        LobbyMovement.start(mode.lobbyWalk)
         val reason = autoStop.onMatchEnded(match.won, settings)
+        if (reason == null && reconnector.isRestartPending) return reconnector.restartConnection()
+        if (settings.sendAutoGG) say(settings.ggMessage, settings.ggDelay)
         if (reason != null) return leaveAndStop(reason)
 
+        LobbyMovement.start(mode.lobbyWalk)
         val switch = rotation.onMatchEnded(settings)
         if (switch != null) return changeMode(switch, Celebration.remainingMs())
         val pause = if (match.won == false) settings.requeueDelayAfterLossMs else settings.requeueDelayMs
