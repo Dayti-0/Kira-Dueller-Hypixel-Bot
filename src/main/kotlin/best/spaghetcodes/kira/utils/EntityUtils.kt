@@ -1,8 +1,6 @@
 package best.spaghetcodes.kira.utils
 
 import best.spaghetcodes.kira.core.mc
-import best.spaghetcodes.kira.utils.Extensions.getVelocity
-import best.spaghetcodes.kira.utils.Extensions.rotateLeft
 import net.minecraft.entity.Entity
 import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.util.MathHelper
@@ -45,10 +43,6 @@ object EntityUtils {
         val yaw = ((entity.rotationYaw + 90) * Math.PI) / 180
         return Vec3(cos(yaw), 0.0, sin(yaw))
     }
-
-    /** Vrai si [target] se déplace vers la gauche, vu par [entity]. */
-    fun entityMovingLeft(entity: Entity, target: Entity): Boolean =
-        angleBetween(get2dLookVec(entity).rotateLeft(90.0), target.getVelocity()) > 90
 
     /** Vrai si [target] tourne le dos : il s'enfuit, ou regarde ailleurs. */
     fun entityFacingAway(entity: Entity, target: Entity): Boolean =

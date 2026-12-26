@@ -14,13 +14,10 @@ object Movement {
     private var randomStrafe: Task? = null
     private var randomStrafeMs = 0..0
 
-    val isForward: Boolean get() = Keys.isHeld(Key.FORWARD)
-    val isBackward: Boolean get() = Keys.isHeld(Key.BACK)
     val isLeft: Boolean get() = Keys.isHeld(Key.LEFT)
     val isRight: Boolean get() = Keys.isHeld(Key.RIGHT)
     val isJumping: Boolean get() = Keys.isHeld(Key.JUMP)
     val isSprinting: Boolean get() = Keys.isHeld(Key.SPRINT)
-    val isSneaking: Boolean get() = Keys.isHeld(Key.SNEAK)
 
     /** Pendant un [wTap], attend la fin du geste. */
     fun startForward() {

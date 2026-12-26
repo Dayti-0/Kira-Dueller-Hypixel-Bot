@@ -229,14 +229,10 @@ object Scenario {
         Report.check("$name : c'est le bon mode", duel.rules.queue == mode.queueCommand.removePrefix("/play "), duel.rules)
 
         var landed = 0
-        var taken = 0
         var frames = 0
         var ticks = 0
         while (duel.won == null) {
-            Bot.match?.let {
-                landed = it.hitsLanded
-                taken = it.hitsTaken
-            }
+            Bot.match?.let { landed = it.hitsLanded }
             frames += Minecraft.getDebugFPS()
             if (++ticks == PHOTO_TICK) Camera.kept = "duel-${name.lowercase()}"
             yield(Unit)

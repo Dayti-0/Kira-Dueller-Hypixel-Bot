@@ -36,11 +36,18 @@ timeout --kill-after=30s 28m xvfb-run --auto-servernum --server-args="-screen 0 
   bash -c 'openbox & "$@" > "$folder/lancement.log" 2>&1 || echo "Le jeu a rendu le code $?"' essai "${launcher[@]}" || true
 
 results=$folder/essai/resultats.txt
-if [ ! -f "$results" ]; then
-  echo "::error::Le jeu n'est pas arrivé jusqu'à l'essai"
-  tail -n 120 "$folder/lancement.log"
+[ -f "$results" ] && cat "$results" || echo "Le jeu n'est pas arrivé jusqu'à l'essai"
+
+if ! grep -q '^TERMINE' "$results" 2>/dev/null; then
+  echo "::error::L'essai s'est arrêté en route"
+  echo "=== Fin du journal du jeu"
+  tail -n 150 "$folder/lancement.log"
+  for report in "$folder"/crash-reports/*.txt "$folder"/hs_err_pid*.log; do
+    [ -f "$report" ] || continue
+    echo "=== $(basename "$report")"
+    head -n 80 "$report"
+  done
   exit 1
 fi
-cat "$results"
 grep -E '^ECHEC' "$results" | sed 's/^/::error::/' || true
 grep -qE '^TERMINE : [0-9]+ reussites, 0 echecs$' "$results"

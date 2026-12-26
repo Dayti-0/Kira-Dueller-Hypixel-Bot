@@ -9,7 +9,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 
 /**
- * Écriture des fichiers de sauvegarde (stats, apprentissage) sans risque de les perdre.
+ * Écriture des fichiers du mod (réglages, résultats, apprentissage) sans risque de les perdre.
  */
 object SafeFiles {
 
