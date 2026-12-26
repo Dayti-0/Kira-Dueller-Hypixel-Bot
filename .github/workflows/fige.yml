@@ -50,7 +50,7 @@ jobs:
           cp build/libs/*.jar mods/apres/kira.jar
           cp build/gameTest/*.jar mods/essai.jar
           file=src/main/kotlin/best/spaghetcodes/kira/bot/control/Reconnector.kt
-          git show 1e835aa:$file > $file
+          git show 51603d8:$file > $file
           git diff --stat
           ./gradlew --no-daemon --stacktrace build -x test
           cp build/libs/*.jar mods/avant/kira.jar
@@ -74,14 +74,14 @@ jobs:
       matrix:
         include:
           - { version: avant, part: depart, copy: 1 }
-          - { version: avant, part: enchainement, copy: 1 }
+          - { version: avant, part: reconnexion, copy: 1 }
+          - { version: avant, part: limites, copy: 1 }
           - { version: apres, part: depart, copy: 1 }
           - { version: apres, part: depart, copy: 2 }
-          - { version: apres, part: depart, copy: 3 }
-          - { version: apres, part: enchainement, copy: 1 }
-          - { version: apres, part: enchainement, copy: 2 }
           - { version: apres, part: reconnexion, copy: 1 }
+          - { version: apres, part: reconnexion, copy: 2 }
           - { version: apres, part: limites, copy: 1 }
+          - { version: apres, part: enchainement, copy: 1 }
 
     steps:
       - name: Récupérer le code

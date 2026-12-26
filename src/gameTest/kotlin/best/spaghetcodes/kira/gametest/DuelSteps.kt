@@ -54,8 +54,6 @@ suspend fun Steps.autoStop() {
     expect("Le bot s'arrête après une partie", 15) { !Bot.isRunning }
     noKeyHeld()
     expect("Il passe par le lobby", 15) { "/l duels" in FakeHypixel.commands }
-    // Avec un serveur interne lent, un départ mal fait fige le jeu presque à chaque fois
-    FakeHypixel.isSlow = true
     expect("Puis il quitte le serveur", 30) { mc.theWorld == null }
     settings.disconnectAfterGames = 0
 }

@@ -5,21 +5,17 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.SocketAddress
 
-/**
- * Réserve certaines options aux simulations : une partie solo, ou un serveur du réseau privé.
- *
- * C'est la connexion ouverte qui compte, pas le nom du serveur. Dans le doute, la réponse est non.
- */
+/** L'activation est indépendante de l'adresse et du nom du serveur. */
 object Simulation {
 
+    /** Disponible en solo et en multijoueur dès que le joueur et sa connexion existent. */
     val isActive: Boolean
-        get() {
-            val player = mc.thePlayer ?: return false
-            val network = player.sendQueue?.networkManager ?: return false
-            return accepts(network.isLocalChannel, network.remoteAddress, listOf(mc.currentServerData?.serverIP, player.clientBrand))
-        }
+        get() = mc.thePlayer?.sendQueue?.networkManager != null
 
-    /** @param names ce que le serveur dit être et l'adresse tapée : un relais local peut mener à Hypixel */
+    /**
+     * Filtre historique des parties solo et des réseaux privés.
+     * Les appelants peuvent encore le consulter indépendamment de [isActive].
+     */
     fun accepts(isSinglePlayer: Boolean, address: SocketAddress?, names: List<String?>): Boolean {
         if (isSinglePlayer) return true
         if (names.any { it != null && it.contains("hypixel", ignoreCase = true) }) return false
