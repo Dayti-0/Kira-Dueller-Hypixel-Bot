@@ -40,7 +40,12 @@ object Scenario {
         ),
         "situations-2" to listOf(
             Chapter("Adversaire qui fuit") { taunts() },
-            Chapter("Mesure des flèches") { arrowMeasures() }
+            Chapter("Feu au sol") { fire() }
+        ),
+        "arc" to listOf(
+            Chapter("Mesure des flèches") { arrowMeasures() },
+            Chapter("Bow de loin") { bowFromAfar() },
+            Chapter("Bow derrière un mur") { bowAroundWall() }
         ),
         "options" to listOf(
             Chapter("Caméra cinématique") { cinematicCamera() },

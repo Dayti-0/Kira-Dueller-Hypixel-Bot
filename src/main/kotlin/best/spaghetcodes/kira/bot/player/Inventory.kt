@@ -38,10 +38,11 @@ object Inventory {
         return true
     }
 
-    /** Prend en main la case suivante, quoi qu'elle contienne. */
-    fun selectAnother() {
-        val inventory = mc.thePlayer?.inventory ?: return
-        selectSlot((inventory.currentItem + 1) % slots.count())
+    /** Prend en main une case vide ou, à défaut, des flèches : rien qui se lance ou se consomme au clic droit. */
+    fun selectIdleSlot(): Boolean {
+        val inventory = mc.thePlayer?.inventory ?: return false
+        val empty = slots.firstOrNull { inventory.getStackInSlot(it) == null }
+        return selectSlot(empty ?: find { it.isNamed("arrow") })
     }
 
     fun isHolding(item: String): Boolean = mc.thePlayer?.heldItem?.isNamed(item) == true

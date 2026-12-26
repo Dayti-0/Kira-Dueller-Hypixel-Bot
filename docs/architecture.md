@@ -110,7 +110,7 @@ Pour ajouter un mode :
 Chaque mode déclare ses réglages, un par ligne : nom, minimum, maximum, pas et valeur d'origine.
 
 ```kotlin
-param("pearlEscapeDist", 15, 28, 0.5, 20)
+param("fightDistance", 14, 34, 1, 24)
 ```
 
 `ParamLearner` met en concurrence la valeur d'origine et quelques autres réparties entre les bornes. Avant chaque partie, chacune tire une note plausible d'après ses résultats passés, et la meilleure est jouée (échantillonnage de Thompson). Une valeur jamais essayée part de la moyenne du mode, moins une pénalité si elle est loin de l'origine : on ne s'éloigne des réglages faits à la main que si les résultats le justifient.
@@ -164,7 +164,7 @@ Les tests vérifient qu'aucune de ces étapes n'est oubliée.
 | **Images du menu** | Chaque page est dessinée dans `build/previews` | `PreviewTest` |
 | **Essai en jeu** | Le mod dans un vrai Minecraft 1.8.9 avec Forge | `src/gameTest`, à chaque changement sur `main` ou dans une pull request |
 
-L'essai en jeu installe un second mod, `kira-essai`, jamais livré. `FakeHypixel` répond aux mêmes commandes qu'Hypixel sur le serveur intégré du jeu, avec les mêmes phrases dans le chat. `Rival` est l'adversaire. `RemoteServer` est un serveur distant qui coupe la connexion, annonce un redémarrage ou bannit le joueur, pour vérifier que le bot revient, ou qu'il s'arrête. `Scenario` se sert de Kira comme un joueur, avec un vrai clavier et une vraie souris, joue un duel dans chaque mode, et compare le menu affiché par la carte graphique à celui attendu. Une `Scene` provoque une situation précise, comme une marche à franchir ou des flèches à esquiver. En ligne, l'essai est découpé en dix parties qui tournent en même temps, chacune dans son propre Minecraft.
+L'essai en jeu installe un second mod, `kira-essai`, jamais livré. `FakeHypixel` répond aux mêmes commandes qu'Hypixel sur le serveur intégré du jeu, avec les mêmes phrases dans le chat. `Rival` est l'adversaire. `RemoteServer` est un serveur distant qui coupe la connexion, annonce un redémarrage ou bannit le joueur, pour vérifier que le bot revient, ou qu'il s'arrête. `Scenario` se sert de Kira comme un joueur, avec un vrai clavier et une vraie souris, joue un duel dans chaque mode, et compare le menu affiché par la carte graphique à celui attendu. Une `Scene` provoque une situation précise, comme une marche à franchir, des flèches à esquiver ou du feu au sol. En ligne, l'essai est découpé en onze parties qui tournent en même temps, chacune dans son propre Minecraft.
 
 Il ne remplace pas une partie sur Hypixel : l'adversaire est simple, il n'y a pas de latence, et rien n'y imite l'anti-triche.
 

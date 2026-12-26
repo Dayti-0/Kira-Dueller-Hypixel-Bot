@@ -416,9 +416,7 @@ kira.param.stopForwardCloseDistDefault=Shortest distance after a hit taken (bloc
 kira.param.resumeForwardDistDefault=Longest distance after a hit taken (blocks)
 kira.param.kbRecoveryMs=Recovery time after a hit taken (ms)
 
-kira.param.shotPauseMs=Walk between two shots (ms)
-kira.param.pearlCooldownMs=Time between two pearls (ms)
-kira.param.pearlEscapeDist=Distance to escape with a pearl (blocks)
+kira.param.fightDistance=Distance kept from the opponent (blocks)
 
 kira.param.jumpAggroDist=Distance beyond which to jump (blocks)
 kira.param.stopForwardComboDist=Distance to stop advancing in a combo (blocks)

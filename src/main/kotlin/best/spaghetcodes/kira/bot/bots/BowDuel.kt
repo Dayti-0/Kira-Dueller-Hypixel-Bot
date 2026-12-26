@@ -1,42 +1,38 @@
 package best.spaghetcodes.kira.bot.bots
 
 import best.spaghetcodes.kira.bot.Match
-import best.spaghetcodes.kira.bot.Script
-import best.spaghetcodes.kira.bot.ScriptScope
 import best.spaghetcodes.kira.bot.Strategy
 import best.spaghetcodes.kira.bot.features.ArrowDodge
 import best.spaghetcodes.kira.bot.features.BowShooter
+import best.spaghetcodes.kira.bot.features.Dash
 import best.spaghetcodes.kira.bot.features.Side
 import best.spaghetcodes.kira.bot.features.Strafe
-import best.spaghetcodes.kira.bot.pause
 import best.spaghetcodes.kira.bot.player.Aim
 import best.spaghetcodes.kira.bot.player.Inventory
-import best.spaghetcodes.kira.bot.player.Mouse
 import best.spaghetcodes.kira.bot.player.Movement
 import best.spaghetcodes.kira.bot.tuning.ParamValues
-import best.spaghetcodes.kira.bot.waitUntil
+import best.spaghetcodes.kira.utils.Extensions.rotateLeft
 import best.spaghetcodes.kira.utils.RandomUtils
+import best.spaghetcodes.kira.utils.WorldUtils
 import net.minecraft.entity.player.EntityPlayer
-import net.minecraft.item.ItemBow
+import net.minecraft.util.Vec3
 
 /**
- * Bow : rien que l'arc, et quelques perles.
+ * Bow : rien que l'arc.
  *
- * Tire sans arrêt en marchant toujours du même côté, et change de sens dès que l'adversaire lâche
- * sa flèche. Les perles servent à s'éloigner quand il approche.
+ * Bander l'arc ralentit cinq fois, sauf en l'air, où l'élan reste. Entre deux tirs, le bot se tourne donc sur le
+ * côté, court, saute, et bande l'arc pendant le saut. Il ne se sert pas de ses perles : les 5 points de vie
+ * qu'elles coûtent font perdre plus de duels que la fuite n'en sauve.
  */
 class BowDuel(match: Match, values: ParamValues) : Strategy(match) {
 
     private val params = BowParams(values)
     private val bow = BowShooter()
-    private val arrowDodge = ArrowDodge(bow)
-    private val pearl = Script()
+    private val dash = Dash()
+    private val arrowDodge = ArrowDodge(bow, dash)
 
-    private var pearlAt = 0L
-    private var shotAt = 0L
+    /** Côté du dernier élan. */
     private var side = Side.random()
-    private var nextFlipAt = 0L
-    private var opponentWasDrawing = false
 
     override fun onStart() {
         Aim.start()
@@ -45,48 +41,91 @@ class BowDuel(match: Match, values: ParamValues) : Strategy(match) {
     }
 
     /** Sur une grande carte, l'adversaire n'est visible qu'une fois assez près. */
-    override fun onSearch(player: EntityPlayer) = Movement.startForward()
+    override fun onSearch(player: EntityPlayer) {
+        dash.stop()
+        Movement.startForward()
+        Movement.startJumping()
+    }
 
-    override fun onOpponentFound() = Movement.stopForward()
+    override fun onOpponentFound() {
+        Movement.stopForward()
+        Movement.stopJumping()
+    }
 
     override fun onTick(player: EntityPlayer, opponent: EntityPlayer, distance: Float) {
         if (!player.isSprinting) Movement.startSprinting()
-        if (pearl.isRunning) return
         if (arrowDodge.tick(player, distance)) return
-        if (!Inventory.isHolding("bow")) Inventory.select("bow")
-        if (shouldEscape(distance)) return pearl.run { throwPearlAway() }
-
-        if (now() - shotAt >= params.shotPauseMs && Inventory.count("arrow") > 0) bow.shoot { shotAt = now() }
-        dodge(opponent)
-    }
-
-    /** Sa flèche part vers là où j'allais : repartir aussitôt de l'autre côté la fait passer à côté. */
-    private fun dodge(opponent: EntityPlayer) {
-        val isDrawing = opponent.isUsingItem && opponent.heldItem?.item is ItemBow
-        val hasShot = opponentWasDrawing && !isDrawing
-        opponentWasDrawing = isDrawing
-        if (hasShot || now() >= nextFlipAt) {
-            side = side.opposite
-            nextFlipAt = now() + RandomUtils.randomIntInRange(1000, 2000)
+        if (!bow.isBusy && !Inventory.isHolding("bow")) Inventory.select("bow")
+        val isHidden = !WorldUtils.isClear(eyes(player), torso(opponent))
+        when {
+            bow.isDrawing -> Strafe.towards(side)
+            !player.onGround && !isHidden && canShoot(distance) -> shoot()
+            dash.isActive && !dash.hasLanded(player) -> dash.tick(player)
+            player.onGround -> move(player, opponent, distance, isHidden)
         }
-        Strafe.towards(side)
     }
 
-    private fun shouldEscape(distance: Float): Boolean =
-        distance <= params.pearlEscapeDist && !bow.isBusy && now() - pearlAt > params.pearlCooldownMs && Inventory.has("pearl")
+    private fun canShoot(distance: Float): Boolean = distance <= MAX_SHOT_DISTANCE && Inventory.count("arrow") > 0
 
-    /** Dos à l'adversaire, un peu vers le haut : la perle retombe une trentaine de blocs plus loin. */
-    private suspend fun ScriptScope.throwPearlAway() {
-        pearlAt = now()
-        Inventory.select("pearl")
-        Aim.isFleeing = true
-        Aim.heldPitch = -RandomUtils.randomIntInRange(12, 22).toFloat()
-        waitUntil(700) { Aim.error <= 8f }
-        pause(40..80)
-        Mouse.rightClick(RandomUtils.randomIntInRange(95, 125))
-        pause(150..220)
-        Aim.isFleeing = false
-        Aim.heldPitch = null
-        Inventory.select("bow")
+    private fun shoot() {
+        dash.stop()
+        bow.shoot()
+    }
+
+    private fun move(player: EntityPlayer, opponent: EntityPlayer, distance: Float, isHidden: Boolean) {
+        val towards = Vec3(opponent.posX - player.posX, 0.0, opponent.posZ - player.posZ).normalize()
+        val direction = if (isHidden) wayAround(player, opponent, towards) else circle(player, towards, distance)
+        if (direction != null) dash.start(player, direction) else shoot()
+    }
+
+    /** De côté à la bonne distance, plutôt en avant de loin, plutôt en arrière de près. */
+    private fun circle(player: EntityPlayer, towards: Vec3, distance: Float): Vec3? {
+        if (RandomUtils.randomBool()) side = side.opposite
+        val angle = (90 - (distance - params.fightDistance) * DEGREES_PER_BLOCK).coerceIn(30.0, 130.0)
+        val varied = angle + RandomUtils.randomDoubleInRange(-12.0, 12.0)
+        return findDirection(towards, listOf(varied) + CIRCLE_ANGLES) { Dash.hasRoom(player, it) }
+    }
+
+    /** Un mur cache l'adversaire : va à l'endroit le plus proche d'où le tirer ou, à défaut, vers lui. */
+    private fun wayAround(player: EntityPlayer, opponent: EntityPlayer, towards: Vec3): Vec3? {
+        for (length in SEARCH_LENGTHS) {
+            val way = findDirection(towards, SEARCH_ANGLES) {
+                val there = eyes(player).addVector(it.xCoord * length, 0.0, it.zCoord * length)
+                WorldUtils.isClear(there, torso(opponent)) && WorldUtils.hasRoom(player, it, length)
+            }
+            if (way != null) return way
+        }
+        return findDirection(towards, SEARCH_ANGLES) { Dash.hasRoom(player, it) }
+    }
+
+    /**
+     * Première direction qui convient parmi [angles], comptés depuis l'adversaire. À angle égal, garde le même
+     * côté : hésiter devant un mur ne mènerait nulle part.
+     */
+    private fun findDirection(towards: Vec3, angles: List<Double>, isGood: (Vec3) -> Boolean): Vec3? {
+        for (angle in angles) for (choice in listOf(side, side.opposite)) {
+            val direction = towards.rotateLeft(if (choice == Side.LEFT) angle else -angle)
+            if (isGood(direction)) {
+                side = choice
+                return direction
+            }
+        }
+        return null
+    }
+
+    private fun eyes(player: EntityPlayer) = Vec3(player.posX, player.posY + player.eyeHeight, player.posZ)
+
+    private fun torso(player: EntityPlayer) = Vec3(player.posX, player.posY + 1.0, player.posZ)
+
+    private companion object {
+        /** De plus loin, une flèche met trop longtemps à arriver pour toucher : autant se rapprocher d'abord. */
+        const val MAX_SHOT_DISTANCE = 40f
+
+        const val DEGREES_PER_BLOCK = 6.0
+        val CIRCLE_ANGLES = listOf(90.0, 60.0, 30.0, 120.0, 150.0)
+
+        /** Chemins essayés pour contourner un mur : longueurs en blocs, et angles depuis l'adversaire. */
+        val SEARCH_LENGTHS = listOf(3, 6, 9, 12)
+        val SEARCH_ANGLES = (0..180 step 15).map { it.toDouble() }
     }
 }

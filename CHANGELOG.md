@@ -31,6 +31,7 @@ Le mod est réécrit : nouveau menu, nouveau moteur de combat, nouvel apprentiss
 - Les flèches ne passent plus sous les pieds d'un adversaire qui saute.
 - De loin, le bot esquive les flèches : il se tourne sur le côté, saute en courant, puis revient sur l'adversaire. Avant, il parait en se décalant à peine. À moins de 14 blocs, il ne se détourne pas.
 - Le bot saute les marches dans tous les modes, même quand l'adversaire n'est pas encore visible. Il restait bloqué devant.
+- Le bot évite le feu allumé au briquet, dans tous les modes : il le contourne, saute par-dessus ou en sort. Il ne sautait qu'en OP, et souvent trop tôt.
 - Quand l'adversaire s'éloigne pour se soigner, le bot le nargue parfois en s'accroupissant. Se coupe dans le menu.
 - La relance du sprint après un coup (W-tap) a enfin lieu. Elle était annulée au tick suivant.
 - De près, le bot court droit sur l'adversaire. Il se décalait sans arrêt, ce qui lui faisait rater des coups.
@@ -38,7 +39,7 @@ Le mod est réécrit : nouveau menu, nouveau moteur de combat, nouvel apprentiss
 - **Combo** : projeté en l'air, le bot revient au contact avec une perle, même en début de partie. Ces perles étaient souvent gaspillées. Il remplace aussi son armure cassée.
 - **Sumo** : le regard ne se fige plus et le bot continue d'avancer en sautant.
 - **Boxing** : la distance se règle dans le bon sens. Les murs sont vraiment détectés, au lieu d'être devinés.
-- **Bow** : tire sans s'arrêter.
+- **Bow** : le bot court et saute entre ses tirs. Il restait presque sur place à bander son arc, surtout quand l'adversaire était loin. Il garde ses distances, et contourne les murs pour trouver une ligne de tir. Il ne jette plus ses perles : elles coûtent 2,5 cœurs et faisaient perdre plus de duels qu'elles n'en sauvaient.
 - **Blitz** : se sert vraiment du kit. Il n'utilisait ni ses potions ni son arc, et écrivait sans arrêt dans le chat.
 
 ### Corrigé

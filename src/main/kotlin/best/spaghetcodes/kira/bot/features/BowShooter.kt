@@ -67,7 +67,8 @@ class BowShooter {
         isDrawing = false
         Aim.projectile = null
         gesture.run {
-            if (!Inventory.select("sword")) Inventory.selectAnother()
+            // Le clic droit est encore enfoncé : une perle prise en main partirait
+            if (!Inventory.select("sword")) Inventory.selectIdleSlot()
             // Relâcher avant que le jeu ait vu l'arc rangé ferait partir la flèche
             yield(RELEASE_MS)
             Mouse.releaseRight()

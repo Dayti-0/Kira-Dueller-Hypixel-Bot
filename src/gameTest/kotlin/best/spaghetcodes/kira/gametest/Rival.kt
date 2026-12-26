@@ -74,7 +74,7 @@ class Rival(room: WorldServer, private val rules: Rules, private val scene: Scen
         motionZ = current.zCoord
         val target = target
         when {
-            target == null -> rest()
+            target == null || scene == Scene.WALL -> rest()
             scene == Scene.RUNNER -> runAway(target)
             else -> fight(target)
         }

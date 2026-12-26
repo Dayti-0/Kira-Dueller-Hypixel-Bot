@@ -62,6 +62,37 @@ suspend fun Steps.arrowsToDodge() {
     Report.check("Il esquive les flèches tirées de loin", far.size >= 8 && hits * 3 <= far.size, "touché $hits fois sur ${far.size}")
 }
 
+/** À l'arc, il se déplace sans cesse, même quand l'adversaire est loin. */
+suspend fun Steps.bowFromAfar() {
+    val duel = scene(BotMode.BOW, Scene.ARCHER, seconds = 60) { it.arrowsFaced.count { arrow -> arrow.isOver } >= 20 } ?: return
+    val far = duel.arrowsFaced.filter { it.isOver && it.distance >= 18 }
+    Report.note("Bow : flèches reçues, tirées de plus de 18 blocs : ${far.count { it.isHit }} sur ${far.size}")
+    Report.check("Bow : il touche de loin", duel.arrowHits >= 5, "${duel.arrowHits} sur ${duel.arrows} en ${duel.seconds} s")
+    Report.check("Bow : il garde sa perle", duel.pearls == 0, duel.pearls)
+    keepsMoving(duel)
+}
+
+/** Un mur cache l'adversaire : il va là d'où il peut tirer, sans gâcher ses flèches. */
+suspend fun Steps.bowAroundWall() {
+    val duel = scene(BotMode.BOW, Scene.WALL, seconds = 40) { it.arrowHits >= 4 } ?: return
+    Report.check("Bow : il contourne un mur pour tirer", duel.arrowHits >= 4, "${duel.arrowHits} sur ${duel.arrows} en ${duel.seconds} s")
+    Report.check("Bow : il ne tire pas dans le mur", duel.blindArrows <= 1, duel.blindArrows)
+    keepsMoving(duel)
+}
+
+private fun keepsMoving(duel: Duel) {
+    val detail = "%.1f s au plus sans bouger d'un bloc, %.1f blocs par seconde".format(duel.longestStop / 20f, duel.walked * 20 / duel.fightTicks)
+    Report.check("Bow : il ne reste jamais sur place", duel.longestStop <= 30, detail)
+}
+
+/** Le feu posé au briquet ne doit pas l'arrêter. */
+suspend fun Steps.fire() {
+    val duel = scene(BotMode.OP, Scene.FIRE, seconds = 45) { it.firesLit >= 12 } ?: return
+    val detail = "${duel.burningTicks} ticks pour ${duel.firesLit} feux, ${duel.longestBurn} de suite au plus"
+    Report.check("OP : il évite le feu au sol", duel.firesLit >= 8 && duel.burningTicks <= duel.firesLit * 5, detail)
+    Report.check("OP : il ne s'enflamme pas", duel.longestBurn < 20, duel.longestBurn)
+}
+
 /** Un adversaire qui fuit pour manger est nargué, mais pas à chaque fois. */
 suspend fun Steps.taunts() {
     val duel = scene(BotMode.CLASSIC, Scene.RUNNER, seconds = 110) { it.taunts.isNotEmpty() && it.retreats >= it.taunts.size + 4 } ?: return

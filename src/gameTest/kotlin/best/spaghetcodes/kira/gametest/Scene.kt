@@ -12,5 +12,11 @@ enum class Scene {
     RUNNER,
 
     /** L'adversaire se bat à l'arc comme d'habitude : ce sont les flèches du joueur qui comptent. */
-    TARGET
+    TARGET,
+
+    /** Un mur coupe le terrain, et l'adversaire attend derrière. */
+    WALL,
+
+    /** L'adversaire se bat comme d'habitude, et du feu s'allume régulièrement devant le joueur ou sous ses pieds. */
+    FIRE
 }

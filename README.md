@@ -26,10 +26,10 @@ Kira joue huit modes, chacun avec sa propre façon de combattre.
 | **Combo** | Relance sa course à chaque coup pour garder l'adversaire en l'air. Projeté en l'air à son tour, il revient avec une perle. |
 | **Sumo** | Relance son sprint à chaque coup pour projeter plus loin, et revient vers le centre dès que le vide approche. |
 | **Boxing** | Court droit sur l'adversaire, relance sa course à chaque coup et reste collé tant que les coups s'enchaînent. |
-| **Bow** | Tire sans arrêt en se décalant, et repart de l'autre côté dès que l'adversaire lâche sa flèche. |
+| **Bow** | Court et saute entre ses tirs, garde ses distances, et contourne les murs pour trouver une ligne de tir. |
 | **Blitz** | Se sert de ce que contient le kit choisi : potions, pommes, canne ou arc. |
 
-Quel que soit le mode, il esquive les flèches tirées de loin, saute les marches, et corrige lui-même sa visée à l'arc d'après les flèches qu'il a déjà tirées.
+Quel que soit le mode, il esquive les flèches tirées de loin, évite le feu au sol, saute les marches, et corrige lui-même sa visée à l'arc d'après les flèches qu'il a déjà tirées.
 
 Entre deux combats, il peut aussi :
 

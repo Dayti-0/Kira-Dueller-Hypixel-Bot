@@ -98,11 +98,15 @@ enum class Rules(
         get() = center.z - STEP_HALF_LENGTH
 
     /** Relève le milieu du terrain d'un bloc, ou le remet à plat. */
-    fun setStep(world: WorldServer, isRaised: Boolean) {
+    fun setStep(world: WorldServer, isRaised: Boolean) =
+        fill(world, isRaised, 1 - HALF_WIDTH until HALF_WIDTH, 0..0, -STEP_HALF_LENGTH..STEP_HALF_LENGTH)
+
+    /** Dresse au milieu du terrain un mur à contourner, ou l'enlève. */
+    fun setWall(world: WorldServer, isRaised: Boolean) = fill(world, isRaised, -WALL_HALF_WIDTH..WALL_HALF_WIDTH, 0..2, 0..0)
+
+    private fun fill(world: WorldServer, isRaised: Boolean, xs: IntRange, ys: IntRange, zs: IntRange) {
         val block = if (isRaised) Blocks.stonebrick.defaultState else Blocks.air.defaultState
-        for (x in 1 - HALF_WIDTH until HALF_WIDTH) for (z in -STEP_HALF_LENGTH..STEP_HALF_LENGTH) {
-            world.setBlockState(center.add(x, 0, z), block, NO_UPDATE)
-        }
+        for (x in xs) for (y in ys) for (z in zs) world.setBlockState(center.add(x, y, z), block, NO_UPDATE)
     }
 
     fun build(world: WorldServer) {
@@ -124,6 +128,7 @@ enum class Rules(
         private const val SUMO_RADIUS = 8.2
         private const val FAR_END = 26
         private const val STEP_HALF_LENGTH = 12
+        private const val WALL_HALF_WIDTH = 9
 
         /** Prévient les joueurs, mais pas les blocs voisins. */
         private const val NO_UPDATE = 2

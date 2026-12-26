@@ -416,9 +416,7 @@ kira.param.stopForwardCloseDistDefault=Distance minimale après un coup reçu (b
 kira.param.resumeForwardDistDefault=Distance maximale après un coup reçu (blocs)
 kira.param.kbRecoveryMs=Temps de reprise après un coup reçu (ms)
 
-kira.param.shotPauseMs=Marche entre deux tirs (ms)
-kira.param.pearlCooldownMs=Temps entre deux perles (ms)
-kira.param.pearlEscapeDist=Distance où fuir avec une perle (blocs)
+kira.param.fightDistance=Distance gardée avec l'adversaire (blocs)
 
 kira.param.jumpAggroDist=Distance au-delà de laquelle sauter (blocs)
 kira.param.stopForwardComboDist=Distance pour ne plus avancer en combo (blocs)

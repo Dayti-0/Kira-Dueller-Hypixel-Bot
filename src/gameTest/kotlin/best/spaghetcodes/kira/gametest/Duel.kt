@@ -9,10 +9,12 @@ import net.minecraft.entity.player.EntityPlayerMP
 import net.minecraft.entity.projectile.EntityArrow
 import net.minecraft.entity.projectile.EntityFishHook
 import net.minecraft.entity.projectile.EntityPotion
+import net.minecraft.init.Blocks
 import net.minecraft.init.Items
 import net.minecraft.item.ItemStack
 import net.minecraft.network.play.server.S38PacketPlayerListItem
 import net.minecraft.network.play.server.S45PacketTitle
+import net.minecraft.util.BlockPos
 import net.minecraft.util.ChatComponentText
 import net.minecraft.util.Vec3
 import net.minecraft.world.WorldServer
@@ -98,6 +100,26 @@ class Duel(
     /** Accroupissements pendant le combat : un nombre pour chaque suite. */
     val taunts = CopyOnWriteArrayList<Int>()
 
+    /** Flèches tirées par le joueur alors qu'un mur cachait l'adversaire. */
+    @Volatile var blindArrows = 0
+        private set
+
+    /** Plus longue durée, en ticks, passée par le joueur à moins d'un bloc du même endroit. */
+    @Volatile var longestStop = 0
+        private set
+
+    /** Blocs parcourus par le joueur, sans la hauteur. */
+    @Volatile var walked = 0.0
+        private set
+
+    /** Feux allumés sur le chemin du joueur, ticks qu'il y a passés, et plus longue suite de ces ticks. */
+    @Volatile var firesLit = 0
+        private set
+    @Volatile var burningTicks = 0
+        private set
+    @Volatile var longestBurn = 0
+        private set
+
     /** Fois où l'adversaire a fui. */
     val retreats: Int
         get() = rival.retreats
@@ -115,6 +137,11 @@ class Duel(
         get() = hypot(player.posX - rival.posX, player.posZ - rival.posZ)
 
     @Volatile private var lastHealths: Pair<Float, Float>? = null
+    private var lastPlace = Vec3(0.0, 0.0, 0.0)
+    private var stopPlace = Vec3(0.0, 0.0, 0.0)
+    private var stopTicks = 0
+    private val fires = ArrayList<BlockPos>()
+    private var burnFor = 0
     private var wasHooked = false
     private var wasSneaking = false
     private var sneakedAt = 0
@@ -184,8 +211,10 @@ class Duel(
 
     private fun start() {
         state = State.FIGHTING
-        if (scene == Scene.STEP) rules.setStep(world, isRaised = true)
+        setTerrain(isChanged = true)
         place()
+        lastPlace = rules.start
+        stopPlace = rules.start
         rules.equip(player)
         rival.target = player
         say(LINE)
@@ -195,8 +224,52 @@ class Duel(
         say(LINE)
     }
 
+    /** Le terrain que demande la situation, le temps du combat. */
+    private fun setTerrain(isChanged: Boolean) {
+        when (scene) {
+            Scene.STEP -> rules.setStep(world, isChanged)
+            Scene.WALL -> rules.setWall(world, isChanged)
+            Scene.FIRE -> {
+                fires.forEach { world.setBlockToAir(it) }
+                fires.clear()
+            }
+            else -> {}
+        }
+    }
+
+    private fun followPlayer() {
+        val place = Vec3(player.posX, 0.0, player.posZ)
+        walked += hypot(place.xCoord - lastPlace.xCoord, place.zCoord - lastPlace.zCoord)
+        lastPlace = place
+        if (hypot(place.xCoord - stopPlace.xCoord, place.zCoord - stopPlace.zCoord) > 1) {
+            stopPlace = place
+            stopTicks = 0
+        }
+        longestStop = maxOf(longestStop, ++stopTicks)
+    }
+
+    /** De loin, le feu s'allume sur le chemin du joueur ; de près, sous ses pieds. Comme avec un vrai briquet. */
+    private fun lightFire() {
+        val isBurning = world.isFlammableWithin(player.entityBoundingBox.contract(0.001, 0.001, 0.001))
+        burnFor = if (isBurning) burnFor + 1 else 0
+        if (isBurning) burningTicks++
+        longestBurn = maxOf(longestBurn, burnFor)
+
+        if (fightTicks % FIRE_PERIOD != 0) return
+        val ahead = if (distance > 6) 3 / distance else 0.0
+        val place = BlockPos(
+            player.posX + (rival.posX - player.posX) * ahead, rules.center.y.toDouble(), player.posZ + (rival.posZ - player.posZ) * ahead
+        )
+        if (!world.isAirBlock(place)) return
+        world.setBlockState(place, Blocks.fire.defaultState)
+        fires += place
+        firesLit++
+    }
+
     private fun fightingTick() {
         fightTicks++
+        followPlayer()
+        if (scene == Scene.FIRE) lightFire()
         flights.entries.removeAll { (flight, speed) ->
             val pass = flight.step(rival.posX, rival.posY, rival.posZ)
             if (pass != null && pass.side < MAX_SIDE) {
@@ -258,6 +331,7 @@ class Duel(
         when (entity) {
             is EntityArrow -> if (entity.shootingEntity === player) {
                 arrows++
+                if (!player.canEntityBeSeen(rival)) blindArrows++
                 val flight = ArrowFlight(entity.posX, entity.posY, entity.posZ, entity.motionX, entity.motionY, entity.motionZ)
                 flights[flight] = Vec3(entity.motionX, entity.motionY, entity.motionZ).lengthVector()
             } else {
@@ -281,7 +355,7 @@ class Duel(
         state = State.OVER
         won = isWon
         endedAt = ticks
-        if (scene == Scene.STEP) rules.setStep(world, isRaised = false)
+        setTerrain(isChanged = false)
         lastHealths = healths
         rival.target = null
         player.inventory.clear()
@@ -328,6 +402,7 @@ class Duel(
         const val TICKS_PER_SECOND = 20
         const val MAX_SECONDS = 75
         const val FALL_HEIGHT = 8
+        const val FIRE_PERIOD = 60
 
         /** Comme le bot, ne compte pas une flèche qui passe plus loin de l'adversaire. */
         const val MAX_SIDE = 5.0
