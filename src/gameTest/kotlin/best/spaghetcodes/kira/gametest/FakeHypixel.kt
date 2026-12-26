@@ -5,7 +5,9 @@ import net.minecraft.command.ICommandSender
 import net.minecraft.entity.Entity
 import net.minecraft.entity.player.EntityPlayerMP
 import net.minecraft.init.Items
+import net.minecraft.item.ItemSword
 import net.minecraft.server.MinecraftServer
+import net.minecraft.util.ChatComponentText
 import net.minecraft.util.Vec3
 import net.minecraft.world.Teleporter
 import net.minecraft.world.WorldServer
@@ -18,6 +20,7 @@ import net.minecraftforge.event.entity.player.PlayerUseItemEvent
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent
 import net.minecraftforge.fml.common.gameevent.TickEvent
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
@@ -25,6 +28,9 @@ import java.util.concurrent.CopyOnWriteArrayList
  * joueur de monde à chaque partie, comme lors d'un vrai changement de serveur.
  */
 object FakeHypixel {
+
+    /** Ce qui peut arriver à une demande de partie. */
+    enum class Trouble { SILENCE, REFUSAL }
 
     private const val LOBBY = 0
     private val LOBBY_SPAWN = Vec3(0.5, 4.0, 0.5)
@@ -41,6 +47,9 @@ object FakeHypixel {
     /** Le prochain duel sera perdu, quoi que fasse le bot. */
     @Volatile var isNextRigged = false
 
+    /** Ce qui arrivera aux prochaines demandes, une par une. */
+    val troubles = ConcurrentLinkedQueue<Trouble>()
+
     private val built = HashSet<Pair<Int, Rules>>()
     private var games = 0
     private var wanted: Rules? = null
@@ -54,7 +63,13 @@ object FakeHypixel {
     }
 
     fun registerCommands(event: FMLServerStartingEvent) {
-        command(event, "play") { player, args -> play(player, Rules.values().first { it.queue == args.first() }) }
+        command(event, "play") { player, args ->
+            when (troubles.poll()) {
+                Trouble.SILENCE -> {}
+                Trouble.REFUSAL -> player.addChatMessage(ChatComponentText("§cPlease don't spam the command!"))
+                null -> play(player, Rules.values().first { it.queue == args.first() })
+            }
+        }
         for (name in listOf("l", "lobby", "hub")) command(event, name) { player, _ -> goToLobby(player) }
         command(event, "ac") { _, _ -> }
     }
@@ -160,6 +175,11 @@ object FakeHypixel {
     @SubscribeEvent
     fun onConsumed(event: PlayerUseItemEvent.Finish) {
         if (!event.entity.worldObj.isRemote) duel?.onConsumed(event.entityPlayer)
+    }
+
+    @SubscribeEvent
+    fun onUseStarted(event: PlayerUseItemEvent.Start) {
+        if (!event.entity.worldObj.isRemote && event.item.item is ItemSword) duel?.onBlocked(event.entityPlayer)
     }
 
     /** La feuille de papier donnée à la fin d'une partie relance le même duel. */

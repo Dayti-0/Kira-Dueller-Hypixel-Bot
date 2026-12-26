@@ -107,7 +107,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [menu, duels-1, duels-2, enchainement]
+        part: [menu, duels-1, duels-2, enchainement, options, reconnexion]
 
     steps:
       - name: Récupérer le code

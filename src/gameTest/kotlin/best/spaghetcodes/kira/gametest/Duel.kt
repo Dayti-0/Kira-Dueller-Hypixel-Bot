@@ -66,6 +66,18 @@ class Duel(val rules: Rules, private val world: WorldServer, private val player:
     @Volatile var potions = 0
         private set
 
+    /** Fois où le joueur a bloqué à l'épée. */
+    @Volatile var blocks = 0
+        private set
+
+    /** Distance à laquelle il s'est éloigné de son point de départ pendant l'attente. */
+    @Volatile var wandered = 0.0
+        private set
+
+    /** Fois où il s'est accroupi après le combat. */
+    @Volatile var sneaks = 0
+        private set
+
     val seconds: Int
         get() = fightTicks / TICKS_PER_SECOND
 
@@ -77,6 +89,7 @@ class Duel(val rules: Rules, private val world: WorldServer, private val player:
 
     @Volatile private var lastHealths: Pair<Float, Float>? = null
     private var wasHooked = false
+    private var wasSneaking = false
 
     private val rival = Rival(world)
     private var ticks = 0
@@ -93,9 +106,12 @@ class Duel(val rules: Rules, private val world: WorldServer, private val player:
             State.OVER -> if (ticks == endedAt + 10) summary()
             State.FINISHED -> {}
         }
+        if (won != null && player.isSneaking && !wasSneaking) sneaks++
+        wasSneaking = player.isSneaking
     }
 
     private fun waitingTick() {
+        wandered = maxOf(wandered, hypot(player.posX - rules.start.xCoord, player.posZ - rules.start.zCoord))
         when (ticks) {
             10 -> say(if (isFrench) "${player.name} a rejoint (1/2) !" else "${player.name} has joined (1/2)!")
             40 -> {
@@ -193,6 +209,10 @@ class Duel(val rules: Rules, private val world: WorldServer, private val player:
 
     fun onConsumed(entity: EntityPlayer) {
         if (state == State.FIGHTING && entity === player) consumed++
+    }
+
+    fun onBlocked(entity: EntityPlayer) {
+        if (state == State.FIGHTING && entity === player) blocks++
     }
 
     private fun end(isWon: Boolean) {
