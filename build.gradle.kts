@@ -1,15 +1,17 @@
 import dev.architectury.pack200.java.Pack200Adapter
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 
 plugins {
     kotlin("jvm")
     id("gg.essential.loom")
-    id("io.github.juuxel.loom-quiltflower")
     id("dev.architectury.architectury-pack200")
-    id("com.github.johnrengelman.shadow")
 }
 
 group = "best.spaghetcodes"
-version = "1"
+version = "2.0.0" // Le seul endroit où l'écrire : le code et mcmod.info la reprennent d'ici
+
+val minecraftVersion = "1.8.9"
+val essential = "gg.essential:essential-1.8.9-forge:4955+g395141645"
 
 loom {
     runConfigs {
@@ -29,23 +31,10 @@ loom {
         pack200Provider.set(Pack200Adapter())
         mixinConfig("mixins.kira.json")
     }
-}
 
-val embed: Configuration by configurations.creating
-configurations.implementation.get().extendsFrom(embed)
-
-dependencies {
-    minecraft("com.mojang:minecraft:1.8.9")
-    mappings("de.oceanlabs.mcp:mcp_stable:22-1.8.9")
-    forge("net.minecraftforge:forge:1.8.9-11.15.1.2318-1.8.9")
-
-    compileOnly("gg.essential:essential-1.8.9-forge:4955+g395141645")
-    embed("gg.essential:loader-launchwrapper:1.1.3")
-
-    compileOnly("org.spongepowered:mixin:0.8.5-SNAPSHOT")
-    annotationProcessor("org.spongepowered:mixin:0.8.5-SNAPSHOT:processor")
-
-    testImplementation(kotlin("test-junit"))
+    mixin {
+        defaultRefmapName.set("mixins.kira.refmap.json")
+    }
 }
 
 repositories {
@@ -53,6 +42,49 @@ repositories {
     maven("https://repo.essential.gg/repository/maven-public")
     maven("https://repo.spongepowered.org/repository/maven-public")
 }
+
+val embed: Configuration by configurations.creating
+configurations.implementation.get().extendsFrom(embed)
+
+dependencies {
+    minecraft("com.mojang:minecraft:$minecraftVersion")
+    mappings("de.oceanlabs.mcp:mcp_stable:22-$minecraftVersion")
+    forge("net.minecraftforge:forge:$minecraftVersion-11.15.1.2318-$minecraftVersion")
+
+    // Essential fournit Vigilance et Kotlin au lancement du jeu ; seul son chargeur est dans le .jar
+    compileOnly(essential)
+    embed("gg.essential:loader-launchwrapper:1.1.3")
+
+    compileOnly("org.spongepowered:mixin:0.8.5-SNAPSHOT")
+    annotationProcessor("org.spongepowered:mixin:0.8.5-SNAPSHOT:processor")
+
+    testImplementation(kotlin("test-junit"))
+    testImplementation(essential)
+}
+
+val generateBuildInfo by tasks.registering {
+    val version = project.version.toString()
+    val folder = layout.buildDirectory.dir("generated/buildInfo")
+    inputs.property("version", version)
+    outputs.dir(folder)
+    doLast {
+        val file = folder.get().file("best/spaghetcodes/kira/BuildInfo.kt").asFile
+        file.parentFile.mkdirs()
+        file.writeText(
+            """
+            package best.spaghetcodes.kira
+
+            /** Écrit par Gradle. */
+            object BuildInfo {
+                const val VERSION = "$version"
+            }
+
+            """.trimIndent()
+        )
+    }
+}
+
+kotlin.sourceSets["main"].kotlin.srcDir(generateBuildInfo)
 
 tasks {
     jar {
@@ -68,14 +100,18 @@ tasks {
     }
 
     processResources {
-        inputs.property("version", project.version)
-        inputs.property("mcversion", "1.8.9")
-        filesMatching("mcmod.info") {
-            expand("version" to project.version, "mcversion" to "1.8.9")
-        }
+        val values = mapOf("version" to project.version, "mcversion" to minecraftVersion)
+        inputs.properties(values)
+        filesMatching("mcmod.info") { expand(values) }
     }
 
     withType<JavaCompile> {
         options.release.set(8)
+    }
+
+    test {
+        testLogging {
+            exceptionFormat = TestExceptionFormat.FULL
+        }
     }
 }

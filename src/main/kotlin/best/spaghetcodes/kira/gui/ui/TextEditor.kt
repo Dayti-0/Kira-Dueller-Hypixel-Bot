@@ -2,8 +2,12 @@ package best.spaghetcodes.kira.gui.ui
 
 import org.lwjgl.input.Keyboard
 
-/** Texte en cours de modification : curseur, sélection et raccourcis habituels. */
-class TextEditor(val id: String, text: String, private val maxLength: Int) {
+/**
+ * Texte en cours de modification : curseur, sélection et raccourcis habituels.
+ *
+ * @property onFinish reçoit le texte à la fin de la saisie, sauf si elle est annulée
+ */
+class TextEditor(val id: String, text: String, private val maxLength: Int, val onFinish: (String) -> Unit = {}) {
 
     var text = text
         private set

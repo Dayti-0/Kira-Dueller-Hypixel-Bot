@@ -50,6 +50,14 @@ jobs:
       - name: Compiler et tester
         run: ./gradlew --no-daemon --stacktrace build
 
+      - name: Vérifier le contenu du mod
+        run: |
+          ls -l build/libs
+          jar=$(ls build/libs/*.jar)
+          unzip -l "$jar" | awk '{print $1, $4}'
+          unzip -p "$jar" mcmod.info META-INF/MANIFEST.MF mixins.kira.json
+          unzip -p "$jar" mixins.kira.refmap.json || echo "pas de refmap"
+
       - name: Publier les rapports de test
         if: always()
         uses: actions/upload-artifact@v7
@@ -58,6 +66,14 @@ jobs:
           path: |
             build/reports/tests
             build/test-results
+          if-no-files-found: ignore
+
+      - name: Publier les images de l'interface
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: apercus-interface
+          path: build/previews
           if-no-files-found: ignore
 
       - name: Publier le mod compilé

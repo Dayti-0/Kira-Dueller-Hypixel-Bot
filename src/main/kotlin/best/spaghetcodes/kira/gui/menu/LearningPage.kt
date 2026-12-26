@@ -73,7 +73,7 @@ class LearningPage : Page("learning", Icon.BRAIN) {
         shown.forEachIndexed { i, change ->
             val y = box.y + 34f + i * ROW_HEIGHT + ROW_HEIGHT / 2
             canvas.rect(Box(box.x + 16f, y - ROW_HEIGHT / 2, box.width - 32f, 1f), Theme.LINE)
-            canvas.text(ParamNames.of(change.key), box.x + 18f, y, Theme.LABEL, Theme.TEXT, maxWidth = fromX - 70f - box.x - 18f)
+            canvas.text(ParamNames.of(change.key), box.x + 18f, y, Theme.LABEL, Theme.TEXT, maxWidth = fromX - 58f - box.x - 18f)
             canvas.text(Format.number(change.from.toFloat(), 3), fromX, y, Theme.LABEL, Theme.TEXT_SOFT, Align.RIGHT)
             canvas.text(Format.number(change.to.toFloat(), 3), toX, y, Theme.LABEL, Theme.TEXT, Align.RIGHT)
             val color = if (change.certainty >= CONFIRMED) Theme.TEXT else Theme.TEXT_FAINT

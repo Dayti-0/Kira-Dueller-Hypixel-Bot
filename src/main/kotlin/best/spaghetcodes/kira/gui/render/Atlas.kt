@@ -16,16 +16,21 @@ class Sprite(val x: Int, val y: Int, val width: Int, val height: Int, val left: 
  * Une seule grande image où sont rangés, au fur et à mesure des besoins, les lettres, les icônes, les
  * coins arrondis et les ombres. L'interface entière s'affiche ainsi sans changer de texture.
  *
- * Quand elle est pleine, tout est oublié et redessiné au début de l'image suivante.
+ * Quand elle est pleine, elle double de taille et tout y est redessiné au début de l'image suivante :
+ * les grands écrans ont besoin de plus de place que les autres.
  */
-class Atlas(val size: Int = 1024) {
+class Atlas(initialSize: Int = 1024) {
+
+    var size = initialSize
+        private set
 
     private class Shelf(val y: Int, val height: Int) {
         var nextX = 0
     }
 
     /** Couleurs ARGB, ligne par ligne. */
-    val pixels = IntArray(size * size)
+    var pixels = IntArray(size * size)
+        private set
 
     private val shelves = ArrayList<Shelf>()
     private val sprites = HashMap<Any, Sprite>()
@@ -54,7 +59,12 @@ class Atlas(val size: Int = 1024) {
 
     /** À appeler avant de dessiner une nouvelle image. */
     fun beginFrame() {
-        if (isFull) reset()
+        if (!isFull) return
+        if (size < MAX_SIZE) {
+            size *= 2
+            pixels = IntArray(size * size)
+        }
+        reset()
     }
 
     fun markUploaded() {
@@ -122,5 +132,8 @@ class Atlas(val size: Int = 1024) {
         /** Un pixel vide entre deux images, pour la même raison. */
         const val GAP = 1
         const val MAX_WASTE = 1.25f
+
+        /** Acceptée par toutes les cartes graphiques qui font tourner le jeu. */
+        const val MAX_SIZE = 4096
     }
 }

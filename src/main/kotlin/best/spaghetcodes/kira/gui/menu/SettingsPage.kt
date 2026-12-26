@@ -146,15 +146,13 @@ object SettingRows {
 
         // Le nombre se tape aussi au clavier
         val field = control.rightCenter(VALUE_WIDTH, 26f)
-        val shown = setting.unit.format(setting.value(menu.settings))
-        val isEditing = ui.editor?.id == "$id.value"
-        val raw = setting.unit.number(setting.value(menu.settings))
-        ui.textField("$id.value", field, if (isEditing) raw else shown, maxLength = 8, style = Theme.SMALL, align = Align.CENTER)
-        // Au premier clic, le champ contient encore l'unité : on repart du nombre seul
-        if (!isEditing && ui.editor?.id == "$id.value") ui.startEditing("$id.value", raw, 8)
-        ui.takeFinished("$id.value")?.let { typed ->
-            val number = typed.replace(',', '.').trim().toFloatOrNull() ?: return@let
-            change(menu, setting, (number * setting.unit.divisor).coerceIn(setting.scale.min, setting.scale.max))
+        val shown = setting.value(menu.settings)
+        ui.textField(
+            "$id.value", field, setting.unit.format(shown), maxLength = 8, style = Theme.SMALL, align = Align.CENTER,
+            raw = setting.unit.number(shown)
+        ) { typed ->
+            val number = typed.replace(',', '.').trim().toFloatOrNull()?.takeUnless { it.isNaN() }
+            if (number != null) change(menu, setting, (number * setting.unit.divisor).coerceIn(setting.scale.min, setting.scale.max))
         }
         return control.x
     }

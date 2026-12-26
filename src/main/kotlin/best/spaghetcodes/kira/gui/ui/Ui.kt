@@ -50,7 +50,6 @@ class Ui(val canvas: Canvas, val clipboard: Clipboard) {
     /** Champ de texte en cours de modification. */
     var editor: TextEditor? = null
         private set
-    private var finished: TextEditor? = null
 
     /** Joué à chaque clic utile : le bruit des boutons de Minecraft. */
     var clickSound: () -> Unit = {}
@@ -79,7 +78,7 @@ class Ui(val canvas: Canvas, val clipboard: Clipboard) {
         val popup = popup
         if (popup != null) {
             isMouseTaken = popup.area.contains(input.mouseX, input.mouseY)
-            if (input.isPressed && !isMouseTaken) {
+            if (!isMouseTaken && (input.isPressed || input.wheel != 0f)) {
                 this.popup = null
                 input.consumePress()
             }
@@ -145,21 +144,20 @@ class Ui(val canvas: Canvas, val clipboard: Clipboard) {
 
     // --- Saisie de texte
 
-    fun startEditing(id: String, text: String, maxLength: Int) {
+    fun startEditing(id: String, text: String, maxLength: Int, onFinish: (String) -> Unit = {}) {
         stopEditing()
-        editor = TextEditor(id, text, maxLength).also { it.wasTouched = true }
+        editor = TextEditor(id, text, maxLength, onFinish).also { it.wasTouched = true }
     }
 
+    /** Termine la saisie en gardant ce qui a été tapé. */
     fun stopEditing() {
-        finished = editor ?: return
+        val done = editor ?: return
         editor = null
+        done.onFinish(done.text)
     }
 
-    /** Texte du champ [id] s'il vient d'être terminé. Ne le donne qu'une fois. */
-    fun takeFinished(id: String): String? {
-        val done = finished?.takeIf { it.id == id } ?: return null
-        finished = null
-        return done.text
+    fun cancelEditing() {
+        editor = null
     }
 
     // --- Par-dessus le reste

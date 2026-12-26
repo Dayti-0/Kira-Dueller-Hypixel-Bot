@@ -35,7 +35,7 @@ open class Canvas(private val atlas: Atlas) {
 
     private val fonts = HashMap<Long, SizedFont>()
 
-    fun begin(pixelWidth: Int, pixelHeight: Int, scale: Float) {
+    open fun begin(pixelWidth: Int, pixelHeight: Int, scale: Float) {
         atlas.beginFrame()
         list.begin(pixelWidth, pixelHeight)
         this.scale = scale
@@ -192,7 +192,7 @@ open class Canvas(private val atlas: Atlas) {
      * Écrit [text] sur une ligne, centré en hauteur sur [centerY]. [x] est le bord gauche, le milieu ou
      * le bord droit selon [align]. S'il dépasse [maxWidth], la fin est remplacée par « … ».
      */
-    fun text(
+    open fun text(
         text: String, x: Float, centerY: Float, style: TextStyle, color: Int,
         align: Align = Align.LEFT, maxWidth: Float = Float.MAX_VALUE
     ) {

@@ -13,8 +13,12 @@ import java.nio.IntBuffer
 /** Affiche une [DrawList] avec la carte graphique, par-dessus ce que Minecraft a déjà dessiné. */
 object GlRenderer {
 
+    /** L'image part par morceaux de cette taille : pas besoin d'en garder une seconde copie entière. */
+    private const val TRANSFER_PIXELS = 1024 * 1024
+
     private var texture = 0
-    private lateinit var transfer: IntBuffer
+    private var textureSize = 0
+    private val transfer by lazy { GLAllocation.createDirectIntBuffer(TRANSFER_PIXELS) }
 
     /** À appeler pendant l'affichage d'un menu ou des informations en jeu. */
     fun draw(list: DrawList, atlas: Atlas) {
@@ -64,39 +68,37 @@ object GlRenderer {
 
     /** Envoie à la carte graphique les lignes de l'[atlas] qui ont changé depuis la dernière fois. */
     private fun prepareTexture(atlas: Atlas) {
-        val isNew = texture == 0
-        if (isNew) {
-            texture = GL11.glGenTextures()
-            transfer = GLAllocation.createDirectIntBuffer(atlas.size * atlas.size)
-        }
+        if (texture == 0) texture = GL11.glGenTextures()
         GlStateManager.bindTexture(texture)
-        if (isNew) {
+        if (textureSize != atlas.size) {
+            textureSize = atlas.size
+            GL11.glTexImage2D(
+                GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, textureSize, textureSize, 0,
+                GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, null as IntBuffer?
+            )
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR)
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR)
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE)
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE)
         }
-        val rows = atlas.dirtyTo - atlas.dirtyFrom
-        if (rows == 0) return
+        if (atlas.dirtyFrom == atlas.dirtyTo) return
 
-        transfer.clear()
-        transfer.put(atlas.pixels, atlas.dirtyFrom * atlas.size, rows * atlas.size)
-        transfer.flip()
         // D'autres mods peuvent laisser ces réglages modifiés
         GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0)
         GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0)
         GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0)
         GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4)
-        if (isNew) {
-            GL11.glTexImage2D(
-                GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, atlas.size, atlas.size, 0,
-                GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, transfer
-            )
-        } else {
+        var row = atlas.dirtyFrom
+        while (row < atlas.dirtyTo) {
+            val rows = minOf(atlas.dirtyTo - row, TRANSFER_PIXELS / atlas.size)
+            transfer.clear()
+            transfer.put(atlas.pixels, row * atlas.size, rows * atlas.size)
+            transfer.flip()
             GL11.glTexSubImage2D(
-                GL11.GL_TEXTURE_2D, 0, 0, atlas.dirtyFrom, atlas.size, rows,
+                GL11.GL_TEXTURE_2D, 0, 0, row, atlas.size, rows,
                 GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, transfer
             )
+            row += rows
         }
         atlas.markUploaded()
     }

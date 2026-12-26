@@ -307,8 +307,8 @@ kira.msg.help.5=/kira hud: moves the in-game display
 kira.msg.help.6=/kira report: copies a diagnostic report
 
 # Learned settings
-kira.param.min=%s, minimum
-kira.param.max=%s, maximum
+kira.param.min=%s, min.
+kira.param.max=%s, max.
 
 kira.param.openSpacing=Time between two opening arrows (ms)
 kira.param.openShotMinDist=Distance to open with the bow (blocks)
@@ -322,7 +322,7 @@ kira.param.bowDrawParryEnabled=Parry when the opponent draws the bow (0 or 1)
 
 kira.param.stillFrameThreshold=Speed of a motionless opponent (blocks per tick)
 kira.param.stillFramesNeeded=Time to consider them motionless (ticks)
-kira.param.bowSlowThreshold=Speed of an opponent drawing the bow (blocks per tick)
+kira.param.bowSlowThreshold=Speed while drawing the bow (blocks per tick)
 kira.param.bowSlowFramesNeeded=Time to consider that they draw the bow (ticks)
 
 kira.param.rodCdCloseMsBase=Time between two rod casts (ms)
@@ -335,10 +335,10 @@ kira.param.rodMidInstant=Immediate cast (blocks)
 kira.param.rodMaxRangeHard=Maximum range of the rod (blocks)
 kira.param.farThreshold=Distance considered as far (blocks)
 kira.param.reentryRodGraceMs=Rod allowed after coming back from afar (ms)
-kira.param.rodAntiSpamMidPassive=Rod pause at mid range, against a passive opponent (ms)
-kira.param.rodAntiSpamFarPassive=Rod pause from afar, against a passive opponent (ms)
-kira.param.rodAntiSpamMidActive=Rod pause at mid range, against an aggressive opponent (ms)
-kira.param.rodAntiSpamFarActive=Rod pause from afar, against an aggressive opponent (ms)
+kira.param.rodAntiSpamMidPassive=Rod pause at mid range, passive (ms)
+kira.param.rodAntiSpamFarPassive=Rod pause from afar, passive (ms)
+kira.param.rodAntiSpamMidActive=Rod pause at mid range, aggressive (ms)
+kira.param.rodAntiSpamFarActive=Rod pause from afar, aggressive (ms)
 
 kira.param.parryMinDist=Distance to parry arrows (blocks)
 kira.param.parryCloseCancelDist=Distance to stop parrying (blocks)
@@ -401,5 +401,5 @@ kira.param.pearlCooldownMs=Time between two pearls (ms)
 kira.param.pearlEscapeDist=Distance to escape with a pearl (blocks)
 
 kira.param.jumpAggroDist=Distance beyond which to jump (blocks)
-kira.param.stopForwardComboDist=Distance to stop moving forward in a combo (blocks)
+kira.param.stopForwardComboDist=Distance to stop advancing in a combo (blocks)
 kira.param.potionHpThreshold=Health at which to heal

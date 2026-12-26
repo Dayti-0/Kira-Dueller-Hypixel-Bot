@@ -60,7 +60,7 @@ class MenuWindow(private val ui: Ui, private val host: MenuHost) {
         when {
             key.code == Keyboard.KEY_ESCAPE -> when {
                 ui.hasPopup -> ui.closePopup()
-                ui.editor != null -> ui.stopEditing()
+                ui.editor != null -> ui.cancelEditing()
                 search.query.isNotEmpty() -> search.query = ""
                 else -> host.close()
             }

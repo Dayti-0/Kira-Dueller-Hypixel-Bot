@@ -307,8 +307,8 @@ kira.msg.help.5=/kira hud : déplace l'affichage en jeu
 kira.msg.help.6=/kira rapport : copie un rapport de diagnostic
 
 # Réglages de l'apprentissage
-kira.param.min=%s, minimum
-kira.param.max=%s, maximum
+kira.param.min=%s, min.
+kira.param.max=%s, max.
 
 kira.param.openSpacing=Temps entre deux flèches d'ouverture (ms)
 kira.param.openShotMinDist=Distance pour ouvrir à l'arc (blocs)
@@ -322,7 +322,7 @@ kira.param.bowDrawParryEnabled=Parer quand l'adversaire bande l'arc (0 ou 1)
 
 kira.param.stillFrameThreshold=Vitesse d'un adversaire immobile (blocs par tick)
 kira.param.stillFramesNeeded=Temps pour le croire immobile (ticks)
-kira.param.bowSlowThreshold=Vitesse d'un adversaire qui bande l'arc (blocs par tick)
+kira.param.bowSlowThreshold=Vitesse avec l'arc bandé (blocs par tick)
 kira.param.bowSlowFramesNeeded=Temps pour croire qu'il bande l'arc (ticks)
 
 kira.param.rodCdCloseMsBase=Temps entre deux lancers de canne (ms)
@@ -335,10 +335,10 @@ kira.param.rodMidInstant=Lancer immédiat (blocs)
 kira.param.rodMaxRangeHard=Portée maximale de la canne (blocs)
 kira.param.farThreshold=Distance jugée lointaine (blocs)
 kira.param.reentryRodGraceMs=Canne permise après un retour de loin (ms)
-kira.param.rodAntiSpamMidPassive=Pause de canne à mi-distance, face à un passif (ms)
-kira.param.rodAntiSpamFarPassive=Pause de canne de loin, face à un passif (ms)
-kira.param.rodAntiSpamMidActive=Pause de canne à mi-distance, face à un agressif (ms)
-kira.param.rodAntiSpamFarActive=Pause de canne de loin, face à un agressif (ms)
+kira.param.rodAntiSpamMidPassive=Pause de canne à mi-distance, passif (ms)
+kira.param.rodAntiSpamFarPassive=Pause de canne de loin, passif (ms)
+kira.param.rodAntiSpamMidActive=Pause de canne à mi-distance, agressif (ms)
+kira.param.rodAntiSpamFarActive=Pause de canne de loin, agressif (ms)
 
 kira.param.parryMinDist=Distance pour parer les flèches (blocs)
 kira.param.parryCloseCancelDist=Distance pour cesser de parer (blocs)
@@ -360,7 +360,7 @@ kira.param.secondRegenGapDelayMs=Attente avant la seconde régénération (ms)
 
 kira.param.farJumpCooldownMs=Temps entre deux sauts de loin (ms)
 kira.param.quickPearlDistanceMin=Distance pour lancer une perle (blocs)
-kira.param.defensivePearlMinMotionY=Élan vers le haut qui déclenche une perle de secours
+kira.param.defensivePearlMinMotionY=Élan vers le haut avant une perle de secours
 
 kira.param.startHopDelayMs=Attente avant le premier saut (ms)
 kira.param.blockZoneLockMs=Temps entre deux sauts (ms)

@@ -201,17 +201,21 @@ private class OptionList(
 
 /**
  * Champ de texte. Renvoie le texte affiché, modifié ou non. [hint] s'affiche quand il est vide.
+ *
+ * @param raw ce que l'on modifie quand ce n'est pas ce qui est affiché : un nombre sans son unité
+ * @param onFinish reçoit le texte à la fin de la saisie, sauf si elle est annulée
  */
 fun Ui.textField(
     id: String, box: Box, value: String, maxLength: Int,
-    hint: String = "", icon: Icon? = null, style: TextStyle = Theme.BODY, align: Align = Align.LEFT
+    hint: String = "", icon: Icon? = null, style: TextStyle = Theme.BODY, align: Align = Align.LEFT,
+    raw: String = value, onFinish: (String) -> Unit = {}
 ): String {
     val touch = touch(id, box)
     val textX = box.x + if (icon == null) 10f else 30f
     val textWidth = box.right - 10f - textX
     var editing = editor?.takeIf { it.id == id }
     if (touch.isPressed) {
-        if (editing == null) startEditing(id, value, maxLength) else editing.moveTo(caretAt(editing.text, textX, style), keepSelection = false)
+        if (editing == null) startEditing(id, raw, maxLength, onFinish) else editing.moveTo(caretAt(editing.text, textX, style), keepSelection = false)
         editing = editor
         editing?.wasTouched = true
     }
