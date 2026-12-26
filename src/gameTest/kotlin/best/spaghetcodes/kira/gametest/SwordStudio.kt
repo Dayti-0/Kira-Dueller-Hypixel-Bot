@@ -3,6 +3,7 @@
 
 package best.spaghetcodes.kira.gametest
 
+import best.spaghetcodes.kira.Kira
 import best.spaghetcodes.kira.core.mc
 import com.mojang.authlib.GameProfile
 import net.minecraft.client.entity.EntityOtherPlayerMP
@@ -70,9 +71,10 @@ object SwordStudio {
     @Suppress("UNUSED_PARAMETER")
     fun onHand(event: RenderHandEvent) {
         if (gaps != null) return
+        val version = if (Kira.settings.oldSword) "1.7" else "1.8"
         gaps = OldSwordPlaces.all.mapValues { (name, expected) ->
             val found = draw(name)
-            if (name.endsWith("-4")) ScreenCheck.save("epee-$name", ScreenCheck.read())
+            if (name.endsWith("-4")) ScreenCheck.save("epee-$version-$name", ScreenCheck.read())
             gap(expected, found, if (name.startsWith("accroupi")) SNEAK_DROP else 0f)
         }
         pose(mc.thePlayer, mc.thePlayer.heldItem, false, 0f)

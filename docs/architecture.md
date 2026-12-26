@@ -154,9 +154,9 @@ Les tests vérifient qu'aucune de ces étapes n'est oubliée.
 
 L'essai en jeu installe un second mod, `kira-essai`, jamais livré. `FakeHypixel` répond aux mêmes commandes qu'Hypixel sur le serveur intégré du jeu, avec les mêmes phrases dans le chat. `Rival` est l'adversaire. `RemoteServer` est un serveur distant qui coupe la connexion, annonce un redémarrage ou bannit le joueur, pour vérifier que le bot revient, ou qu'il s'arrête. `Scenario` se sert de Kira comme un joueur, avec un vrai clavier et une vraie souris, joue un duel dans chaque mode, et compare le menu affiché par la carte graphique à celui attendu. En ligne, il est découpé en huit parties qui tournent en même temps, chacune dans son propre Minecraft.
 
-L'épée de la 1.7 est comparée à la vraie : `epee-1.7.10.txt` contient la place exacte où un Minecraft 1.7.10 la dessine à chaque moment d'un coup, relevée par `tools/epee-1.7`.
-
 Il ne remplace pas une partie sur Hypixel : l'adversaire est simple, il n'y a pas de latence, et rien n'y imite l'anti-triche.
+
+L'épée de la 1.7 est comparée à la vraie : `epee-1.7.10.txt` contient la place exacte où un Minecraft 1.7.10 la dessine à chaque moment d'un coup, relevée par `tools/epee-1.7`.
 
 ## La compilation
 

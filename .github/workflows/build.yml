@@ -168,34 +168,3 @@ jobs:
             essai-en-jeu/config/Kira
             essai-en-jeu/lancement.log
           if-no-files-found: ignore
-
-  # Provisoire : relève la place de l'épée dans un vrai Minecraft 1.7.10
-  reference:
-    name: Référence 1.7.10
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-
-    steps:
-      - name: Récupérer le code
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Installer Java 8
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '8'
-
-      - name: Installer l'écran virtuel et le lanceur
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb openbox xdotool x11-xserver-utils libgl1-mesa-dri libgl1 \
-            libxcursor1 libxrandr2 libxxf86vm1 libxtst6 libopenal1
-          pipx install portablemc==5.0.6
-
-      - name: Relever
-        run: tools/epee-1.7/relever.sh
-
-      - name: Retrouver les mêmes positions
-        run: diff releve-1.7/releve/epee-1.7.10.txt src/gameTest/resources/epee-1.7.10.txt
