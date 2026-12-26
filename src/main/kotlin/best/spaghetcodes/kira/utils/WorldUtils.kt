@@ -30,6 +30,12 @@ object WorldUtils {
     fun isPathClear(player: EntityPlayer, distance: Float): Boolean =
         blockInFront(player, distance, 0.5f) == Blocks.air
 
+    /** Vrai s'il y a un mur à moins de [distance] blocs sur la gauche du joueur, ou sur sa droite. */
+    fun isWallBeside(player: EntityPlayer, isLeft: Boolean, distance: Int): Boolean {
+        val side = EntityUtils.get2dLookVec(player).rotateLeft(if (isLeft) 90.0 else -90.0)
+        return (1..distance).any { blockAt(player, side.xCoord * it, 1.2f, side.zCoord * it) != Blocks.air }
+    }
+
     /** Vrai s'il n'y a que du vide à [distance] blocs devant le joueur. */
     fun isVoidAhead(player: EntityPlayer, distance: Float): Boolean = isVoidTowards(player, EntityUtils.get2dLookVec(player), distance)
 

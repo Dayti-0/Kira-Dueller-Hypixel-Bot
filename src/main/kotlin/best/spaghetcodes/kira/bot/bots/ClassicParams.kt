@@ -14,7 +14,6 @@ class ClassicParams(v: ParamValues) {
     // Arc
     val bowMinUseDist by v.float
     val bowCancelCloseDist by v.float
-    val bowAimPitchBias by v.float
     val openVolleyMax by v.int
     val openSpacing = v.ints("openSpacingMin", "openSpacingMax")
     val openShotMinDist by v.float
@@ -34,7 +33,6 @@ class ClassicParams(v: ParamValues) {
     val closeBurstWindow = v.ints("closeBurstWindowMinMs", "closeBurstWindowMaxMs")
     val closeBurstFlip = v.ints("closeBurstFlipMinMs", "closeBurstFlipMaxMs")
     val closeHoldWindow = v.ints("closeHoldWindowMinMs", "closeHoldWindowMaxMs")
-    val forwardStick = v.ints("forwardStickMinMs", "forwardStickMaxMs")
 
     companion object {
 
@@ -70,7 +68,6 @@ class ClassicParams(v: ParamValues) {
             param("parryHoldMaxMs", 780, 1100, 10, 980)
             param("parryJumpCd", 400, 800, 10, 580)
 
-            fixed("bowAimPitchBias", 0)
             fixed("openVolleyMax", 2)
             fixed("earlyReserve", 3)
             fixed("midReserve", 2)
@@ -82,14 +79,11 @@ class ClassicParams(v: ParamValues) {
             fixed("closeBurstFlipMaxMs", 110)
             fixed("closeHoldWindowMinMs", 220)
             fixed("closeHoldWindowMaxMs", 340)
-            fixed("forwardStickMinMs", 220)
-            fixed("forwardStickMaxMs", 280)
         }
 
         val CLASSIC_V2 = paramSpace("classicv2_tuner.json") {
             param("bowCancelCloseDist", 6, 8, 0.1, 6.8)
             param("bowMinUseDist", 7, 10, 0.1, 8.9)
-            param("bowAimPitchBias", -0.3, 0.1, 0.05, -0.1)
             param("bowDrawParryEnabled", 0, 1, 1, 1)
             param("openSpacingMin", 650, 850, 10, 750)
             param("openSpacingMax", 850, 920, 10, 900)
@@ -114,8 +108,6 @@ class ClassicParams(v: ParamValues) {
             param("rodMidInstantMax", 6.2, 7.6, 0.05, 7)
             param("farThreshold", 9, 14, 0.1, 11)
             param("reentryRodGraceMs", 200, 500, 10, 300)
-            param("rodHoldMidMinMs", 180, 220, 5, 190)
-            param("rodHoldMidMaxMs", 180, 300, 5, 232)
             param("rodAntiSpamMidPassiveMin", 400, 640, 10, 420)
             param("rodAntiSpamMidPassiveMax", 520, 820, 10, 680)
             param("rodAntiSpamFarPassiveMin", 400, 640, 10, 520)
@@ -136,8 +128,6 @@ class ClassicParams(v: ParamValues) {
             param("closeBurstFlipMaxMs", 80, 160, 5, 110)
             param("closeHoldWindowMinMs", 160, 300, 10, 200)
             param("closeHoldWindowMaxMs", 240, 300, 10, 260)
-            param("forwardStickMinMs", 160, 300, 10, 170)
-            param("forwardStickMaxMs", 250, 310, 10, 270)
             param("antiJumpZoneDist", 8, 8.4, 0.05, 8.15)
             param("startupJumpDelayMs", 255, 270, 5, 260)
             param("continuousJumpMinIntervalMs", 180, 210, 5, 190)

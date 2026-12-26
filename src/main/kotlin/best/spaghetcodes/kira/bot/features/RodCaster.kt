@@ -1,11 +1,13 @@
 package best.spaghetcodes.kira.bot.features
 
+import best.spaghetcodes.kira.bot.Script
+import best.spaghetcodes.kira.bot.pause
 import best.spaghetcodes.kira.bot.player.Aim
 import best.spaghetcodes.kira.bot.player.Inventory
 import best.spaghetcodes.kira.bot.player.Mouse
+import best.spaghetcodes.kira.bot.player.Projectile
 import best.spaghetcodes.kira.utils.Clock
 import best.spaghetcodes.kira.utils.RandomUtils
-import best.spaghetcodes.kira.utils.Tasks
 import net.minecraft.entity.player.EntityPlayer
 
 /**
@@ -19,8 +21,8 @@ import net.minecraft.entity.player.EntityPlayer
  */
 class RodCaster(private val cooldownMs: Int, private val maxBias: Float) {
 
+    private val gesture = Script()
     private var castAt = 0L
-    private var busyUntil = 0L
     private var bias = 1.0f
     private var isWatching = false
     private var hurtTimeAtCast = 0
@@ -29,29 +31,25 @@ class RodCaster(private val cooldownMs: Int, private val maxBias: Float) {
     private var misses = 0
 
     val isBusy: Boolean
-        get() = Clock.now() < busyUntil
+        get() = gesture.isRunning
 
     val isReady: Boolean
         get() = Clock.now() - castAt >= (cooldownMs * bias).toLong()
 
-    /** [holdMs] : temps minimal canne en main, le temps que l'hameçon arrive. */
-    fun cast(opponent: EntityPlayer, holdMs: Int) {
-        val now = Clock.now()
-        Aim.leadsTarget = true
+    fun cast(opponent: EntityPlayer) = gesture.run {
         Mouse.releaseRight()
-        Mouse.rightClick(RandomUtils.randomIntInRange(70, 95))
-        if (!Inventory.isHolding("rod")) Inventory.select("rod")
-
-        val settle = RandomUtils.randomIntInRange(200, 260)
-        castAt = now
-        busyUntil = now + settle + 80
+        Inventory.select("rod")
+        Aim.projectile = Projectile.FISHING_HOOK
+        castAt = Clock.now()
         isWatching = true
         hurtTimeAtCast = opponent.hurtTime
-
-        Tasks.match.after(maxOf(holdMs + 20, settle)) {
-            Inventory.select("sword")
-            Aim.leadsTarget = false
-        }
+        Mouse.rightClick(RandomUtils.randomIntInRange(70, 95))
+        yield(CLICK_MS)
+        Aim.projectile = null
+        // Changer d'objet fait disparaître l'hameçon : on attend qu'il soit arrivé
+        val flight = Aim.flightMs
+        pause(flight..flight + 50)
+        Inventory.select("sword")
     }
 
     /** À appeler à chaque passage : devine si le dernier lancer a touché. */
@@ -70,6 +68,9 @@ class RodCaster(private val cooldownMs: Int, private val maxBias: Float) {
     }
 
     private companion object {
+        /** Le jeu ne lit les clics qu'une fois par tick. */
+        const val CLICK_MS = 50L
+
         val HIT_WINDOW_MS = 80L..420L
         const val MISS_AFTER_MS = 480L
     }

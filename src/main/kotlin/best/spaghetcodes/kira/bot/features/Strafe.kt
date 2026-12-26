@@ -2,7 +2,10 @@ package best.spaghetcodes.kira.bot.features
 
 import best.spaghetcodes.kira.bot.player.Movement
 import best.spaghetcodes.kira.utils.Clock
+import best.spaghetcodes.kira.utils.Extensions.getVelocity
 import best.spaghetcodes.kira.utils.RandomUtils
+import net.minecraft.entity.player.EntityPlayer
+import net.minecraft.util.Vec3
 import kotlin.math.abs
 
 /** Côté vers lequel se décaler. */
@@ -90,6 +93,17 @@ object Strafe {
             Side.RIGHT -> { Movement.stopLeft(); Movement.startRight() }
             Side.NONE -> if (RandomUtils.randomBool()) Movement.startLeft() else Movement.startRight()
         }
+    }
+
+    /**
+     * Côté opposé au déplacement de l'adversaire : pour nous suivre, il doit alors tourner bien plus
+     * vite que si on l'accompagnait. S'il ne se décale pas, garde [current].
+     */
+    fun against(player: EntityPlayer, opponent: EntityPlayer, current: Side): Side {
+        val toOpponent = Vec3(opponent.posX - player.posX, 0.0, opponent.posZ - player.posZ).normalize()
+        val velocity = opponent.getVelocity()
+        val towardsOurRight = velocity.zCoord * toOpponent.xCoord - velocity.xCoord * toOpponent.zCoord
+        return if (abs(towardsOurRight) < 0.04) current else Side.left(towardsOurRight > 0)
     }
 
     /** Change de côté tout seul de temps en temps. */

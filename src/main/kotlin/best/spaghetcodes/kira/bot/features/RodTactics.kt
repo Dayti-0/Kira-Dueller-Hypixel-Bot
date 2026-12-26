@@ -2,7 +2,9 @@ package best.spaghetcodes.kira.bot.features
 
 import best.spaghetcodes.kira.bot.Bot
 import best.spaghetcodes.kira.bot.player.Aim
+import best.spaghetcodes.kira.bot.player.Inventory
 import best.spaghetcodes.kira.bot.player.Mouse
+import best.spaghetcodes.kira.bot.player.Projectile
 import best.spaghetcodes.kira.bot.tuning.ParamList
 import best.spaghetcodes.kira.bot.tuning.ParamValues
 import best.spaghetcodes.kira.utils.Clock
@@ -22,7 +24,6 @@ class RodParams(v: ParamValues) {
     val rodMaxRangeHard by v.float
     val farThreshold by v.float
     val reentryRodGraceMs by v.int
-    val rodHoldMid = v.ints("rodHoldMidMinMs", "rodHoldMidMaxMs")
     val rodAntiSpamClosePassive = v.ints("rodAntiSpamClosePassiveMin", "rodAntiSpamClosePassiveMax")
     val rodAntiSpamMidPassive = v.ints("rodAntiSpamMidPassiveMin", "rodAntiSpamMidPassiveMax")
     val rodAntiSpamFarPassive = v.ints("rodAntiSpamFarPassiveMin", "rodAntiSpamFarPassiveMax")
@@ -34,8 +35,6 @@ class RodParams(v: ParamValues) {
 /** Temps de repos de la canne, dans les modes où l'apprentissage n'y touche pas. */
 fun ParamList.fixedRodTimings() {
     fixed("reentryRodGraceMs", 300)
-    fixed("rodHoldMidMinMs", 208)
-    fixed("rodHoldMidMaxMs", 232)
     fixed("rodAntiSpamClosePassiveMin", 340)
     fixed("rodAntiSpamClosePassiveMax", 420)
     fixed("rodAntiSpamMidPassiveMin", 520)
@@ -73,6 +72,11 @@ class RodTactics(
     /** À appeler à chaque passage, après [OpponentWatch.update]. */
     fun observe(opponent: EntityPlayer, distance: Float) {
         rod.watch(opponent)
+        // Hors de portée d'épée, garder le viseur là où l'hameçon doit partir évite d'attendre pour lancer
+        if (!isBusy && !bow.isBusy) {
+            val isRodRange = distance > params.rodBanMeleeDist && distance <= params.rodMaxRangeHard + 1f && Inventory.has("rod")
+            Aim.projectile = if (isRodRange) Projectile.FISHING_HOOK else null
+        }
         isClosing = previousDistance > 0f && previousDistance - distance >= 0.15f
         previousDistance = distance
 
@@ -90,9 +94,9 @@ class RodTactics(
     fun tryCast(player: EntityPlayer, opponent: EntityPlayer, distance: Float, isBowThreat: Boolean): Boolean {
         val now = Clock.now()
         val isReentry = now < reentryUntil
-        val areHandsTaken = Aim.leadsTarget || isBusy || (Mouse.isRightDown && !Bot.isBlocking)
+        val areHandsTaken = bow.isBusy || isBusy || (Mouse.isRightDown && !Bot.isBlocking)
         if (areHandsTaken && !isReentry) return false
-        if (distance <= params.rodBanMeleeDist) return false
+        if (distance <= params.rodBanMeleeDist || !Inventory.has("rod")) return false
 
         val rodSeen = opponentWatch.usedRodWithin(2500)
         val antiSpamOver = now >= antiSpamUntil || isReentry || rodSeen
@@ -108,7 +112,7 @@ class RodTactics(
         val isUseful = rodSeen || distance in params.rodMain || distance in params.rodIntercept ||
             (distance in params.rodClose && (player.hurtTime > 0 || isClosing))
         val shouldCast = interruptsBow ||
-            (antiSpamOver && isMidRange && !Aim.leadsTarget && !isBusy) ||
+            (antiSpamOver && isMidRange && !bow.isBusy && !isBusy) ||
             (antiSpamOver && isUseful && !EntityUtils.entityFacingAway(player, opponent) && (rod.isReady || isReentry))
         if (shouldCast) cast(opponent, distance)
         return shouldCast
@@ -123,12 +127,7 @@ class RodTactics(
             distance <= 6.2f -> if (passive) params.rodAntiSpamMidPassive else params.rodAntiSpamMidActive
             else -> if (passive) params.rodAntiSpamFarPassive else params.rodAntiSpamFarActive
         }
-        val hold = when {
-            distance < 4.8f -> 0..0
-            distance <= 6.2f -> params.rodHoldMid
-            else -> 210..235
-        }
-        rod.cast(opponent, RandomUtils.randomIntInRange(hold))
+        rod.cast(opponent)
         reentryUntil = 0L
         antiSpamUntil = Clock.now() + RandomUtils.randomIntInRange(pause)
     }

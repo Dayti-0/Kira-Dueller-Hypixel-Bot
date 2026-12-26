@@ -5,21 +5,32 @@ import best.spaghetcodes.kira.utils.EntityUtils
 import best.spaghetcodes.kira.utils.Extensions.getVelocity
 import best.spaghetcodes.kira.utils.RandomUtils
 import net.minecraft.entity.player.EntityPlayer
-import net.minecraft.init.Items
-import net.minecraft.item.ItemBow
-import net.minecraft.potion.Potion
 import net.minecraft.util.AxisAlignedBB
 import net.minecraft.util.MathHelper
 import kotlin.math.abs
 import kotlin.math.atan2
+import kotlin.math.hypot
 
 /** Oriente le regard vers l'adversaire, en tournant progressivement. */
 object Aim {
 
     private var tracking = false
 
-    /** Vise le point où sera l'adversaire quand le projectile arrivera. */
-    var leadsTarget = false
+    /** Projectile qui va partir : le regard vise là où sera l'adversaire quand il arrivera. */
+    var projectile: Projectile? = null
+        set(value) {
+            if (value === field) return
+            field = value
+            error = Float.MAX_VALUE
+        }
+
+    /** Angle qui sépare encore le regard du point visé, en degrés. */
+    var error = Float.MAX_VALUE
+        private set
+
+    /** Durée du vol de [projectile] jusqu'à l'adversaire, en millisecondes. */
+    var flightMs = 0
+        private set
 
     /** Hauteur du regard imposée, en degrés (0 à l'horizontale, 90 vers le sol), le temps de jeter une potion. */
     var heldPitch: Float? = null
@@ -30,9 +41,6 @@ object Aim {
             field = value
             fleeRotation = null
         }
-
-    /** Correction verticale apprise pour l'arc, en degrés. */
-    var bowPitchBias = 0f
 
     private var fleeRotation: FloatArray? = null
 
@@ -47,10 +55,9 @@ object Aim {
     /** Remet la visée à zéro entre deux parties. */
     fun reset() {
         tracking = false
-        leadsTarget = false
+        projectile = null
         heldPitch = null
         isFleeing = false
-        bowPitchBias = 0f
     }
 
     /** Appelé à chaque demi-tick. */
@@ -60,13 +67,11 @@ object Aim {
         val distance = EntityUtils.getDistanceNoY(player, target)
         if (distance > settings.maxDistanceLook) return
 
-        if (isFleeing) leadsTarget = false
         val wanted = wantedRotation(player, target)
 
         val noise = settings.lookRand.toDouble()
         val yaw = ((wanted[0] - player.rotationYaw) + RandomUtils.randomDoubleInRange(-noise, noise)).toFloat()
-        var pitch = ((wanted[1] - player.rotationPitch) + RandomUtils.randomDoubleInRange(-noise, noise)).toFloat()
-        if (Mouse.isRightDown && player.heldItem?.item is ItemBow) pitch -= bowDrop(distance) + bowPitchBias
+        val pitch = ((wanted[1] - player.rotationPitch) + RandomUtils.randomDoubleInRange(-noise, noise)).toFloat()
 
         val slowdown = when {
             distance <= 10f -> 1.0f
@@ -78,10 +83,12 @@ object Aim {
         val maxPitch = settings.lookSpeedVertical * slowdown
         player.rotationYaw += yaw.coerceIn(-maxYaw, maxYaw)
         player.rotationPitch += pitch.coerceIn(-maxPitch, maxPitch)
+        error = hypot(wanted[0] - player.rotationYaw, wanted[1] - player.rotationPitch)
     }
 
     private fun wantedRotation(player: EntityPlayer, target: EntityPlayer): FloatArray {
-        var rotation = rotationTo(player, target)
+        val lead = projectile.takeUnless { isFleeing }?.let { leadRotation(player, target, it) }
+        var rotation = lead ?: rotationTo(player, target)
         if (isFleeing) {
             rotation = fleeRotation ?: rotation.also {
                 it[0] += 180 + RandomUtils.randomDoubleInRange(-5.0, 5.0).toFloat()
@@ -99,7 +106,7 @@ object Aim {
      * (2,5 à 4 blocs), renvoie l'orientation actuelle : inutile de trembler autour de la cible.
      */
     fun rotationTo(player: EntityPlayer, target: EntityPlayer): FloatArray {
-        val point = if (leadsTarget) leadPoint(player, target) else hitboxPoint(player, target)
+        val point = hitboxPoint(player, target)
 
         val dx = point[0] - player.posX
         val dy = point[1] - (player.posY + player.getEyeHeight())
@@ -109,7 +116,7 @@ object Aim {
         val pitch = (-(atan2(dy, distance) * 180.0 / Math.PI)).toFloat()
 
         val onTarget = EntityUtils.crossHairDistance(yaw, pitch, player) <= 6 && distance !in 2.5..4.0
-        if (onTarget && !leadsTarget && heldPitch == null) return floatArrayOf(player.rotationYaw, player.rotationPitch)
+        if (onTarget && heldPitch == null) return floatArrayOf(player.rotationYaw, player.rotationPitch)
 
         return floatArrayOf(
             player.rotationYaw + MathHelper.wrapAngleTo180_float(yaw - player.rotationYaw),
@@ -141,33 +148,36 @@ object Aim {
         return if (abs(x - sideX) < abs(z - sideZ)) sideX to z else x to sideZ
     }
 
-    /** Position prévue de l'adversaire, plus haute quand il est loin pour compenser la chute du projectile. */
-    private fun leadPoint(player: EntityPlayer, target: EntityPlayer): DoubleArray {
-        val distance = EntityUtils.getDistanceNoY(player, target)
-        val flightTicks = when {
-            distance <= 8f -> distance.toDouble()
-            distance <= 15f -> 15.0
-            else -> 20.0
-        } * if (player.isPotionActive(Potion.moveSpeed)) 1.3 else 1.0
-        val height = when {
-            distance <= 8f -> if (player.heldItem?.item == Items.ender_pearl) 0.0f else target.eyeHeight / 2f
-            distance <= 15f -> target.eyeHeight
-            distance <= 25f -> target.eyeHeight * 1.45f
-            else -> target.eyeHeight * 1.7f
-        }
+    /**
+     * Orientation pour que [projectile] rencontre [target], d'après sa vitesse actuelle. Null s'il
+     * est hors de portée.
+     */
+    private fun leadRotation(player: EntityPlayer, target: EntityPlayer, projectile: Projectile): FloatArray? {
         val velocity = target.getVelocity()
-        return doubleArrayOf(
-            target.posX + velocity.xCoord * flightTicks,
-            target.posY + height,
-            target.posZ + velocity.zCoord * flightTicks
-        )
+        val height = target.posY + HIT_HEIGHT - (player.posY + player.getEyeHeight() - LAUNCH_DROP)
+        var ticks = 0.0
+        var rotation: FloatArray? = null
+        // La durée du vol dépend du point visé, et le point visé de la durée du vol
+        repeat(3) {
+            val dx = target.posX + velocity.xCoord * (ticks + SIGHT_DELAY_TICKS) - player.posX
+            val dz = target.posZ + velocity.zCoord * (ticks + SIGHT_DELAY_TICKS) - player.posZ
+            val shot = projectile.aimAt(hypot(dx, dz), height) ?: return null
+            ticks = shot.ticks
+            flightMs = (ticks * 50).toInt()
+            val yaw = (atan2(dz, dx) * 180.0 / Math.PI).toFloat() - 90.0f
+            rotation = floatArrayOf(
+                player.rotationYaw + MathHelper.wrapAngleTo180_float(yaw - player.rotationYaw), shot.pitch
+            )
+        }
+        return rotation
     }
 
-    /** Degrés à ajouter vers le haut pour une flèche tirée à pleine charge. */
-    private fun bowDrop(distance: Float): Float = BOW_DROP.firstOrNull { distance < it.first }?.second ?: 5.6f
+    /** L'adversaire est affiché en retard : trois ticks pour lisser ses déplacements, et un de latence. */
+    private const val SIGHT_DELAY_TICKS = 4.0
 
-    private val BOW_DROP = arrayOf(
-        30f to 0.0f, 32f to 0.4f, 35f to 0.8f, 38f to 1.2f, 40f to 1.6f, 45f to 2.0f, 50f to 2.5f,
-        55f to 3.1f, 60f to 3.7f, 65f to 4.4f, 70f to 5.0f, 75f to 5.3f, 80f to 5.5f
-    )
+    /** Hauteur visée sur l'adversaire. Assez basse pour toucher aussi celui qui retombe d'un saut. */
+    private const val HIT_HEIGHT = 0.7
+
+    /** Un projectile part 10 cm sous les yeux. */
+    private const val LAUNCH_DROP = 0.1
 }

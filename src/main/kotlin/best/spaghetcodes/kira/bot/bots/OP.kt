@@ -12,6 +12,8 @@ import best.spaghetcodes.kira.bot.features.RodTactics
 import best.spaghetcodes.kira.bot.features.Side
 import best.spaghetcodes.kira.bot.features.Strafe
 import best.spaghetcodes.kira.bot.features.consume
+import best.spaghetcodes.kira.bot.features.lookDown
+import best.spaghetcodes.kira.bot.features.splashAtFeet
 import best.spaghetcodes.kira.bot.features.throwPotion
 import best.spaghetcodes.kira.bot.pause
 import best.spaghetcodes.kira.bot.player.Aim
@@ -61,8 +63,6 @@ class OP(match: Match, values: ParamValues) : Strategy(match) {
     private var canStrafe = false
     private var side = Side.random()
     private var sideChangedAt = 0L
-    private var nextFlipAt = 0L
-    private var longStrafeUntil = 0L
 
     override fun onStart() {
         Aim.start()
@@ -125,12 +125,12 @@ class OP(match: Match, values: ParamValues) : Strategy(match) {
         if (rod.tryCast(player, opponent, distance, opponentWatch.isAiming)) return
         val turnsAway = EntityUtils.entityFacingAway(player, opponent)
         if (!areHandsTaken() && tryBow(distance, turnsAway)) return
-        strafe(player, distance, turnsAway)
+        strafe(player, opponent, distance, turnsAway)
     }
 
     /** Un lancer ou un tir est en cours. */
     private fun areHandsTaken(): Boolean =
-        Aim.leadsTarget || rod.isBusy || (Mouse.isRightDown && !Bot.isBlocking)
+        bow.isBusy || rod.isBusy || (Mouse.isRightDown && !Bot.isBlocking)
 
     // --- Potions
 
@@ -158,33 +158,22 @@ class OP(match: Match, values: ParamValues) : Strategy(match) {
         waitUntil(800) { player.onGround && player.getVelocity().let { abs(it.xCoord) + abs(it.zCoord) } > 0.15 }
         pause(160..240)
         Aim.heldPitch = if (RandomUtils.randomBool()) 0f else -RandomUtils.randomIntInRange(6, 12).toFloat()
-        splash(potionId)
+        throwPotion { Inventory.selectByDamage(potionId) }
+        Aim.heldPitch = null
+        remember(potionId)
         Movement.singleJump(RandomUtils.randomIntInRange(180, 240))
     }
 
-    /** Jette une potion à ses pieds. Si l'adversaire est trop près, s'en éloigne d'abord. */
+    /** Jette une potion à ses pieds, à l'écart de l'adversaire. */
     private suspend fun ScriptScope.throwAtFeet(potionId: Int) {
-        val player = mc.thePlayer ?: return
-        Movement.stopJumping()
-        if (distanceToOpponent() < params.feetSplashSafeDistance) {
-            Aim.isFleeing = true
-            Movement.startForward()
-            waitUntil(params.feetSplashRetreatMaxMs) { distanceToOpponent() >= params.feetSplashSafeDistance }
-            Aim.isFleeing = false
+        splashAtFeet(params.feetSplashSafeDistance, params.feetSplashRetreatMaxMs, ::distanceToOpponent) {
+            Inventory.selectByDamage(potionId)
         }
-        Movement.stopForward()
-        waitUntil(420) { player.onGround }
-        val pitch = RandomUtils.randomIntInRange(70, 80).toFloat()
-        Aim.heldPitch = pitch
-        player.rotationPitch = pitch
-        splash(potionId)
-        Movement.startForward()
+        remember(potionId)
         noJumpUntil = now() + 2000
     }
 
-    private suspend fun ScriptScope.splash(potionId: Int) {
-        throwPotion { Inventory.selectByDamage(potionId) }
-        Aim.heldPitch = null
+    private fun remember(potionId: Int) {
         potionAt = now()
         if (potionId == SPLASH_SPEED) speedAt = potionAt else regenAt = potionAt
     }
@@ -211,9 +200,7 @@ class OP(match: Match, values: ParamValues) : Strategy(match) {
     /** Repousse l'adversaire avant de manger : un feu entre les deux joueurs, ou un coup de canne. */
     private suspend fun ScriptScope.keepAway(opponent: EntityPlayer, distance: Float) {
         if (distance <= 3.5f && Inventory.select("flintandsteel")) {
-            val pitch = RandomUtils.randomIntInRange(44, 50).toFloat()
-            Aim.heldPitch = pitch
-            mc.thePlayer?.rotationPitch = pitch
+            lookDown(44..50)
             Mouse.releaseRight()
             Mouse.rightClick(RandomUtils.randomIntInRange(80, 110))
             pause(200..290)
@@ -260,37 +247,14 @@ class OP(match: Match, values: ParamValues) : Strategy(match) {
         if (distance < 1.4f && now() >= pushForwardUntil) Movement.stopForward() else Movement.startForward()
     }
 
-    private fun strafe(player: EntityPlayer, distance: Float, turnsAway: Boolean) {
+    private fun strafe(player: EntityPlayer, opponent: EntityPlayer, distance: Float, turnsAway: Boolean) {
         when {
             !canStrafe -> Strafe.stop()
             turnsAway -> Strafe.towards(Side.left(WorldUtils.leftOrRightToPoint(player, WorldUtils.CENTER)))
             distance >= 8f && (opponentWatch.holdsBow || opponentWatch.holdsRod) -> Strafe.wander()
             else -> {
-                if (distance < 3.8f) updateCloseStrafe(distance) else updateMidStrafe(distance)
+                if (distance < 5f) side = Strafe.against(player, opponent, side) else updateMidStrafe(distance)
                 Strafe.towards(side)
-            }
-        }
-    }
-
-    /** Au contact : surtout de longs pas du même côté, entrecoupés de changements rapides. */
-    private fun updateCloseStrafe(distance: Float) {
-        val now = now()
-        if (now < longStrafeUntil) return
-        val longChance = params.longStrafeChance + when {
-            distance < 2.5f -> 15
-            distance < 3.2f -> 5
-            else -> 0
-        }
-        if (RandomUtils.randomIntInRange(1, 100) <= longChance) {
-            longStrafeUntil = now + RandomUtils.randomIntInRange(1200, 2500)
-            nextFlipAt = longStrafeUntil + RandomUtils.randomIntInRange(100, 300)
-            side = Side.random()
-        } else if (now >= nextFlipAt) {
-            side = side.opposite
-            nextFlipAt = now + when {
-                distance < 2.0f -> RandomUtils.randomIntInRange(120, 160)
-                distance < 2.8f -> RandomUtils.randomIntInRange(180, 250)
-                else -> RandomUtils.randomIntInRange(220, 300)
             }
         }
     }

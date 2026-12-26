@@ -1,273 +1,86 @@
 package best.spaghetcodes.kira.bot.bots
 
-import best.spaghetcodes.kira.bot.BotBase
-import best.spaghetcodes.kira.bot.Session
-import best.spaghetcodes.kira.bot.features.Bow
-import best.spaghetcodes.kira.bot.features.MovePriority
+import best.spaghetcodes.kira.bot.Match
+import best.spaghetcodes.kira.bot.Script
+import best.spaghetcodes.kira.bot.ScriptScope
+import best.spaghetcodes.kira.bot.Strategy
+import best.spaghetcodes.kira.bot.features.BowShooter
+import best.spaghetcodes.kira.bot.features.Side
+import best.spaghetcodes.kira.bot.features.Strafe
+import best.spaghetcodes.kira.bot.pause
+import best.spaghetcodes.kira.bot.player.Aim
 import best.spaghetcodes.kira.bot.player.Inventory
 import best.spaghetcodes.kira.bot.player.Mouse
 import best.spaghetcodes.kira.bot.player.Movement
-import best.spaghetcodes.kira.bot.tuning.BowDuelTuner
-import best.spaghetcodes.kira.kira
-import best.spaghetcodes.kira.utils.*
-import net.minecraft.init.Blocks
-import net.minecraft.util.Vec3
-import kotlin.math.abs
+import best.spaghetcodes.kira.bot.tuning.ParamValues
+import best.spaghetcodes.kira.bot.waitUntil
+import best.spaghetcodes.kira.utils.RandomUtils
+import best.spaghetcodes.kira.utils.WorldUtils
+import net.minecraft.entity.player.EntityPlayer
+import net.minecraft.item.ItemBow
 
-class BowDuel : BotBase("/play duels_bow_duel"), Bow, MovePriority {
+/**
+ * Bow : rien que l'arc, et quelques perles.
+ *
+ * Tire sans arrêt en marchant toujours du même côté, et change de sens dès que l'adversaire lâche
+ * sa flèche. Les perles servent à s'éloigner quand il approche.
+ */
+class BowDuel(match: Match, values: ParamValues) : Strategy(match) {
 
-    override fun getName(): String = "Bow"
+    private val params = BowParams(values)
+    private val bow = BowShooter()
+    private val pearl = Script()
 
-    init {
-        setStatKeys(
-            mapOf(
-                "wins"   to "player.stats.Duels.bow_duel_wins",
-                "losses" to "player.stats.Duels.bow_duel_losses",
-                "ws"     to "player.stats.Duels.current_bow_winstreak",
-            )
-        )
-    }
+    private var pearlAt = 0L
+    private var shotAt = 0L
+    private var side = Side.random()
+    private var nextFlipAt = 0L
+    private var opponentWasDrawing = false
 
-    // ---------- Tir / cadence ----------
-    private var shotsFired = 0
-    private var lastShot = 0L
-    private var shotCooldownMs = 800L
-
-    // Rafale -> phase d’esquive
-    private var burstCount = 0
-    private var evasionUntil = 0L
-    private var strafeDir = if (RandomUtils.randomIntInRange(0, 1) == 1) 1 else -1
-    private var strafeFlipAt = 0L
-
-    // Hop-shot (saut latéral entre les tirs)
-    private var forceStrafeDir = 1
-    private var forceStrafeUntil = 0L
-    private var shotPlannedUntil = 0L
-
-    // ---------- Pearl (1 usage, défensif) ----------
-    private var pearls = 1
-    private var lastPearl = 0L
-    private var pearlCooldown = 6000L
-    private var pearlEscapeDist = 20f
-    private var burstMinShots = 3
-    private var burstMaxShots = 4
-
-    private fun applyParams(params: BowDuelTuner.BowParams) {
-        shotCooldownMs = params.shotCooldownMs
-        pearlCooldown = params.pearlCooldownMs
-        pearlEscapeDist = params.pearlEscapeDist
-        burstMinShots = params.burstMin
-        burstMaxShots = params.burstMax
-    }
-    // ------------------------------------------------
-
-    override fun onGameStart() {
-        val params = if (kira.isTunerEnabled) {
-            try {
-                BowDuelTuner.pickParams()
-            } catch (_: Throwable) {
-                BowDuelTuner.defaults()
-            }
-        } else {
-            BowDuelTuner.defaults()
-        }
-        applyParams(params)
-        Mouse.startTracking()
+    override fun onStart() {
+        Aim.start()
         Movement.startSprinting()
-        // IMPORTANT : ne pas avancer vers l’adversaire en bow duel
-        Movement.stopForward()
-        Mouse.stopLeftAC()
-
-        shotsFired = 0
-        lastShot = 0L
-        burstCount = 0
-        evasionUntil = 0L
-        strafeDir = if (RandomUtils.randomIntInRange(0, 1) == 1) 1 else -1
-        strafeFlipAt = 0L
-
-        pearls = 1
-        lastPearl = 0L
-
-        forceStrafeDir = 1
-        forceStrafeUntil = 0L
-        shotPlannedUntil = 0L
-
-        // Équiper l'arc immédiatement
-        Inventory.setInvItem("bow")
+        Inventory.select("bow")
     }
 
-    override fun onGameEnd() {
-        val win = when {
-            Session.wins > Session.losses -> true
-            Session.losses > Session.wins -> false
-            else -> false
-        }
-        if (kira.isTunerEnabled) {
-            BowDuelTuner.report(win, 0)
-        }
-        Mouse.stopLeftAC()
-        val i = TimeUtils.setInterval(Mouse::stopLeftAC, 100, 100)
-        TimeUtils.setTimeout({
-            i?.cancel()
-            Mouse.stopTracking()
-            Movement.clearAll()
-            shotsFired = 0
-            burstCount = 0
-            evasionUntil = 0L
-            pearls = 1
-            lastPearl = 0L
-            forceStrafeUntil = 0L
-            shotPlannedUntil = 0L
-        }, RandomUtils.randomIntInRange(200, 400))
+    override fun onTick(player: EntityPlayer, opponent: EntityPlayer, distance: Float) {
+        if (!player.isSprinting) Movement.startSprinting()
+        if (pearl.isRunning) return
+        if (!Inventory.isHolding("bow")) Inventory.select("bow")
+        if (shouldEscape(distance)) return pearl.run { throwPearlAway() }
+
+        if (now() - shotAt >= params.shotPauseMs && Inventory.count("arrow") > 0) bow.shoot { shotAt = now() }
+        dodge(opponent)
+        if (player.onGround && !WorldUtils.isPathClear(player, 2f)) Movement.singleJump(RandomUtils.randomIntInRange(140, 220))
     }
 
-    override fun onTick() {
-        val p = mc.thePlayer ?: return
-        val opp = opponent() ?: return
-
-        if (!p.isSprinting) Movement.startSprinting()
-        Mouse.startTracking()
-        Mouse.stopLeftAC() // aucune attaque melee
-
-        val distance = EntityUtils.getDistanceNoY(p, opp)
-        val now = System.currentTimeMillis()
-
-        // Toujours garder l'arc en main
-        if (p.heldItem == null || !p.heldItem.unlocalizedName.lowercase().contains("bow")) {
-            Inventory.setInvItem("bow")
+    /** Sa flèche part vers là où j'allais : repartir aussitôt de l'autre côté la fait passer à côté. */
+    private fun dodge(opponent: EntityPlayer) {
+        val isDrawing = opponent.isUsingItem && opponent.heldItem?.item is ItemBow
+        val hasShot = opponentWasDrawing && !isDrawing
+        opponentWasDrawing = isDrawing
+        if (hasShot || now() >= nextFlipAt) {
+            side = side.opposite
+            nextFlipAt = now() + RandomUtils.randomIntInRange(1000, 2000)
         }
+        Strafe.towards(side)
+    }
 
-        // Anti-bloc : micro-saut si un bloc devant
-        if (WorldUtils.blockInFront(p, 2f, 0.5f) != Blocks.air && p.onGround && !Mouse.rClickDown) {
-            Movement.singleJump(RandomUtils.randomIntInRange(140, 220))
-        }
+    private fun shouldEscape(distance: Float): Boolean =
+        distance <= params.pearlEscapeDist && !bow.isBusy && now() - pearlAt > params.pearlCooldownMs && Inventory.has("pearl")
 
-        // Ne JAMAIS sauter pendant qu'on bande l'arc (précision)
-        if (Mouse.rClickDown) {
-            Movement.stopJumping()
-        }
-
-        // --------- PEARL (défensif : s'éloigner quand trop proche) ----------
-        if (pearls > 0 &&
-            (now - lastPearl) > pearlCooldown &&
-            distance <= pearlEscapeDist &&
-            !Mouse.isUsingProjectile() &&
-            !Mouse.rClickDown) {
-
-            lastPearl = now
-            Inventory.setInvItem("pearl")
-
-            // Pendant le lancer on “fuit” (le système de caméra du mod saura orienter à l’opposé)
-            Mouse.setRunningAway(true)
-            Mouse.setUsingProjectile(true)
-
-            val clickDur = RandomUtils.randomIntInRange(95, 125)
-            TimeUtils.setTimeout({
-                Mouse.rClick(clickDur)
-                TimeUtils.setTimeout({
-                    Mouse.setUsingProjectile(false)
-                    Mouse.setRunningAway(false)
-                    Inventory.setInvItem("bow")
-                    pearls--
-                }, RandomUtils.randomIntInRange(220, 320))
-            }, RandomUtils.randomIntInRange(70, 110))
-            return
-        }
-        // -------------------------------------------------------------------
-
-        // --------- ÉVASION ACTIVE après rafale ----------
-        val evading = now < evasionUntil
-        if (evading && !Mouse.rClickDown) {
-            // évitement : petits sauts + strafe latéral
-            Movement.startJumping()
-            if (now >= strafeFlipAt) {
-                strafeDir = -strafeDir
-                strafeFlipAt = now + RandomUtils.randomIntInRange(220, 360)
-            }
-        } else if (!evading && !Mouse.rClickDown) {
-            // Pas de saut pendant les phases calmes (sauf hop-shot)
-            Movement.stopJumping()
-        }
-        // -----------------------------------------------
-
-        // --------- Tir à l’arc orchestré : HOP puis SHOOT ----------
-        // 1) Si un tir est planifié, on le déclenche juste après le hop (full charge)
-        if (shotPlannedUntil != 0L && now >= shotPlannedUntil && !Mouse.isUsingProjectile()) {
-            shotPlannedUntil = 0L
-            useBowImmediateFull {
-                shotsFired++
-                lastShot = System.currentTimeMillis()
-                burstCount++
-
-                // Après 3–4 flèches consécutives -> courte phase d'évasion latérale
-                if (burstCount >= RandomUtils.randomIntInRange(burstMinShots, burstMaxShots)) {
-                    evasionUntil = lastShot + RandomUtils.randomIntInRange(900, 1200)
-                    strafeDir = if (RandomUtils.randomIntInRange(0, 1) == 1) 1 else -1
-                    strafeFlipAt = lastShot + RandomUtils.randomIntInRange(220, 360)
-                    burstCount = 0
-                }
-            }
-            return
-        }
-
-        // 2) Sinon, décider de lancer un hop-shot (alternance gauche/droite), puis shooter
-        if (!Mouse.isUsingProjectile() && (now - lastShot) > shotCooldownMs && shotPlannedUntil == 0L) {
-            val shootProb = when {
-                distance > 28f -> 100
-                distance > 20f -> 90
-                distance > 14f -> 75
-                distance > 10f -> 60
-                else           -> 40
-            }
-
-            if (RandomUtils.randomIntInRange(0, 99) < shootProb) {
-                // Hop latéral court (entre les tirs), pas pendant la charge
-                val hopDur = RandomUtils.randomIntInRange(150, 220)
-                forceStrafeDir = -forceStrafeDir
-                forceStrafeUntil = now + hopDur
-                Movement.singleJump(hopDur)
-
-                // Planifier le tir juste après le hop (stabilisation)
-                shotPlannedUntil = now + hopDur + RandomUtils.randomIntInRange(60, 90)
-                // Empêcher ré-entrée prématurée
-                lastShot = shotPlannedUntil
-                return
-            }
-        } else if ((now - lastShot) > (shotCooldownMs + 700)) {
-            // Si on ne tire pas depuis un moment, on casse la rafale
-            burstCount = 0
-        }
-        // ------------------------------------------------------------
-
-        // --------- Strafe / déplacement ----------
-        val movePriority = arrayListOf(0, 0)
-        var clear = false
-
-        val randomStrafe = when {
-            // Strafe forcé pendant hop-shot
-            now < forceStrafeUntil -> {
-                val w = 10
-                if (forceStrafeDir < 0) movePriority[0] += w else movePriority[1] += w
-                false
-            }
-            now < evasionUntil -> {
-                val w = if (distance > 18f) 9 else 7
-                if (strafeDir < 0) movePriority[0] += w else movePriority[1] += w
-                false
-            }
-            else -> {
-                // strafe “intelligent” face à la cible
-                val rotations = EntityUtils.getRotations(opp, p, false)
-                if (rotations != null && abs(rotations[0]) > 0.0f) {
-                    if (rotations[0] < 0) movePriority[1] += 3 else movePriority[0] += 3
-                }
-                true
-            }
-        }
-
-        // Rester à distance : ne jamais coller; pas de forward “gratuit”
-        Movement.stopForward()
-
-        handle(clear, randomStrafe, movePriority)
+    /** Dos à l'adversaire, un peu vers le haut : la perle retombe une trentaine de blocs plus loin. */
+    private suspend fun ScriptScope.throwPearlAway() {
+        pearlAt = now()
+        Inventory.select("pearl")
+        Aim.isFleeing = true
+        Aim.heldPitch = -RandomUtils.randomIntInRange(12, 22).toFloat()
+        waitUntil(700) { Aim.error <= 8f }
+        pause(40..80)
+        Mouse.rightClick(RandomUtils.randomIntInRange(95, 125))
+        pause(150..220)
+        Aim.isFleeing = false
+        Aim.heldPitch = null
+        Inventory.select("bow")
     }
 }

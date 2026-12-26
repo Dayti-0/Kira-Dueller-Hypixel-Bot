@@ -12,6 +12,7 @@ import best.spaghetcodes.kira.bot.player.Aim
 import best.spaghetcodes.kira.bot.player.Inventory
 import best.spaghetcodes.kira.bot.player.Mouse
 import best.spaghetcodes.kira.bot.player.Movement
+import best.spaghetcodes.kira.bot.player.Projectile
 import best.spaghetcodes.kira.bot.tuning.ParamValues
 import best.spaghetcodes.kira.utils.EntityUtils
 import best.spaghetcodes.kira.utils.RandomUtils
@@ -37,7 +38,6 @@ class Combo(match: Match, values: ParamValues) : Strategy(match) {
 
     private var jumpedAt = 0L
     private var side = Side.random()
-    private var nextFlipAt = 0L
 
     override fun onStart() {
         Aim.start()
@@ -61,7 +61,7 @@ class Combo(match: Match, values: ParamValues) : Strategy(match) {
             Movement.startForward()
         }
         jump(player, distance)
-        strafe(distance)
+        strafe(player, opponent, distance)
     }
 
     // --- Objets
@@ -128,11 +128,11 @@ class Combo(match: Match, values: ParamValues) : Strategy(match) {
         pearlAt = now()
         Mouse.releaseRight()
         Inventory.select("pearl")
-        Aim.leadsTarget = true
+        Aim.projectile = Projectile.ENDER_PEARL
         pause(aimMs)
         Mouse.rightClick(RandomUtils.randomIntInRange(100, 150))
         pause(250..300)
-        Aim.leadsTarget = false
+        Aim.projectile = null
         Inventory.select("sword")
     }
 
@@ -154,22 +154,10 @@ class Combo(match: Match, values: ParamValues) : Strategy(match) {
         }
     }
 
-    private fun strafe(distance: Float) {
-        if (distance < 2.6f) {
-            if (now() >= nextFlipAt) {
-                side = side.opposite
-                nextFlipAt = now() + when {
-                    distance < params.closeInnerThreshold -> params.closeInnerDelayMs
-                    distance < params.closeMidThreshold -> params.closeMidDelayMs
-                    else -> params.closeFarDelayMs
-                }
-            }
-            Strafe.towards(side)
-        } else if (distance < 4f && match.combo > 2) {
-            Strafe.towards(side)
-        } else {
-            Strafe.wander()
-        }
+    private fun strafe(player: EntityPlayer, opponent: EntityPlayer, distance: Float) {
+        if (distance >= 5f) return Strafe.wander()
+        side = Strafe.against(player, opponent, side)
+        Strafe.towards(side)
     }
 
     private companion object {

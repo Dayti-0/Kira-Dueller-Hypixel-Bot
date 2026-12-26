@@ -3,10 +3,7 @@
   "package": "best.spaghetcodes.kira.mixins",
   "refmap": "mixins.kira.refmap.json",
   "mixins": [
-    "MixinModList",
-    "MixinEffectRenderer",
-    "MixinLayerCape",
-    "MixinEntityRenderer"
+    "MixinModList"
   ],
   "injectors": {
     "defaultRequire": 1

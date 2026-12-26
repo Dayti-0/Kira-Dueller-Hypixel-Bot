@@ -2,8 +2,10 @@ package best.spaghetcodes.kira.bot.features
 
 import best.spaghetcodes.kira.bot.ScriptScope
 import best.spaghetcodes.kira.bot.pause
+import best.spaghetcodes.kira.bot.player.Aim
 import best.spaghetcodes.kira.bot.player.Inventory
 import best.spaghetcodes.kira.bot.player.Mouse
+import best.spaghetcodes.kira.bot.player.Movement
 import best.spaghetcodes.kira.bot.waitUntil
 import best.spaghetcodes.kira.core.mc
 import best.spaghetcodes.kira.utils.RandomUtils
@@ -15,7 +17,7 @@ import net.minecraft.potion.PotionEffect
 /** Potions reconnues à leurs effets : leur nom et leur numéro changent d'un kit à l'autre. */
 object Potions {
 
-    /** Case d'une potion qui a l'un de ces [effects], ou -1. [splash] : jetable ou à boire, peu importe si null. */
+    /** Case d'une potion qui a l'un de ces [effects], ou -1. [splash] : à jeter ou à boire, peu importe si null. */
     fun find(vararg effects: Potion, splash: Boolean? = null): Int = Inventory.find { stack ->
         (splash == null || ItemPotion.isSplash(stack.itemDamage) == splash) &&
             effectsOf(stack).any { effect -> effects.any { it.id == effect.potionID } }
@@ -35,6 +37,36 @@ suspend fun ScriptScope.throwPotion(select: () -> Boolean): Boolean {
     pause(160..240)
     Inventory.select("sword")
     return true
+}
+
+/**
+ * Jette à ses pieds la potion que [select] met en main. Si l'adversaire est à moins de
+ * [safeDistance] blocs, s'en éloigne d'abord, [retreatMaxMs] millisecondes au plus.
+ */
+suspend fun ScriptScope.splashAtFeet(
+    safeDistance: Float, retreatMaxMs: Int, distance: () -> Float, select: () -> Boolean
+): Boolean {
+    Movement.stopJumping()
+    if (distance() < safeDistance) {
+        Aim.isFleeing = true
+        Movement.startForward()
+        waitUntil(retreatMaxMs) { distance() >= safeDistance }
+        Aim.isFleeing = false
+    }
+    Movement.stopForward()
+    waitUntil(420) { mc.thePlayer?.onGround == true }
+    lookDown(70..80)
+    val isThrown = throwPotion(select)
+    Aim.heldPitch = null
+    Movement.startForward()
+    return isThrown
+}
+
+/** Baisse tout de suite la tête, et la garde baissée jusqu'à ce que [Aim.heldPitch] soit rendu. */
+fun lookDown(pitch: IntRange) {
+    val angle = RandomUtils.randomIntInRange(pitch).toFloat()
+    Aim.heldPitch = angle
+    mc.thePlayer?.rotationPitch = angle
 }
 
 /**

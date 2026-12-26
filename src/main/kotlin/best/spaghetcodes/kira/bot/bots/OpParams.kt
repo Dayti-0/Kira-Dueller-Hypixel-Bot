@@ -6,7 +6,6 @@ import best.spaghetcodes.kira.bot.tuning.paramSpace
 
 /** Réglages propres au mode OP, à part ceux de la canne. Distances en blocs, durées en millisecondes. */
 class OpParams(v: ParamValues) {
-    val longStrafeChance by v.int
     val feetSplashSafeDistance by v.float
     val feetSplashRetreatMaxMs by v.int
     val secondRegenGapDelayMs by v.int
@@ -14,7 +13,6 @@ class OpParams(v: ParamValues) {
     companion object {
 
         val OP = paramSpace("op_tuner.json") {
-            param("longStrafeChance", 10, 45, 5, 30)
             param("rodCdCloseMsBase", 300, 420, 20, 320)
             param("rodCdBiasMax", 1.05, 1.3, 0.03, 1.2)
             param("rodBanMeleeDist", 3.5, 4.5, 0.1, 4)

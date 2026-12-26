@@ -20,7 +20,6 @@ import best.spaghetcodes.kira.utils.RandomUtils
 import best.spaghetcodes.kira.utils.WorldUtils
 import net.minecraft.entity.player.EntityPlayer
 import kotlin.math.abs
-import kotlin.math.max
 
 /**
  * Façon de jouer Classic : canne à moyenne distance, arc de loin, épée au contact.
@@ -52,7 +51,6 @@ abstract class RodBowFighter(match: Match, values: ParamValues) : Strategy(match
     private var reactiveShotAt = 0L
 
     // Déplacement
-    private var pushForwardUntil = 0L
     private val burstStrafe = BurstStrafe(params.closeBurstWindow, params.closeBurstFlip, params.closeHoldWindow)
     private var strafeChangedAt = 0L
 
@@ -80,7 +78,6 @@ abstract class RodBowFighter(match: Match, values: ParamValues) : Strategy(match
     protected fun startFight() {
         val now = now()
         fightStartedAt = now
-        Aim.bowPitchBias = params.bowAimPitchBias
         Aim.start()
         Movement.startForward()
         Mouse.startClicking()
@@ -91,15 +88,7 @@ abstract class RodBowFighter(match: Match, values: ParamValues) : Strategy(match
         openFrom = now() + RandomUtils.randomIntInRange(700, 1100)
     }
 
-    override fun onHitLanded() {
-        Movement.wTap(100)
-        pushForwardUntil = now() + RandomUtils.randomIntInRange(params.forwardStick)
-        after(80) {
-            Movement.startForward()
-            Movement.startSprinting()
-        }
-        if (match.combo > 3) Movement.clearLeftRight()
-    }
+    override fun onHitLanded() = Movement.wTap(100)
 
     override fun onTick(player: EntityPlayer, opponent: EntityPlayer, distance: Float) {
         if (!isReady(player)) return
@@ -114,7 +103,7 @@ abstract class RodBowFighter(match: Match, values: ParamValues) : Strategy(match
         if (player.hurtTime > 0) hurtAt = now
 
         jumpOverBlock(player, distance)
-        moveForward(now, distance)
+        Movement.startForward()
         if (distance < 1.5f && !isBusy() && !Inventory.isHolding("sword")) Inventory.select("sword")
         if (bow.isDrawing && distance < params.bowCancelCloseDist) bow.cancel()
         updateParry(player, distance)
@@ -123,20 +112,11 @@ abstract class RodBowFighter(match: Match, values: ParamValues) : Strategy(match
         if (rod.tryCast(player, opponent, distance, isBowThreat)) return
         val turnsAway = EntityUtils.entityFacingAway(player, opponent)
         if (tryBow(player, distance, turnsAway)) return
-        strafe(player, distance, turnsAway)
+        strafe(player, opponent, distance, turnsAway)
     }
 
     /** Un projectile est en route : ni canne, ni arc, ni parade pour l'instant. */
-    protected fun isBusy(): Boolean = Aim.leadsTarget || rod.isBusy
-
-    private fun moveForward(now: Long, distance: Float) {
-        val approaching = match.previousDistance > 0f && match.previousDistance - distance >= 0.15f
-        val pushedBack = match.previousDistance > 0f && distance - match.previousDistance > 0.6f
-        if (pushedBack) pushForwardUntil = max(pushForwardUntil, now + 200)
-
-        val tooClose = distance < 0.75f || (distance < 2.4f && match.combo >= 2 && approaching)
-        if (tooClose && now >= pushForwardUntil) Movement.stopForward() else Movement.startForward()
-    }
+    protected fun isBusy(): Boolean = bow.isBusy || rod.isBusy
 
     // --- Parade
 
@@ -193,15 +173,13 @@ abstract class RodBowFighter(match: Match, values: ParamValues) : Strategy(match
 
     // --- Pas de côté
 
-    private fun strafe(player: EntityPlayer, distance: Float, turnsAway: Boolean) {
+    private fun strafe(player: EntityPlayer, opponent: EntityPlayer, distance: Float, turnsAway: Boolean) {
         when {
             parry.isActive -> Strafe.towards(parry.side)
             turnsAway -> Strafe.towards(Side.left(WorldUtils.leftOrRightToPoint(player, WorldUtils.CENTER)))
-            distance < 2.6f -> {
-                burstStrafe.update()
+            distance < 5f -> {
+                if (distance < 2f) burstStrafe.update() else burstStrafe.side = Strafe.against(player, opponent, burstStrafe.side)
                 Strafe.towards(burstStrafe.side)
-                Movement.startForward()
-                Movement.startSprinting()
             }
             else -> {
                 updateMidStrafe(distance)

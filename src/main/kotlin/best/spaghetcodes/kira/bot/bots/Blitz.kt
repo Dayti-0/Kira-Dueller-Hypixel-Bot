@@ -1,204 +1,155 @@
 package best.spaghetcodes.kira.bot.bots
 
-import best.spaghetcodes.kira.bot.BotBase
-import best.spaghetcodes.kira.bot.Session
-import best.spaghetcodes.kira.bot.features.MovePriority
-import best.spaghetcodes.kira.bot.player.Combat
+import best.spaghetcodes.kira.bot.Bot
+import best.spaghetcodes.kira.bot.Match
+import best.spaghetcodes.kira.bot.Script
+import best.spaghetcodes.kira.bot.ScriptScope
+import best.spaghetcodes.kira.bot.Strategy
+import best.spaghetcodes.kira.bot.features.BowShooter
+import best.spaghetcodes.kira.bot.features.OpponentWatch
+import best.spaghetcodes.kira.bot.features.Potions
+import best.spaghetcodes.kira.bot.features.RodParams
+import best.spaghetcodes.kira.bot.features.RodTactics
+import best.spaghetcodes.kira.bot.features.Side
+import best.spaghetcodes.kira.bot.features.Strafe
+import best.spaghetcodes.kira.bot.features.consume
+import best.spaghetcodes.kira.bot.features.splashAtFeet
+import best.spaghetcodes.kira.bot.features.throwPotion
+import best.spaghetcodes.kira.bot.player.Aim
 import best.spaghetcodes.kira.bot.player.Inventory
 import best.spaghetcodes.kira.bot.player.Mouse
 import best.spaghetcodes.kira.bot.player.Movement
-import best.spaghetcodes.kira.bot.tuning.BlitzTuner
-import best.spaghetcodes.kira.kira
-import best.spaghetcodes.kira.utils.*
-import net.minecraft.init.Blocks
-import net.minecraft.util.Vec3
+import best.spaghetcodes.kira.bot.tuning.ParamValues
+import best.spaghetcodes.kira.utils.EntityUtils
+import best.spaghetcodes.kira.utils.RandomUtils
+import best.spaghetcodes.kira.utils.WorldUtils
+import net.minecraft.entity.player.EntityPlayer
+import net.minecraft.potion.Potion
 
-class Blitz : BotBase("/play duels_blitz_duel"), MovePriority {
+/**
+ * Blitz : le contenu de la barre dépend du kit choisi par le joueur.
+ *
+ * Se bat à l'épée comme ailleurs, et se sert de ce qu'il trouve : arc de loin, canne à moyenne
+ * distance, potions reconnues à leur effet, pommes en or.
+ */
+class Blitz(match: Match, values: ParamValues) : Strategy(match) {
 
-    override fun getName(): String = "Blitz"
+    private val params = BlitzParams(values)
+    private val opponentWatch = OpponentWatch(stillStep = 0.014, stillCount = 10, slowStep = 0.08, slowCount = 3)
+    private val bow = BowShooter()
+    private val rod = RodTactics(RodParams(values), opponentWatch, bow)
 
-    init {
-        setStatKeys(
-            mapOf(
-                "wins" to "player.stats.Duels.blitz_duel_wins",
-                "losses" to "player.stats.Duels.blitz_duel_losses",
-                "ws" to "player.stats.Duels.current_blitz_winstreak",
-            )
-        )
-    }
+    /** Potion ou repas : un seul à la fois, et sans frapper pendant ce temps. */
+    private val action = Script()
+    private var actionAt = 0L
+    private var shotAt = 0L
+    private var side = Side.random()
 
-    private var tapping = false
-    private var lastKitSwitch = 0L
-    private var kitSwitchCooldown = 3000L
-    private var jumpAggroDist = 3.0f
-    private var stopForwardDist = 1.2f
-    private var stopForwardComboDist = 2.5f
-    private var potionHpThreshold = 15f
-    private var potionUseChance = 30
-
-    private fun applyParams(params: BlitzTuner.BlitzParams) {
-        jumpAggroDist = params.jumpAggroDist
-        stopForwardDist = params.stopForwardDist
-        stopForwardComboDist = params.stopForwardComboDist
-        kitSwitchCooldown = params.kitSwitchCooldownMs
-        potionHpThreshold = params.potionHpThreshold
-        potionUseChance = params.potionUseChance
-    }
-
-    override fun onGameStart() {
-        val params = if (kira.isTunerEnabled) {
-            try {
-                BlitzTuner.pickParams()
-            } catch (_: Throwable) {
-                BlitzTuner.defaults()
-            }
-        } else {
-            BlitzTuner.defaults()
-        }
-        applyParams(params)
-        Mouse.startTracking()
-        Movement.startSprinting()
+    override fun onStart() {
+        Aim.start()
+        Mouse.startClicking()
         Movement.startForward()
-        Movement.startJumping()
-        if (kira.config?.kiraHit == true) {
-            Mouse.startLeftAC()
-        } else {
-            Mouse.stopLeftAC()
-        }
-
-        lastKitSwitch = 0L
-
-        // Équiper l'épée au début
-        Inventory.setInvItem("sword")
+        Movement.startSprinting()
+        Inventory.select("sword")
     }
 
-    override fun onGameEnd() {
-        val win = when {
-            Session.wins > Session.losses -> true
-            Session.losses > Session.wins -> false
-            else -> false
+    override fun onHitLanded() = Movement.wTap(100)
+
+    override fun onTick(player: EntityPlayer, opponent: EntityPlayer, distance: Float) {
+        opponentWatch.update(opponent)
+        rod.observe(opponent, distance)
+        if (!player.isSprinting) Movement.startSprinting()
+        if (action.isRunning) {
+            Mouse.stopClicking()
+            Strafe.stop()
+            return
         }
-        if (kira.isTunerEnabled) {
-            BlitzTuner.report(win, 0)
+
+        Mouse.startClicking()
+        if (!areHandsTaken()) {
+            if (!Inventory.isHolding("sword")) Inventory.select("sword")
+            if (now() - actionAt > ACTION_PAUSE_MS && useItem(player, distance)) return
         }
-        Mouse.stopLeftAC()
-        val i = TimeUtils.setInterval(Mouse::stopLeftAC, 100, 100)
-        TimeUtils.setTimeout({
-            i?.cancel()
-            Mouse.stopTracking()
-            Movement.clearAll()
-            Combat.stopRandomStrafe()
-            tapping = false
-        }, RandomUtils.randomIntInRange(200, 400))
+        jump(player, distance)
+        moveForward(distance)
+        if (bow.isDrawing && distance < BOW_MIN_DISTANCE) bow.cancel()
+        if (rod.tryCast(player, opponent, distance, opponentWatch.isAiming)) return
+        if (canShoot(player, opponent, distance)) return bow.shoot { shotAt = now() }
+        strafe(player, opponent, distance)
     }
 
-    override fun onAttack() {
-        ChatUtils.info("W-Tap 100")
-        Combat.wTap(100)
-        tapping = true
-        TimeUtils.setTimeout({ tapping = false }, 100)
-        if (combo >= 3) Movement.clearLeftRight()
+    private fun areHandsTaken(): Boolean =
+        bow.isBusy || rod.isBusy || (Mouse.isRightDown && !Bot.isBlocking)
+
+    // --- Objets du kit
+
+    /** Se soigne, se renforce ou affaiblit l'adversaire si c'est le moment. Vrai si un geste commence. */
+    private fun useItem(player: EntityPlayer, distance: Float): Boolean {
+        val isHurt = player.health < params.healHealth
+        val wanted = (if (isHurt) HEALING else emptyList()) + (if (distance > SAFE_DISTANCE) BOOSTS else emptyList())
+        val effect = wanted.firstOrNull { !player.isPotionActive(it) && Potions.find(it) >= 0 }
+        when {
+            effect != null && Potions.find(effect, splash = true) >= 0 -> act {
+                splashAtFeet(SAFE_DISTANCE, 800, ::distanceToOpponent) { Inventory.selectSlot(Potions.find(effect, splash = true)) }
+            }
+            effect != null && distance > SAFE_DISTANCE -> act { consume { Inventory.selectSlot(Potions.find(effect)) } }
+            isHurt && Inventory.has("appleGold") -> act {
+                Movement.stopForward()
+                Movement.startBackward()
+                consume { Inventory.select("appleGold") }
+                Movement.stopBackward()
+                Movement.startForward()
+            }
+            distance in 3f..6f && Potions.find(*HARMFUL, splash = true) >= 0 -> act {
+                throwPotion { Inventory.selectSlot(Potions.find(*HARMFUL, splash = true)) }
+            }
+            else -> return false
+        }
+        return true
     }
 
-    override fun onTick() {
-        val p = mc.thePlayer ?: return
-        val opp = opponent() ?: return
+    private fun act(gesture: suspend ScriptScope.() -> Unit) = action.run {
+        gesture()
+        actionAt = now()
+    }
 
-        if (!p.isSprinting) Movement.startSprinting()
-        Mouse.startTracking()
-        if (kira.config?.kiraHit == true) {
-            Mouse.startLeftAC()
-        } else {
-            Mouse.stopLeftAC()
-        }
+    private fun canShoot(player: EntityPlayer, opponent: EntityPlayer, distance: Float): Boolean =
+        distance in BOW_START_DISTANCE..35f && !areHandsTaken() && now() - shotAt > 400 &&
+            Inventory.has("bow") && Inventory.count("arrow") > 0 && player.canEntityBeSeen(opponent)
 
-        val distance = EntityUtils.getDistanceNoY(p, opp)
-        val now = System.currentTimeMillis()
+    // --- Déplacement
 
-        // Sauts (Blitz un peu plus agressif)
-        if (distance > jumpAggroDist) {
-            Movement.startJumping()
-        } else {
-            Movement.stopJumping()
-        }
+    private fun jump(player: EntityPlayer, distance: Float) {
+        if (distance > params.jumpAggroDist && !bow.isBusy) Movement.startJumping() else Movement.stopJumping()
+        if (player.onGround && !WorldUtils.isPathClear(player, 2f)) Movement.singleJump(RandomUtils.randomIntInRange(150, 250))
+    }
 
-        // Éviter les obstacles
-        if (WorldUtils.blockInFront(p, 2f, 0.5f) != Blocks.air && p.onGround) {
-            Movement.singleJump(RandomUtils.randomIntInRange(150, 250))
-        }
+    private fun moveForward(distance: Float) {
+        val isTooClose = distance < params.stopForwardDist || (distance < params.stopForwardComboDist && match.combo >= 1)
+        if (isTooClose) Movement.stopForward() else Movement.startForward()
+    }
 
-        // Avancer / reculer
-        if (distance < stopForwardDist || (distance < stopForwardComboDist && combo >= 1)) {
-            Movement.stopForward()
-        } else if (!tapping) {
-            Movement.startForward()
-        }
-
-        // Gestion d’objets/kits (Blitz)
-        if ((now - lastKitSwitch) > kitSwitchCooldown) {
-            when {
-                distance > 8f -> {
-                    // Essayer arc/proj à longue distance
-                    if (Inventory.setInvItem("bow")) {
-                        lastKitSwitch = now
-                    }
-                }
-                distance < 3f -> {
-                    // S'assurer d'avoir l'épée au cac
-                    if (p.heldItem?.unlocalizedName?.lowercase()?.contains("sword") != true) {
-                        Inventory.setInvItem("sword")
-                        lastKitSwitch = now
-                    }
-                }
-                else -> {
-                    // Distance moyenne : objets spéciaux/potions si présents
-                    if (Inventory.hasItem("potion")) {
-                        if (p.health < potionHpThreshold && RandomUtils.randomIntInRange(0, 100) < potionUseChance) {
-                            Inventory.setInvItem("potion")
-                            TimeUtils.setTimeout({
-                                Mouse.rClick(RandomUtils.randomIntInRange(80, 120))
-                                TimeUtils.setTimeout({
-                                    Inventory.setInvItem("sword")
-                                }, RandomUtils.randomIntInRange(200, 300))
-                            }, RandomUtils.randomIntInRange(100, 200))
-                            lastKitSwitch = now
-                        }
-                    }
-                }
+    private fun strafe(player: EntityPlayer, opponent: EntityPlayer, distance: Float) {
+        when {
+            EntityUtils.entityFacingAway(player, opponent) ->
+                Strafe.towards(Side.left(WorldUtils.leftOrRightToPoint(player, WorldUtils.CENTER)))
+            distance < 8f -> {
+                side = Strafe.against(player, opponent, side)
+                Strafe.towards(side)
             }
+            else -> Strafe.wander()
         }
+    }
 
-        // Strafe (Blitz plus agressif)
-        val movePriority = arrayListOf(0, 0)
-        var clear = false
-        var randomStrafe = false
+    private companion object {
+        val HEALING = listOf(Potion.heal, Potion.regeneration)
+        val BOOSTS = listOf(Potion.damageBoost, Potion.moveSpeed, Potion.resistance)
+        val HARMFUL = arrayOf(Potion.harm, Potion.poison, Potion.weakness, Potion.moveSlowdown)
 
-        if (EntityUtils.entityFacingAway(p, opp)) {
-            if (WorldUtils.leftOrRightToPoint(p, Vec3(0.0, 0.0, 0.0))) {
-                movePriority[0] += 4
-            } else {
-                movePriority[1] += 4
-            }
-        } else {
-            when {
-                distance < 3f -> {
-                    val rotations = EntityUtils.getRotations(opp, p, false)
-                    if (rotations != null) {
-                        if (rotations[0] < 0) movePriority[1] += 6 else movePriority[0] += 6
-                    }
-                }
-                distance < 8f -> {
-                    val rotations = EntityUtils.getRotations(opp, p, false)
-                    if (rotations != null) {
-                        if (rotations[0] < 0) movePriority[1] += 4 else movePriority[0] += 4
-                    }
-                }
-                else -> {
-                    randomStrafe = true
-                }
-            }
-        }
-
-        handle(clear, randomStrafe, movePriority)
+        /** Assez loin pour boire ou jeter une potion à ses pieds sans être dérangé. */
+        const val SAFE_DISTANCE = 6f
+        const val BOW_START_DISTANCE = 10f
+        const val BOW_MIN_DISTANCE = 6f
+        const val ACTION_PAUSE_MS = 1500L
     }
 }
