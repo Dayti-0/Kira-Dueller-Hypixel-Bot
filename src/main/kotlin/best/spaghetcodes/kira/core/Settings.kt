@@ -15,6 +15,7 @@ interface Settings {
     var enableTuner: Boolean
     var lobbyMovement: Boolean
     var winSneak: Boolean
+    var tauntSneak: Boolean
     var antiDetection: Boolean
     var boxingFish: Boolean
 
@@ -137,6 +138,7 @@ open class DefaultSettings : Settings {
     override var enableTuner = true
     override var lobbyMovement = true
     override var winSneak = false
+    override var tauntSneak = true
     override var antiDetection = false
     override var boxingFish = false
 

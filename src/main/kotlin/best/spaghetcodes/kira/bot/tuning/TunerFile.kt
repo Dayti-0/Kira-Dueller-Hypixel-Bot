@@ -33,22 +33,8 @@ internal object TunerFile {
     /** Poids maximal, en parties, de tout ce qu'un ancien fichier dit d'un réglage. */
     private const val MAX_OLD_GAMES = 30.0
 
-    fun read(file: File): SavedTuner? {
-        val text = try {
-            if (!file.exists()) return null
-            file.readText()
-        } catch (e: IOException) {
-            KiraLog.error("Lecture de ${file.name} impossible", e)
-            return null
-        }
-        if (text.isBlank()) return null
-        return try {
-            val root = JsonParser().parse(text).asJsonObject
-            if (root["version"].asInt == VERSION) parse(root) else parseOld(root).also { SafeFiles.keepCopy(file) }
-        } catch (_: RuntimeException) {
-            SafeFiles.setAside(file)
-            null
-        }
+    fun read(file: File): SavedTuner? = readJson(file) { root ->
+        if (root["version"].asInt == VERSION) parse(root) else parseOld(root).also { SafeFiles.keepCopy(file) }
     }
 
     fun toJson(saved: SavedTuner): String {
@@ -110,4 +96,22 @@ internal object TunerFile {
 
     private fun oldResult(entry: JsonObject) =
         SavedResult(entry["value"].asDouble, entry["plays"].asDouble, entry["totalReward"].asDouble)
+}
+
+/** Lit un fichier de l'apprentissage. Rend null s'il n'y en a pas, ou s'il est illisible : il est alors mis de côté. */
+internal fun <T> readJson(file: File, parse: (JsonObject) -> T): T? {
+    val text = try {
+        if (!file.exists()) return null
+        file.readText()
+    } catch (e: IOException) {
+        KiraLog.error("Lecture de ${file.name} impossible", e)
+        return null
+    }
+    if (text.isBlank()) return null
+    return try {
+        parse(JsonParser().parse(text).asJsonObject)
+    } catch (_: RuntimeException) {
+        SafeFiles.setAside(file)
+        null
+    }
 }

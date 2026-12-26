@@ -109,7 +109,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [menu, epee, duels-1, duels-2, enchainement, options, reconnexion, limites]
+        part: [menu, epee, duels-1, duels-2, situations-1, situations-2, enchainement, options, reconnexion, limites]
 
     steps:
       - name: Récupérer le code

@@ -5,6 +5,7 @@ import best.spaghetcodes.kira.bot.Match
 import best.spaghetcodes.kira.bot.Script
 import best.spaghetcodes.kira.bot.ScriptScope
 import best.spaghetcodes.kira.bot.Strategy
+import best.spaghetcodes.kira.bot.features.ArrowDodge
 import best.spaghetcodes.kira.bot.features.BowShooter
 import best.spaghetcodes.kira.bot.features.OpponentWatch
 import best.spaghetcodes.kira.bot.features.Potions
@@ -21,7 +22,6 @@ import best.spaghetcodes.kira.bot.player.Mouse
 import best.spaghetcodes.kira.bot.player.Movement
 import best.spaghetcodes.kira.bot.tuning.ParamValues
 import best.spaghetcodes.kira.utils.EntityUtils
-import best.spaghetcodes.kira.utils.RandomUtils
 import best.spaghetcodes.kira.utils.WorldUtils
 import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.potion.Potion
@@ -38,6 +38,7 @@ class Blitz(match: Match, values: ParamValues) : Strategy(match) {
     private val opponentWatch = OpponentWatch(stillStep = 0.014, stillCount = 10, slowStep = 0.08, slowCount = 3)
     private val bow = BowShooter()
     private val rod = RodTactics(RodParams(values), opponentWatch, bow)
+    private val arrowDodge = ArrowDodge(bow)
 
     /** Potion ou repas : un seul à la fois, et sans frapper pendant ce temps. */
     private val action = Script()
@@ -52,6 +53,8 @@ class Blitz(match: Match, values: ParamValues) : Strategy(match) {
         Inventory.select("sword")
     }
 
+    override fun onSearch(player: EntityPlayer) = Movement.startJumping()
+
     override fun onHitLanded() = Movement.wTap(100)
 
     override fun onTick(player: EntityPlayer, opponent: EntityPlayer, distance: Float) {
@@ -65,11 +68,12 @@ class Blitz(match: Match, values: ParamValues) : Strategy(match) {
         }
 
         Mouse.startClicking()
+        if (!rod.isBusy && arrowDodge.tick(player, distance)) return
         if (!areHandsTaken()) {
             if (!Inventory.isHolding("sword")) Inventory.select("sword")
             if (now() - actionAt > ACTION_PAUSE_MS && useItem(player, distance)) return
         }
-        jump(player, distance)
+        jump(distance)
         moveForward(distance)
         if (bow.isDrawing && distance < BOW_MIN_DISTANCE) bow.cancel()
         if (rod.tryCast(player, opponent, distance, opponentWatch.isAiming)) return
@@ -118,9 +122,8 @@ class Blitz(match: Match, values: ParamValues) : Strategy(match) {
 
     // --- Déplacement
 
-    private fun jump(player: EntityPlayer, distance: Float) {
+    private fun jump(distance: Float) {
         if (distance > params.jumpAggroDist && !bow.isBusy) Movement.startJumping() else Movement.stopJumping()
-        if (player.onGround && !WorldUtils.isPathClear(player, 2f)) Movement.singleJump(RandomUtils.randomIntInRange(150, 250))
     }
 
     private fun moveForward(distance: Float) {

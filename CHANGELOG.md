@@ -15,6 +15,7 @@ Le mod est réécrit : nouveau menu, nouveau moteur de combat, nouvel apprentiss
 - **Menu.** Sept pages au lieu de trois onglets, avec une recherche, une explication pour chaque réglage et un bouton pour revenir à la valeur d'origine. Net à toutes les tailles d'écran.
 - **Statistiques.** Évolution du taux de victoire, résultats par mode et historique, pour la session ou depuis le début. Vos propres duels peuvent être comptés à part.
 - **Apprentissage.** Une page montre ce que le bot préfère désormais aux réglages d'origine, et à quel point il en est sûr.
+- **Visée à l'arc.** Le bot regarde où passent ses flèches et corrige tout seul sa visée, selon la distance. Ce qu'il apprend dans un mode sert dans tous les autres.
 - **Diagnostic.** Le mod vérifie ce qui empêche le plus souvent le bot de marcher, et prépare un rapport à copier.
 - **Affichage en jeu.** Il se déplace à la souris, change de taille et peut n'afficher que l'essentiel.
 - **Commande `/kira`.** Elle sait aussi démarrer ou arrêter le bot, choisir un mode et donner les résultats.
@@ -26,6 +27,10 @@ Le mod est réécrit : nouveau menu, nouveau moteur de combat, nouvel apprentiss
 ### Combat
 
 - La canne, l'arc et les perles suivent la trajectoire calculée par Minecraft et visent là où l'adversaire sera. Avant, un lancer de canne sur deux était perdu, et les flèches tombaient trop court au-delà de 27 blocs environ.
+- Les flèches ne passent plus sous les pieds d'un adversaire qui saute.
+- De loin, le bot esquive les flèches : il se tourne sur le côté, saute en courant, puis revient sur l'adversaire. Avant, il parait en se décalant à peine. À moins de 14 blocs, il ne se détourne pas.
+- Le bot saute les marches dans tous les modes, même quand l'adversaire n'est pas encore visible. Il restait bloqué devant.
+- Quand l'adversaire s'éloigne pour se soigner, le bot le nargue parfois en s'accroupissant. Se coupe dans le menu.
 - La relance du sprint après un coup (W-tap) a enfin lieu. Elle était annulée au tick suivant.
 - De près, le bot court droit sur l'adversaire. Il se décalait sans arrêt, ce qui lui faisait rater des coups.
 - **OP** : la seconde potion de régénération est gardée pour quand la vie baisse. Le bot ne reste plus immobile quand l'adversaire mange.

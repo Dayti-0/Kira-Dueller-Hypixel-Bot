@@ -32,7 +32,7 @@ flowchart LR
 |---|---|
 | `bot` | `Bot`, le suivi de la partie et ce qu'il faut pour écrire une stratégie |
 | `bot.bots` | Les huit stratégies, et les réglages de chacune |
-| `bot.features` | Les gestes communs à plusieurs modes : canne, arc, potions, pas de côté, parade |
+| `bot.features` | Les gestes communs à plusieurs modes : canne, arc, potions, pas de côté, parade, esquive des flèches |
 | `bot.player` | Ce qui agit sur le joueur : regard, clics, touches, inventaire |
 | `bot.control` | Ce qui se passe entre deux combats, et les options qui s'ajoutent à toutes les stratégies |
 | `bot.chat` | La lecture des messages d'Hypixel |
@@ -116,6 +116,8 @@ param("pearlEscapeDist", 15, 28, 0.5, 20)
 
 La note d'une partie va de 0 à 1 : le résultat compte pour 70 %, la part des coups donnés pour 30 %. Une seule partie ne dit presque rien, il en faut plusieurs centaines pour confirmer un réglage. La page « Apprentissage » affiche cette certitude.
 
+La visée à l'arc s'apprend autrement, car chaque flèche en dit long. `ArrowWatch` refait le vol de chaque flèche du bot et note où elle est passée par rapport à l'adversaire. `BowCalibration` en déduit de combien il aurait fallu viser plus haut et plus en avant, et fait la moyenne des flèches tirées à peu près d'aussi loin. Cette correction s'ajoute au calcul de `Projectile`, dans tous les modes.
+
 ## L'interface
 
 Le menu ne dépend ni de Minecraft ni d'OpenGL jusqu'au tout dernier moment, ce qui permet de le tester et d'en faire des images sans lancer le jeu.
@@ -152,7 +154,7 @@ Les tests vérifient qu'aucune de ces étapes n'est oubliée.
 | **Images du menu** | Chaque page est dessinée dans `build/previews` | `PreviewTest` |
 | **Essai en jeu** | Le mod dans un vrai Minecraft 1.8.9 avec Forge | `src/gameTest`, à chaque pull request |
 
-L'essai en jeu installe un second mod, `kira-essai`, jamais livré. `FakeHypixel` répond aux mêmes commandes qu'Hypixel sur le serveur intégré du jeu, avec les mêmes phrases dans le chat. `Rival` est l'adversaire. `RemoteServer` est un serveur distant qui coupe la connexion, annonce un redémarrage ou bannit le joueur, pour vérifier que le bot revient, ou qu'il s'arrête. `Scenario` se sert de Kira comme un joueur, avec un vrai clavier et une vraie souris, joue un duel dans chaque mode, et compare le menu affiché par la carte graphique à celui attendu. En ligne, il est découpé en huit parties qui tournent en même temps, chacune dans son propre Minecraft.
+L'essai en jeu installe un second mod, `kira-essai`, jamais livré. `FakeHypixel` répond aux mêmes commandes qu'Hypixel sur le serveur intégré du jeu, avec les mêmes phrases dans le chat. `Rival` est l'adversaire. `RemoteServer` est un serveur distant qui coupe la connexion, annonce un redémarrage ou bannit le joueur, pour vérifier que le bot revient, ou qu'il s'arrête. `Scenario` se sert de Kira comme un joueur, avec un vrai clavier et une vraie souris, joue un duel dans chaque mode, et compare le menu affiché par la carte graphique à celui attendu. Une `Scene` provoque une situation précise, comme une marche à franchir ou des flèches à esquiver. En ligne, l'essai est découpé en dix parties qui tournent en même temps, chacune dans son propre Minecraft.
 
 Il ne remplace pas une partie sur Hypixel : l'adversaire est simple, il n'y a pas de latence, et rien n'y imite l'anti-triche.
 

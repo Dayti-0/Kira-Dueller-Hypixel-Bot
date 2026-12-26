@@ -2,13 +2,19 @@ package best.spaghetcodes.kira.gametest
 
 import best.spaghetcodes.kira.gametest.Fighter.Point
 import com.mojang.authlib.GameProfile
+import net.minecraft.enchantment.Enchantment
 import net.minecraft.entity.player.EntityPlayerMP
+import net.minecraft.init.Items
+import net.minecraft.item.Item
 import net.minecraft.item.ItemBow
+import net.minecraft.item.ItemStack
 import net.minecraft.network.EnumPacketDirection
 import net.minecraft.network.NetHandlerPlayServer
 import net.minecraft.network.NetworkManager
 import net.minecraft.network.Packet
 import net.minecraft.network.play.server.S12PacketEntityVelocity
+import net.minecraft.potion.Potion
+import net.minecraft.potion.PotionEffect
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.management.ItemInWorldManager
 import net.minecraft.util.DamageSource
@@ -16,16 +22,25 @@ import net.minecraft.util.Vec3
 import net.minecraft.world.WorldServer
 import java.util.Random
 import java.util.UUID
+import kotlin.math.atan2
+import kotlin.math.hypot
 
 /**
  * L'adversaire : un vrai joueur du point de vue du serveur, mais sans personne derrière. [Fighter] décide
- * de ses gestes, et il tire s'il a un arc en main.
+ * de ses gestes, et il tire s'il a un arc en main. Dans une [Scene], il s'en tient à son rôle.
  */
-class Rival(room: WorldServer) : EntityPlayerMP(
+class Rival(room: WorldServer, private val rules: Rules, private val scene: Scene?) : EntityPlayerMP(
     MinecraftServer.getServer(), room, GameProfile(UUID.randomUUID(), NAME), ItemInWorldManager(room)
 ) {
     /** Le joueur à combattre, ou null pour rester immobile. */
     var target: EntityPlayerMP? = null
+
+    /** Fois où il a pris la fuite. */
+    @Volatile var retreats = 0
+        private set
+
+    private var refuge: Vec3? = null
+    private var meal = 0
 
     private val random = Random()
     private val fighter = Fighter(random)
@@ -58,7 +73,11 @@ class Rival(room: WorldServer) : EntityPlayerMP(
         motionY = current.yCoord
         motionZ = current.zCoord
         val target = target
-        if (target == null) rest() else fight(target)
+        when {
+            target == null -> rest()
+            scene == Scene.RUNNER -> runAway(target)
+            else -> fight(target)
+        }
         onUpdateEntity()
         // Le serveur ne connaît pas la vitesse d'un joueur : le recul d'un coup part toujours de zéro
         motion = Vec3(motionX, motionY, motionZ)
@@ -71,14 +90,54 @@ class Rival(room: WorldServer) : EntityPlayerMP(
         super.attackEntityFrom(source, if (amount == 0f) HARMLESS_DAMAGE else amount)
 
     private fun rest() {
+        stand()
+        if (isUsingItem) clearItemInUse()
+    }
+
+    private fun stand() {
         moveForward = 0f
         moveStrafing = 0f
         setJumping(false)
         isSprinting = false
-        if (isUsingItem) clearItemInUse()
     }
 
+    /** S'enfuit dès que [target] est au contact, mange une fois loin, puis revient. */
+    private fun runAway(target: EntityPlayerMP) {
+        val distance = getDistanceToEntity(target)
+        val goal = refuge
+        when {
+            meal > 0 -> {
+                stand()
+                if (!isUsingItem) setItemInUse(hold(Items.golden_apple), MEAL_TICKS)
+                if (--meal == 0) hold(Items.iron_sword)
+            }
+            goal == null -> {
+                fight(target)
+                if (distance < 3.5f) {
+                    refuge = rules.farEnd(target)
+                    retreats++
+                    addPotionEffect(PotionEffect(Potion.moveSpeed.id, 200, 2))
+                }
+            }
+            distance > 13 || hypot(goal.xCoord - posX, goal.zCoord - posZ) < 2 -> {
+                refuge = null
+                meal = MEAL_TICKS
+            }
+            else -> {
+                rotationYaw = Math.toDegrees(atan2(goal.zCoord - posZ, goal.xCoord - posX)).toFloat() - 90f
+                rotationYawHead = rotationYaw
+                moveForward = 1f
+                moveStrafing = 0f
+                isSprinting = true
+                setJumping(false)
+            }
+        }
+    }
+
+    private fun hold(item: Item): ItemStack = ItemStack(item).also { inventory.setInventorySlotContents(inventory.currentItem, it) }
+
     private fun fight(target: EntityPlayerMP) {
+        if (scene == Scene.ARCHER && heldItem?.item !is ItemBow) hold(Items.bow).addEnchantment(Enchantment.infinity, 1)
         val hasBow = heldItem?.item is ItemBow
         val me = Point(posX, posY, posZ)
         fighter.tick(me, Point(target.posX, target.posY, target.posZ), keepsAway = hasBow, isSlowed = isUsingItem)
@@ -92,6 +151,10 @@ class Rival(room: WorldServer) : EntityPlayerMP(
         moveStrafing = fighter.strafe * pace
         isSprinting = fighter.isSprinting
         setJumping(isCollidedHorizontally || hasBow && random.nextInt(12) == 0)
+        if (scene == Scene.ARCHER) {
+            moveForward = 0f
+            if (fighter.distance < 15 && !isUsingItem) rules.farEnd(target).let { setPosition(it.xCoord, it.yCoord, it.zCoord) }
+        }
 
         if (hasBow || !fighter.isStriking || !canEntityBeSeen(target)) return
         swingItem()
@@ -128,5 +191,6 @@ class Rival(room: WorldServer) : EntityPlayerMP(
         private const val FULL_DRAW_TICKS = 21
         private const val ARROW_SPEED = 2.85
         private const val ARROW_DROP = 0.025
+        private const val MEAL_TICKS = 32
     }
 }

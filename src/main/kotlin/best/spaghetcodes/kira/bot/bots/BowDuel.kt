@@ -4,6 +4,7 @@ import best.spaghetcodes.kira.bot.Match
 import best.spaghetcodes.kira.bot.Script
 import best.spaghetcodes.kira.bot.ScriptScope
 import best.spaghetcodes.kira.bot.Strategy
+import best.spaghetcodes.kira.bot.features.ArrowDodge
 import best.spaghetcodes.kira.bot.features.BowShooter
 import best.spaghetcodes.kira.bot.features.Side
 import best.spaghetcodes.kira.bot.features.Strafe
@@ -15,7 +16,6 @@ import best.spaghetcodes.kira.bot.player.Movement
 import best.spaghetcodes.kira.bot.tuning.ParamValues
 import best.spaghetcodes.kira.bot.waitUntil
 import best.spaghetcodes.kira.utils.RandomUtils
-import best.spaghetcodes.kira.utils.WorldUtils
 import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.item.ItemBow
 
@@ -29,6 +29,7 @@ class BowDuel(match: Match, values: ParamValues) : Strategy(match) {
 
     private val params = BowParams(values)
     private val bow = BowShooter()
+    private val arrowDodge = ArrowDodge(bow)
     private val pearl = Script()
 
     private var pearlAt = 0L
@@ -43,15 +44,20 @@ class BowDuel(match: Match, values: ParamValues) : Strategy(match) {
         Inventory.select("bow")
     }
 
+    /** Sur une grande carte, l'adversaire n'est visible qu'une fois assez près. */
+    override fun onSearch(player: EntityPlayer) = Movement.startForward()
+
+    override fun onOpponentFound() = Movement.stopForward()
+
     override fun onTick(player: EntityPlayer, opponent: EntityPlayer, distance: Float) {
         if (!player.isSprinting) Movement.startSprinting()
         if (pearl.isRunning) return
+        if (arrowDodge.tick(player, distance)) return
         if (!Inventory.isHolding("bow")) Inventory.select("bow")
         if (shouldEscape(distance)) return pearl.run { throwPearlAway() }
 
         if (now() - shotAt >= params.shotPauseMs && Inventory.count("arrow") > 0) bow.shoot { shotAt = now() }
         dodge(opponent)
-        if (player.onGround && !WorldUtils.isPathClear(player, 2f)) Movement.singleJump(RandomUtils.randomIntInRange(140, 220))
     }
 
     /** Sa flèche part vers là où j'allais : repartir aussitôt de l'autre côté la fait passer à côté. */

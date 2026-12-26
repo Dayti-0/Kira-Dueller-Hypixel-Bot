@@ -42,6 +42,8 @@ object GameMenuHost : MenuHost {
             return checks
         }
 
+    override val bowAim get() = Learning.bow
+
     override fun tuner(mode: BotMode) = Learning.of(mode)
 
     override fun toggleBot() = Bot.toggle()

@@ -3,6 +3,9 @@ package best.spaghetcodes.kira.gui.menu
 import best.spaghetcodes.kira.bot.BotMode
 import best.spaghetcodes.kira.bot.Phase
 import best.spaghetcodes.kira.bot.bots.playbook
+import best.spaghetcodes.kira.bot.player.ArrowFlight
+import best.spaghetcodes.kira.bot.tuning.ArrowShot
+import best.spaghetcodes.kira.bot.tuning.BowCalibration
 import best.spaghetcodes.kira.bot.tuning.Tuner
 import best.spaghetcodes.kira.core.DefaultSettings
 import best.spaghetcodes.kira.core.HealthCheck
@@ -47,6 +50,18 @@ class FakeHost(private val folder: File) : MenuHost {
             HealthCheck(State.WARNING, tr("kira.check.errors"), tr("kira.check.errors.some", 12)),
             HealthCheck(State.INFO, tr("kira.check.memory"), tr("kira.check.memory.detail", 1812, 4096))
         )
+
+    override val bowAim by lazy { BowCalibration(File(folder, "bow_aim.json")) }
+
+    /** Tire [count] flèches qui passent toutes trop bas, de plus en plus avec la distance. */
+    fun shootArrows(count: Int) {
+        repeat(count) { i ->
+            val distance = 8.0 + i * 7 % 30
+            val shot = ArrowShot(distance, bowAim.at(distance), velocityX = 0.2, velocityZ = 0.0)
+            val height = ArrowFlight.BODY_CENTER + shot.correction.height - distance / 100
+            bowAim.record(shot, ArrowFlight(0.0, 0.0, 0.0, 0.0, 0.0, 3.0), ArrowFlight.Pass(10.0, 0.1, height, 0.0), isHit = i % 3 != 0)
+        }
+    }
 
     private val tuners = HashMap<BotMode, Tuner>()
 

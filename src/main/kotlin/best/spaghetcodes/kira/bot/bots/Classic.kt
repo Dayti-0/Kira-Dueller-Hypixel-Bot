@@ -5,7 +5,6 @@ import best.spaghetcodes.kira.bot.player.Movement
 import best.spaghetcodes.kira.bot.tuning.ParamValues
 import best.spaghetcodes.kira.utils.EntityUtils
 import best.spaghetcodes.kira.utils.RandomUtils
-import best.spaghetcodes.kira.utils.WorldUtils
 import net.minecraft.entity.player.EntityPlayer
 
 /** Classic, première version : fonce en sautant dès le début, jusqu'au premier tir à l'arc. */
@@ -24,6 +23,8 @@ class Classic(match: Match, values: ParamValues) : RodBowFighter(match, values) 
         Movement.startSprinting()
     }
 
+    override fun onSearch(player: EntityPlayer) = updateJump(player, Float.MAX_VALUE)
+
     override fun updateJump(player: EntityPlayer, distance: Float) {
         if (isRushing) Movement.startJumping() else Movement.stopJumping()
         if (parry.isActive && distance < parryCloseCancelDist) parry.cancel()
@@ -31,10 +32,6 @@ class Classic(match: Match, values: ParamValues) : RodBowFighter(match, values) 
 
     override fun onBowDrawn() {
         isRushing = false
-    }
-
-    override fun jumpOverBlock(player: EntityPlayer, distance: Float) {
-        if (distance > 2.2f && player.onGround && !WorldUtils.isPathClear(player, 2f)) hop(150..240)
     }
 
     override fun jumpToClose(player: EntityPlayer, opponent: EntityPlayer, distance: Float) {

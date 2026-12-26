@@ -17,7 +17,7 @@ class FontsTest {
     @Test
     fun `every character of the texts exists in every font`() {
         val used = TestTexts.LANGUAGES.flatMap { TestTexts.read(it).filterKeys { key -> key.startsWith("kira.") }.values }
-            .flatMap { it.toList() }.toSet() + "…«»·–×".toList() + (' '..'~').toList()
+            .flatMap { it.toList() }.toSet() + "…«»·–−×".toList() + (' '..'~').toList()
         for (face in textFaces) {
             assertEquals(emptyList(), used.filter { face.font.glyph(it) == 0 }.map { "$it (${it.code})" }, face.name)
         }

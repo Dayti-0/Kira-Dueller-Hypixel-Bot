@@ -89,6 +89,22 @@ enum class Rules(
     val start: Vec3
         get() = Vec3(center.x + 0.5, center.y.toDouble(), center.z + 0.5 - startDistance / 2)
 
+    /** Le bout du terrain le plus loin de [player]. */
+    fun farEnd(player: EntityPlayerMP): Vec3 =
+        Vec3(center.x + 0.5, center.y.toDouble(), center.z + 0.5 + if (player.posZ > center.z) -FAR_END else FAR_END)
+
+    /** Le bord de la marche de [setStep], du côté où commence le joueur. */
+    val stepEdge: Int
+        get() = center.z - STEP_HALF_LENGTH
+
+    /** Relève le milieu du terrain d'un bloc, ou le remet à plat. */
+    fun setStep(world: WorldServer, isRaised: Boolean) {
+        val block = if (isRaised) Blocks.stonebrick.defaultState else Blocks.air.defaultState
+        for (x in 1 - HALF_WIDTH until HALF_WIDTH) for (z in -STEP_HALF_LENGTH..STEP_HALF_LENGTH) {
+            world.setBlockState(center.add(x, 0, z), block, NO_UPDATE)
+        }
+    }
+
     fun build(world: WorldServer) {
         val stone = Blocks.stonebrick.defaultState
         if (this == SUMO) {
@@ -106,6 +122,8 @@ enum class Rules(
         private const val HALF_WIDTH = 18
         private const val HALF_LENGTH = 30
         private const val SUMO_RADIUS = 8.2
+        private const val FAR_END = 26
+        private const val STEP_HALF_LENGTH = 12
 
         /** Prévient les joueurs, mais pas les blocs voisins. */
         private const val NO_UPDATE = 2

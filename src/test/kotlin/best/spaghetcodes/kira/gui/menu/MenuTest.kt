@@ -244,6 +244,24 @@ class MenuTest {
     }
 
     @Test
+    fun `the bow aim shows its corrections and forgets them after a second click`() {
+        menu.open("learning")
+        assertEquals("–", menu.valueOf(tr("kira.learning.bow.at", 20)))
+        assertFalse(tr("kira.learning.bow.reset") in menu.screen)
+
+        host.shootArrows(80)
+        menu.frame()
+        assertEquals("80", menu.valueOf(tr("kira.learning.bow.arrows")))
+        assertTrue(menu.valueOf(tr("kira.learning.bow.at", 20)).matches(Regex("\\+(1\\d|2\\d) cm")))
+
+        menu.click(tr("kira.learning.bow.reset"))
+        assertEquals(80, host.bowAim.arrows)
+        menu.click(tr("kira.learning.reset.confirm"))
+        assertEquals(0, host.bowAim.arrows)
+        assertTrue(tr("kira.learning.reset.done") in menu.screen)
+    }
+
+    @Test
     fun `a forgotten confirmation expires`() {
         host.train(BotMode.CLASSIC, 30)
         menu.open("learning")

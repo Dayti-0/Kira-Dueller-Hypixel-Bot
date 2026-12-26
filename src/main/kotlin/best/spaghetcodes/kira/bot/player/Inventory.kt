@@ -38,6 +38,12 @@ object Inventory {
         return true
     }
 
+    /** Prend en main la case suivante, quoi qu'elle contienne. */
+    fun selectAnother() {
+        val inventory = mc.thePlayer?.inventory ?: return
+        selectSlot((inventory.currentItem + 1) % slots.count())
+    }
+
     fun isHolding(item: String): Boolean = mc.thePlayer?.heldItem?.isNamed(item) == true
 
     private fun ItemStack.isNamed(name: String): Boolean =

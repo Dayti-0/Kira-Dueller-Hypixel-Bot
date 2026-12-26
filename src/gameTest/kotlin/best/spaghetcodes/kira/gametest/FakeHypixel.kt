@@ -47,6 +47,9 @@ object FakeHypixel {
     /** Le prochain duel sera perdu, quoi que fasse le bot. */
     @Volatile var isNextRigged = false
 
+    /** Situation à provoquer dans le prochain duel, au lieu d'un vrai combat. */
+    @Volatile var nextScene: Scene? = null
+
     /** Ce qui arrivera aux prochaines demandes, une par une. */
     val troubles = ConcurrentLinkedQueue<Trouble>()
 
@@ -123,8 +126,9 @@ object FakeHypixel {
         if (built.add(room to rules)) rules.build(world)
         move(player, room, rules.start)
         player.inventory.clear()
-        duel = Duel(rules, world, player, isNextRigged)
+        duel = Duel(rules, world, player, isNextRigged, nextScene)
         isNextRigged = false
+        nextScene = null
     }
 
     private fun worldOf(dimension: Int): WorldServer = MinecraftServer.getServer().worldServerForDimension(dimension)

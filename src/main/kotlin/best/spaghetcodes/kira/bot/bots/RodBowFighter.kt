@@ -2,6 +2,7 @@ package best.spaghetcodes.kira.bot.bots
 
 import best.spaghetcodes.kira.bot.Match
 import best.spaghetcodes.kira.bot.Strategy
+import best.spaghetcodes.kira.bot.features.ArrowDodge
 import best.spaghetcodes.kira.bot.features.BowShooter
 import best.spaghetcodes.kira.bot.features.OpponentWatch
 import best.spaghetcodes.kira.bot.features.RodParams
@@ -20,10 +21,11 @@ import best.spaghetcodes.kira.utils.WorldUtils
 import net.minecraft.entity.player.EntityPlayer
 
 /**
- * Façon de jouer Classic : canne à moyenne distance, arc de loin, épée au contact.
+ * Façon de jouer Classic : canne à moyenne distance, arc de loin, épée au contact. Esquive les flèches, et
+ * ne les pare à l'épée que s'il n'a ni le temps ni la place de les éviter.
  *
  * [Classic] et [ClassicV2] partagent tout le combat et ne diffèrent que par leurs réglages, leur
- * début de partie, leurs sauts et la façon de parer les flèches.
+ * début de partie, leurs sauts et le moment de parer.
  */
 abstract class RodBowFighter(match: Match, values: ParamValues) : Strategy(match) {
 
@@ -33,6 +35,7 @@ abstract class RodBowFighter(match: Match, values: ParamValues) : Strategy(match
     protected val bow = BowShooter()
     protected val parry = SwordParry(params.parryHold, params.parryCooldownMs, params.parryJumpCd)
     private val rod = RodTactics(rodParams, opponentWatch, bow)
+    private val arrowDodge = ArrowDodge(bow)
 
     /** Début réel du combat, une fois le joueur en état de bouger. */
     protected var fightStartedAt = 0L
@@ -56,8 +59,6 @@ abstract class RodBowFighter(match: Match, values: ParamValues) : Strategy(match
     protected abstract fun updateJump(player: EntityPlayer, distance: Float)
 
     protected abstract fun jumpToClose(player: EntityPlayer, opponent: EntityPlayer, distance: Float)
-
-    protected abstract fun jumpOverBlock(player: EntityPlayer, distance: Float)
 
     protected abstract fun shouldParry(distance: Float): Boolean
 
@@ -90,13 +91,12 @@ abstract class RodBowFighter(match: Match, values: ParamValues) : Strategy(match
 
         if (!player.isSprinting) Movement.startSprinting()
         Mouse.startClicking()
-        updateJump(player, distance)
-
         opponentWatch.update(opponent)
         rod.observe(opponent, distance)
         if (player.hurtTime > 0) hurtAt = now
+        if (!rod.isBusy && arrowDodge.tick(player, distance)) return
 
-        jumpOverBlock(player, distance)
+        updateJump(player, distance)
         Movement.startForward()
         if (distance < 1.5f && !isBusy() && !Inventory.isHolding("sword")) Inventory.select("sword")
         if (bow.isDrawing && distance < params.bowCancelCloseDist) bow.cancel()
@@ -121,7 +121,7 @@ abstract class RodBowFighter(match: Match, values: ParamValues) : Strategy(match
             ) {
                 if (parry.hop()) onHop()
             }
-            isBowThreat && shouldParry(distance) && !isBusy() && parry.isReady &&
+            arrowDodge.isCornered && isBowThreat && shouldParry(distance) && !isBusy() && parry.isReady &&
                 Inventory.isHolding("sword") && WorldUtils.isPathClear(player, distance) -> parry.start()
         }
     }
