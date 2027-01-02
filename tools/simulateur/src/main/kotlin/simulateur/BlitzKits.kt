@@ -16,7 +16,7 @@ import kotlin.math.hypot
 import kotlin.math.sqrt
 
 /**
- * Les kits du Blitz simulés : ceux dont les potions, le feu ou l'arc changent la façon de jouer. Ni monstres ni planches.
+ * Les kits du Blitz simulés : ceux dont les potions, le feu ou l'arc changent la façon de jouer. Ni monstres ni planches, mais l'âne du Dompteur d'ânes, voir [Donkey].
  * « -Dkit=… » choisit celui de Kira, « -Drivalkit=… » celui de l'adversaire.
  * « -Dbare=true » ne laisse à Kira que ses armes : de quoi savoir si ses autres objets lui rapportent quelque chose.
  */
@@ -53,6 +53,7 @@ object BlitzStock {
         "CREEPERTAMER" -> Stock(10, 0.96, ItemStack(Items.stone_sword), ItemStack(Blocks.tnt, 10))
         "HYPE_TRAIN" -> Stock(8, 0.9, ItemStack(Items.iron_sword), ItemStack(Blocks.tnt, 3))
         "RANGER" -> Stock(15, 1.0, ItemStack(Items.stone_sword), ItemStack(Items.bow), ItemStack(Items.arrow, 24))
+        "DONKEYTAMER" -> Stock(4, 1.0, ItemStack(Items.stone_sword), ItemStack(Items.stone_axe), ItemStack(Items.spawn_egg, 1, 67), ItemStack(Items.wheat, 32), ItemStack(Items.saddle))
         "FISHERMAN" -> Stock(14, 1.0, ItemStack(Items.stone_sword), ItemStack(Items.fishing_rod).enchanted(Enchantment.sharpness, 5))
         else -> error("Kit inconnu du simulateur : $name")
     }

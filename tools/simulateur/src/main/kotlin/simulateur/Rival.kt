@@ -384,7 +384,9 @@ class Rival(server: Server, self: ServerPlayer, world: WorldClient, private val 
     private fun strikeIfAimed() {
         if (me.inventory.currentItem != Kit.SWORD || Chance.nextDouble() > style.cps / 20) return
         me.swingItem()
-        if (lookedAt(me, him, 1f)?.entityHit !== him) return
+        val seen = lookedAt(me, him, 1f, donkey)?.entityHit ?: return
+        if (seen === donkey) return strike(isHim = false)
+        if (seen !== him) return
         val wasFresh = him.hurtResistantTime <= 10
         strike()
         // Pas dans le même tick : le serveur lui enlèverait l'élan de ce coup, comme à Kira

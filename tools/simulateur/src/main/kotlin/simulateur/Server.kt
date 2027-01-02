@@ -128,6 +128,11 @@ class Tally {
     /** Points de vie perdus par le feu et la lave. */
     var burnt = 0.0
     var ticksOnFire = 0
+
+    /** Fois où il est monté sur sa bête, temps passé dessus, et coups donnés à celle de l'autre. */
+    var rides = 0
+    var ticksRiding = 0
+    var mountHits = 0
 }
 
 /** D'où vient un coup : ce qui passe l'armure, et ce que l'épée levée n'arrête pas. */
@@ -231,6 +236,8 @@ class Server(val world: World, val a: ServerPlayer, val b: ServerPlayer) {
     private val arrows = ArrayList<ServerArrow>()
     private val thrown = ArrayList<Thrown>()
     val blasts = ArrayList<Blast>()
+    var donkey: Donkey? = null
+    fun isRiding(p: ServerPlayer) = donkey?.rider === p
     private val fluids = Fluids(world)
 
     /**
@@ -257,6 +264,7 @@ class Server(val world: World, val a: ServerPlayer, val b: ServerPlayer) {
         attackers.forEach(::strikes)
         attackers.clear()
         players.forEach(::live)
+        donkey?.let { it.tick(); it.rider?.let { p -> p.tally.ticksRiding++ } }
         players.forEach { it.blitz?.tick(this) }
         blasts.toList().forEach { it.tick(this) }
         thrown.toList().forEach { it.tick(this) }
@@ -352,6 +360,7 @@ class Server(val world: World, val a: ServerPlayer, val b: ServerPlayer) {
     // --- Ce que demandent les joueurs
 
     fun moved(p: ServerPlayer, x: Double, y: Double, z: Double, yaw: Float, pitch: Float, onGround: Boolean) {
+        if (isRiding(p)) { p.yaw = yaw; p.pitch = pitch; return }
         if (!onGround && y <= p.y) p.fall += p.y - y else {
             // Un point de vie par bloc, à partir du quatrième
             val harm = if (onGround && y <= p.y) ceil(p.fall + p.y - y - 3) else 0.0
@@ -380,6 +389,19 @@ class Server(val world: World, val a: ServerPlayer, val b: ServerPlayer) {
     }
 
     fun swung(p: ServerPlayer) = tell(p.other) { him.swingItem() }
+
+    /** Les touches d'un cavalier. */
+    fun steers(p: ServerPlayer, strafe: Double, forward: Double, isSneaking: Boolean) {
+        val donkey = donkey?.takeIf { it.rider === p } ?: return
+        donkey.strafe = strafe
+        donkey.forward = forward
+        if (isSneaking) donkey.leave()
+    }
+
+    fun touches(p: ServerPlayer) { donkey?.touched(p) }
+    fun saddles(p: ServerPlayer) { donkey?.saddled(p) }
+
+    fun attacksDonkey(p: ServerPlayer) { donkey?.hurt(p, p.blitz?.strength() ?: FIST) }
 
     fun attacks(p: ServerPlayer) { attackers += p }
 
@@ -410,6 +432,11 @@ class Server(val world: World, val a: ServerPlayer, val b: ServerPlayer) {
             }
             Items.bucket, Items.water_bucket, Items.lava_bucket -> usesBucket(p, stack)
             Items.snowball, Items.egg -> { p.tally.balls++; thrown += Ball(p); spend(p) }
+            Items.spawn_egg -> if (donkey == null) {
+                val turn = Math.toRadians(p.yaw.toDouble())
+                donkey = Donkey(this, p, p.x - sin(turn) * 1.6, p.y, p.z + cos(turn) * 1.6).also { it.show() }
+                spend(p)
+            }
             Items.skull -> { p.tally.heads++; finishMeal(p) }
             else -> if (stack.item is ItemPotion && ItemPotion.isSplash(stack.itemDamage)) {
                 p.tally.flasks++
@@ -569,6 +596,8 @@ class Server(val world: World, val a: ServerPlayer, val b: ServerPlayer) {
                 target.vy += SPRINT_UP
             }
         }
+        // Le jeu oublie le recul de celui qui est assis
+        if (isRiding(target)) { target.vx = 0.0; target.vy = REST_SPEED; target.vz = 0.0; return true }
         val mx = target.vx; val my = target.vy; val mz = target.vz
         if (harm == Harm.SWORD) { target.vx = kept.first; target.vy = kept.second; target.vz = kept.third }
         tell(target) { me.motionX = mx; me.motionY = my; me.motionZ = mz }

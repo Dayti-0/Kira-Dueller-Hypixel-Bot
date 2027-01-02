@@ -53,7 +53,7 @@ enum class BlitzKit(val displayName: String, signature: String, private vararg v
     DIVER("Diver", "helmetGold chestplateCloth leggingsCloth bootsDiamond", "Plongeur"),
     WARRIOR("Warrior", "chestplateIron bootsIron potion:1 potion:10", "Guerrier"),
     TIM("Tim", "expBottle chestplateCloth leggingsDiamond bootsCloth apple egg:101"),
-    DONKEYTAMER("Donkeytamer", "leggingsCloth bootsIron wheat saddle egg:100", "Dompteur d'ânes", "Donkey Tamer"),
+    DONKEYTAMER("Donkeytamer", "leggingsCloth bootsIron wheat saddle egg:67", "Dompteur d'ânes", "Donkey Tamer"),
     SCOUT("Scout", "helmetCloth chestplateCloth leggingsCloth bootsCloth potion:1 potion:2 potion:14 potion:10");
 
     /** Pour les textes du menu : « kira.kit.rogue ». */

@@ -21,6 +21,7 @@ public class Entity {
     public float width = 0.6f, height = 1.8f, fallDistance;
     public int ticksExisted, hurtResistantTime;
     protected boolean isSprinting, isSneaking, isInvisible;
+    public Entity ridingEntity, riddenByEntity;
     private AxisAlignedBB box = new AxisAlignedBB(0, 0, 0, 0, 0, 0);
 
     public Entity(World world) { worldObj = world; }
@@ -65,7 +66,7 @@ public class Entity {
     public boolean isInLava() { return isInLava; }
     public boolean isBurning() { return isBurning; }
     public boolean isOnLadder() { return false; }
-    public boolean isRiding() { return false; }
+    public boolean isRiding() { return ridingEntity != null; }
     public boolean canBeCollidedWith() { return false; }
     public float getCollisionBorderSize() { return 0.1f; }
     public void setDead() { isDead = true; }

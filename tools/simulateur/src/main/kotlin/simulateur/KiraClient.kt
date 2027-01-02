@@ -33,11 +33,11 @@ class KiraClient(server: Server, self: ServerPlayer, world: WorldClient) : Clien
         mc.playerController = object : PlayerControllerMP() {
             override fun attackEntity(player: EntityPlayer, target: Entity) {
                 Bot.onAttack(AttackEntityEvent(player, target))
-                strike()
+                strike(isHim = target === him)
             }
             override fun onStoppedUsingItem(player: EntityPlayer) = letGo()
             override fun windowClick(window: Int, slot: Int, button: Int, mode: Int, player: EntityPlayer): ItemStack? {
-                if (mode == SWAP) swapSlots(slot, button)
+                if (mode == SWAP) swapSlots(slot, button) else if (window != 0) send { saddles(self) }
                 return null
             }
         }
@@ -59,6 +59,7 @@ class KiraClient(server: Server, self: ServerPlayer, world: WorldClient) : Clien
         headYaw = me.rotationYaw
         val keys = mc.gameSettings
         if (keys.keyBindInventory.isPressed) mc.currentScreen = GuiInventory(me)
+        while (keys.keyBindUseItem.isPressed) if (!me.isUsingItem) rightClick()
         dig(keys.keyBindAttack.isKeyDown)
         play(keys.keyBindUseItem.isKeyDown, keys.keyBindSprint.isKeyDown) {
             moveForward = (if (keys.keyBindForward.isKeyDown) 1f else 0f) - (if (keys.keyBindBack.isKeyDown) 1f else 0f)
@@ -74,7 +75,7 @@ class KiraClient(server: Server, self: ServerPlayer, world: WorldClient) : Clien
     private fun look(partial: Float) {
         val yaw = me.rotationYaw
         me.rotationYaw = headYaw
-        mc.objectMouseOver = lookedAt(me, him, partial)
+        mc.objectMouseOver = lookedAt(me, him, partial, donkey)
         me.rotationYaw = yaw
     }
 

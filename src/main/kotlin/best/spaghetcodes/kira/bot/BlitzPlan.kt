@@ -86,7 +86,7 @@ class BlitzPlan private constructor(
             BlitzKit.ARMORER -> BlitzPlan("Canne puis épée, biscuits quand la faim empêche la vie de remonter.")
             BlitzKit.DIVER -> BlitzPlan("Canne puis épée, sans rien d'autre à utiliser.")
             BlitzKit.HORSETAMER -> BlitzPlan("Hache en diamant au contact. Monter le cheval prendrait trop de temps.")
-            BlitzKit.DONKEYTAMER -> BlitzPlan("Canne puis épée. Monter l'âne prendrait trop de temps.")
+            BlitzKit.DONKEYTAMER -> BlitzPlan("Fait apparaître son âne dès le départ, le selle et va dessus vers l'adversaire. Descend juste avant le contact : à pied, il gagne bien plus.")
             BlitzKit.MEATMASTER -> BlitzPlan("Canne puis épée. Ses animaux ne se battent pas.")
             BlitzKit.TIM -> BlitzPlan("Canne puis épée. Son lapin et ses bouteilles d'expérience ne se battent pas.")
         }

@@ -186,5 +186,8 @@ enum class Scene {
     ROGUE,
 
     /** En Blitz, le joueur a le kit Pêcheur, dont la canne frappe plus fort que l'épée. L'adversaire se bat comme d'habitude. */
-    FISHERMAN
+    FISHERMAN,
+
+    /** En Blitz, le joueur a le kit Dompteur d'ânes : un âne apprivoisé dans un œuf, et sa selle à part. */
+    DONKEY
 }

@@ -81,6 +81,9 @@ object Mouse {
     /** Un seul clic gauche, que le jeu traite au tick suivant comme celui du joueur : dans le vide ou sur un bloc. */
     fun leftClick() = KeyBinding.onTick(Key.ATTACK.code)
 
+    /** Un seul clic droit, que le jeu traite au tick suivant : tenu, il recommencerait tous les quatre ticks. */
+    fun rightTap() = KeyBinding.onTick(Key.USE.code)
+
     /**
      * Clic droit maintenu [durationMs] millisecondes. Sans effet si le bouton est déjà enfoncé.
      *

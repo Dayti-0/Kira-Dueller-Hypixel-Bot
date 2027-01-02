@@ -28,6 +28,7 @@ fun EntityPlayer.live(input: MovementInput, holdsSprint: Boolean, readKeys: Move
     if (!isSprinting && canSprint && holdsSprint) isSprinting = true
     if (isSprinting && (input.moveForward < 0.8f || isCollidedHorizontally)) isSprinting = false
     isSneaking = input.sneak
+    if (ridingEntity != null) return sit()
 
     if (jumpTicks > 0) jumpTicks--
     if (abs(motionX) < 0.005) motionX = 0.0
@@ -42,6 +43,15 @@ fun EntityPlayer.live(input: MovementInput, holdsSprint: Boolean, readKeys: Move
         jumpTicks = 10
     }
     walk(input.moveStrafe * 0.98, input.moveForward * 0.98)
+}
+
+/** En selle, sa place est celle de sa bête. */
+fun EntityPlayer.sit() {
+    val mount = ridingEntity ?: return
+    motionX = 0.0; motionY = 0.0; motionZ = 0.0
+    onGround = false
+    isCollidedHorizontally = false
+    setPosition(mount.posX, mount.posY + Donkey.SEAT, mount.posZ)
 }
 
 /** Ce qui change tout seul à chaque tick : places précédentes, rougeur, bras. */
@@ -122,7 +132,7 @@ fun Entity.push(dx: Double, dy: Double, dz: Double) {
 }
 
 /** L'autre joueur à l'écran : le jeu le fait glisser en trois ticks vers la dernière place donnée par le serveur. */
-class Glide(private val body: EntityPlayer) {
+class Glide(private val body: EntityLivingBase) {
     private var x = 0.0
     private var y = 0.0
     private var z = 0.0
@@ -150,7 +160,17 @@ class Glide(private val body: EntityPlayer) {
 }
 
 /** Ce que vise le joueur : l'autre à moins de trois blocs des yeux, sinon un bloc à moins de quatre et demi. */
-fun lookedAt(me: EntityPlayer, other: EntityPlayer, partial: Float): MovingObjectPosition? {
+fun lookedAt(me: EntityPlayer, other: EntityPlayer, partial: Float, beast: Entity? = null): MovingObjectPosition? {
+    val straight = lookedAt(me, other, partial)
+    if (beast == null || beast === me.ridingEntity) return straight
+    val eyes = me.getPositionEyes(partial)
+    val look = me.getLook(partial)
+    val box = beast.entityBoundingBox.expand(0.1, 0.1, 0.1)
+    val hit = (if (box.isVecInside(eyes)) eyes else box.calculateIntercept(eyes, eyes.addVector(look.xCoord * 3.0, look.yCoord * 3.0, look.zCoord * 3.0))?.hitVec) ?: return straight
+    return if (straight != null && straight.hitVec.distanceTo(eyes) < hit.distanceTo(eyes)) straight else MovingObjectPosition(beast, hit)
+}
+
+private fun lookedAt(me: EntityPlayer, other: EntityPlayer, partial: Float): MovingObjectPosition? {
     val eyes = me.getPositionEyes(partial)
     val look = me.getLook(partial)
     val end = eyes.addVector(look.xCoord * 4.5, look.yCoord * 4.5, look.zCoord * 4.5)

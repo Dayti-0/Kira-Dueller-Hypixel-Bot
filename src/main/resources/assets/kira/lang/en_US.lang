@@ -224,6 +224,8 @@ kira.setting.hitsBeforeBlock=Hits between two blocks
 kira.setting.hitsBeforeBlock.info=The number is picked at random between these two values.
 
 kira.section.attitude=Attitude
+kira.setting.rideDonkey=Ride the donkey (Blitz)
+kira.setting.rideDonkey.info=With the Donkeytamer kit, rides the donkey towards the opponent and gets off just before contact. For style: it does not win more duels.
 kira.setting.recoilJump=Jump when hit
 kira.setting.recoilJump.info=Jumps at the very moment a sword hit lands: the bot is pushed back less and strikes back sooner.
 kira.setting.idleGuard=Block without hitting

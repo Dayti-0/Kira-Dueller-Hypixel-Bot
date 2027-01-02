@@ -203,6 +203,8 @@ fun main(args: Array<String>) {
             mean { it.rival.tally.burnt }, mean { it.kira.tally.burnt }))
         if (Kit.isOp) println(String.format(Locale.ROOT, "         feux par duel : lui %.1f, moi %.1f ; brûlures : lui %.1f points de vie, moi %.1f",
             mean { it.rival.tally.fires.toDouble() }, mean { it.kira.tally.fires.toDouble() }, mean { it.rival.tally.burnt }, mean { it.kira.tally.burnt }))
+        if (Kit.isBlitz && outcomes.any { it.kira.tally.rides > 0 }) println(String.format(Locale.ROOT, "         en selle %.0f %% du temps, monté dans %.0f %% des duels, coups reçus par la bête %.1f",
+            100 * mean { it.kira.tally.ticksRiding / 20.0 } / (minutes * 60), 100.0 * outcomes.count { it.kira.tally.rides > 0 } / games, mean { it.rival.tally.mountHits.toDouble() }))
         if (Kit.isBlitz) println(String.format(Locale.ROOT, "         potions jetées %.1f (sur moi %.1f, sur lui %.1f, soin reçu %.1f), bues ou mangées %.1f, feux %.1f (dégâts %.1f), boules %.1f ; flèches reçues %.1f",
             mean { it.kira.tally.flasks.toDouble() }, mean { it.kira.tally.onMe }, mean { it.kira.tally.onHim }, mean { it.kira.tally.flaskHealing }, mean { it.kira.tally.drunk.toDouble() },
             mean { it.kira.tally.fires.toDouble() }, mean { it.kira.tally.fireDamage }, mean { it.kira.tally.balls.toDouble() }, mean { it.rival.tally.arrowHits.toDouble() }))

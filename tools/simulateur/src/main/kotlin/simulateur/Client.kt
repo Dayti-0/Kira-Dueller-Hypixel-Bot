@@ -5,6 +5,10 @@ import net.minecraft.client.entity.EntityPlayerSP
 import net.minecraft.client.multiplayer.WorldClient
 import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.entity.item.EntityTNTPrimed
+import net.minecraft.entity.passive.EntityHorse
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.inventory.GuiScreenHorseInventory
+import net.minecraft.inventory.Slot
 import net.minecraft.entity.projectile.EntityArrow
 import net.minecraft.entity.projectile.EntityFishHook
 import net.minecraft.init.Blocks
@@ -33,6 +37,10 @@ abstract class Client(protected val server: Server, val self: ServerPlayer, val 
     val him = EntityPlayer(world, profile(self.other.name))
     val glide = Glide(him)
     protected val input = MovementInput()
+
+    var donkey: EntityHorse? = null
+        private set
+    private var donkeyGlide: Glide? = null
 
     private val hooks = HashMap<Int, EntityFishHook>()
     private val arrows = HashMap<Int, EntityArrow>()
@@ -72,7 +80,12 @@ abstract class Client(protected val server: Server, val self: ServerPlayer, val 
         sendSlot()
         if (me.isUsingItem && !isUseDown) letGo()
         if (isUseDown && rightClickPause == 0 && !me.isUsingItem) rightClick()
+        donkeyGlide?.tick()
         me.live(input, holdsSprint, readKeys)
+        if (me.ridingEntity != null) {
+            val strafe = input.moveStrafe * 0.98; val forward = input.moveForward * 0.98; val sneak = input.sneak
+            send { steers(self, strafe, forward, sneak) }
+        }
         if (me.isSprinting != sentSprint) {
             sentSprint = me.isSprinting
             val on = sentSprint
@@ -80,7 +93,7 @@ abstract class Client(protected val server: Server, val self: ServerPlayer, val 
         }
         val x = me.posX; val y = me.posY; val z = me.posZ; val yaw = me.rotationYaw; val pitch = me.rotationPitch; val ground = me.onGround
         send { moved(self, x, y, z, yaw, pitch, ground) }
-        glide.tick()
+        if (him.ridingEntity == null) glide.tick() else { him.age(); him.sit() }
         for (arrow in arrows.values) {
             arrow.ticksExisted++
             arrow.prevPosX = arrow.posX; arrow.prevPosY = arrow.posY; arrow.prevPosZ = arrow.posZ
@@ -103,6 +116,11 @@ abstract class Client(protected val server: Server, val self: ServerPlayer, val 
 
     fun rightClick() {
         rightClickPause = 4
+        if (donkey != null && lookedAt(me, him, 1f, donkey)?.entityHit === donkey) {
+            sendSlot()
+            send { touches(self) }
+            return
+        }
         val stack = me.heldItem ?: return
         sendSlot()
         val block = lookedAt(me, him, 1f)?.takeIf { it.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK }
@@ -177,9 +195,9 @@ abstract class Client(protected val server: Server, val self: ServerPlayer, val 
     }
 
     /** Frapper coupe la course de celui qui frappe, même si l'autre est encore protégé. */
-    fun strike() {
+    fun strike(isHim: Boolean = true) {
         sendSlot()
-        send { attacks(self) }
+        send { if (isHim) attacks(self) else attacksDonkey(self) }
         if (me.isSprinting) {
             me.motionX *= 0.6
             me.motionZ *= 0.6
@@ -199,6 +217,41 @@ abstract class Client(protected val server: Server, val self: ServerPlayer, val 
         val body = if (who === self) me else him
         body.health = health.toFloat()
         body.absorptionAmount = absorption.toFloat()
+    }
+
+    /** Ce que le serveur dit de l'âne, quand quelque chose change. */
+    fun donkeyIs(x: Double, y: Double, z: Double, isTame: Boolean, isSaddled: Boolean, rider: ServerPlayer?, isAlive: Boolean) {
+        val body = donkey ?: EntityHorse(world).also {
+            it.setPosition(x, y, z)
+            donkey = it
+            donkeyGlide = Glide(it).apply { to(x, y, z, 0f, 0f, true) }
+            world.loadedEntityList += it
+        }
+        body.tame = isTame
+        body.saddled = isSaddled
+        for (player in listOf(me to self, him to self.other)) {
+            val rides = player.second === rider
+            // En descendant, il se retrouve debout à côté
+            if (!rides && player.first.ridingEntity != null) {
+                player.first.ridingEntity = null
+                player.first.setPosition(body.posX, body.posY, body.posZ)
+            } else if (rides) player.first.ridingEntity = body
+        }
+        if (isAlive) return
+        body.isDead = true
+        world.loadedEntityList -= body
+        donkey = null
+        donkeyGlide = null
+    }
+
+    fun donkeyMoved(x: Double, y: Double, z: Double) { donkeyGlide?.to(x, y, z, 0f, 0f, true) }
+
+    fun saddleWindow() {
+        val saddle = me.inventory.mainInventory.firstOrNull { it?.item === Items.saddle } ?: return
+        Minecraft.getMinecraft().currentScreen = GuiScreenHorseInventory().apply {
+            inventorySlots.windowId = SADDLE_WINDOW
+            inventorySlots.inventorySlots = listOf(Slot(), object : Slot() { override fun getStack() = saddle })
+        }
     }
 
     fun slotIs(slot: Int, stack: ItemStack?) { me.inventory.mainInventory[slot] = stack }
@@ -288,6 +341,7 @@ abstract class Client(protected val server: Server, val self: ServerPlayer, val 
 
     private companion object {
         const val SWIRLS = 7
+        const val SADDLE_WINDOW = 5
 
         /** L'image affichée juste avant le tick : le jeu s'en sert pour savoir ce que vise le joueur. */
         const val LAST_FRAME = 0.9f

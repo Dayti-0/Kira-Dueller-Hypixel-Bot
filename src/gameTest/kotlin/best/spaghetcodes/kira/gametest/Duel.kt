@@ -6,6 +6,7 @@ import net.minecraft.entity.EntityLivingBase
 import net.minecraft.entity.item.EntityEnderPearl
 import net.minecraft.entity.monster.EntityCreeper
 import net.minecraft.entity.monster.EntityMob
+import net.minecraft.entity.passive.EntityHorse
 import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.entity.player.EntityPlayerMP
 import net.minecraft.entity.projectile.EntityArrow
@@ -30,6 +31,7 @@ import net.minecraft.util.MathHelper
 import net.minecraft.util.Vec3
 import net.minecraft.world.WorldServer
 import net.minecraftforge.event.entity.living.LivingHurtEvent
+import net.minecraftforge.event.entity.player.PlayerInteractEvent
 import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.math.abs
@@ -255,6 +257,16 @@ class Duel(
         private set
     @Volatile var weakPlayerTicks = 0
         private set
+
+    /** Ticks passés sur un âne sellé, blocs parcourus dessus, et distance à l'adversaire à la descente. Pour [Scene.DONKEY]. */
+    @Volatile var ridingTicks = 0
+        private set
+    @Volatile var ridden = 0.0
+        private set
+    @Volatile var leftAt: Double? = null
+        private set
+    private var donkey: EntityHorse? = null
+    private var saddledAt: Vec3? = null
 
     /** Explosions qui ont touché le joueur, sur les creepers apparus, et ce qu'il a lancé ou posé. */
     @Volatile var blasts = 0
@@ -604,6 +616,7 @@ class Duel(
             Scene.PALADIN -> FakeKit.PALADIN.equip(player)
             Scene.MILKMAN -> FakeKit.MILKMAN.equip(player)
             Scene.ROGUE -> FakeKit.ROGUE.equip(player)
+            Scene.DONKEY -> FakeKit.DONKEYTAMER.equip(player)
             Scene.FISHERMAN -> FakeKit.FISHERMAN.equip(player)
             Scene.MONSTERS -> {
                 for ((slot, item) in player.inventory.mainInventory.withIndex()) {
@@ -649,7 +662,7 @@ class Duel(
 
     /** Les monstres d'une partie ne doivent pas gêner la suivante. */
     private fun removeMonsters() =
-        world.loadedEntityList.filter { it is EntityMob || it is EntitySnowball }.forEach { it.setDead() }
+        world.loadedEntityList.filter { it is EntityMob || it is EntitySnowball || it is EntityHorse }.forEach { it.setDead() }
 
     /** Un joueur presque mort qui n'a pas faim, face à un adversaire dont seul le tableau des scores dit la vraie vie. */
     private fun weakTick() {
@@ -953,6 +966,7 @@ class Duel(
                 if (rival.isPotionActive(Potion.weakness)) weakRivalTicks++
                 if (player.isPotionActive(Potion.weakness)) weakPlayerTicks++
             }
+            Scene.DONKEY -> rideTick()
             Scene.ABLAZE -> setAlight()
             Scene.LAVA_ASSAULT -> pourOnPlayer()
             Scene.PUSHED_OUT -> pushOut()
@@ -1109,6 +1123,35 @@ class Duel(
         return true
     }
 
+    /** L'œuf du Dompteur d'ânes : un âne adulte et apprivoisé, sans sa selle. */
+    fun hatchDonkey(entity: EntityPlayer, event: PlayerInteractEvent): Boolean {
+        val held = entity.heldItem
+        if (state != State.FIGHTING || held?.item !== Items.spawn_egg || held.itemDamage != DONKEY) return false
+        if (event.action != PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK) return false
+        if (--held.stackSize <= 0) entity.inventory.setInventorySlotContents(entity.inventory.currentItem, null)
+        val place = event.pos.offset(event.face)
+        donkey = EntityHorse(world).apply {
+            horseType = DONKEY_TYPE
+            setHorseTamed(true)
+            setLocationAndAngles(place.x + 0.5, place.y.toDouble(), place.z + 0.5, entity.rotationYaw, 0f)
+            world.spawnEntityInWorld(this)
+        }
+        return true
+    }
+
+    private fun rideTick() {
+        val donkey = donkey ?: return
+        val place = Vec3(player.posX, 0.0, player.posZ)
+        if (player.ridingEntity === donkey && donkey.isHorseSaddled) {
+            ridingTicks++
+            saddledAt?.let { ridden += it.distanceTo(place) }
+            saddledAt = place
+        } else if (saddledAt != null) {
+            saddledAt = null
+            leftAt = distance
+        }
+    }
+
     /** Un clic avec un seau, même s'il ne verse ni ne prend rien : le regard connu du serveur, et les sources autour. */
     fun onBucketClick(entity: EntityPlayer) {
         val bucket = entity.heldItem?.item
@@ -1152,7 +1195,7 @@ class Duel(
         player.health = player.maxHealth
         rival.health = rival.maxHealth
         spleef?.stop()
-        if (scene == Scene.MONSTERS) removeMonsters()
+        if (scene == Scene.MONSTERS || scene == Scene.DONKEY) removeMonsters()
         if (rules == Rules.SUMO || spleef != null) place()
     }
 
@@ -1285,6 +1328,8 @@ class Duel(
         /** Deux piles, dans le kit du mode UHC. */
         const val PLANKS = 128
         const val BLITZ_PLANKS = 64
+        /** Le numéro de l'âne parmi les bêtes de la famille du cheval. */
+        const val DONKEY_TYPE = 1
         const val PAPER_SLOT = 7
         const val KIT_SLOT = 0
 

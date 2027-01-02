@@ -224,6 +224,8 @@ kira.setting.hitsBeforeBlock=Coups entre deux blocages
 kira.setting.hitsBeforeBlock.info=Le nombre est tiré au hasard entre ces deux valeurs.
 
 kira.section.attitude=Attitude
+kira.setting.rideDonkey=Monter l'âne (Blitz)
+kira.setting.rideDonkey.info=Avec le kit Dompteur d'ânes, va vers l'adversaire à dos d'âne, et en descend juste avant le contact. Pour le style : cela ne fait pas gagner plus.
 kira.setting.recoilJump=Sauter en recevant un coup
 kira.setting.recoilJump.info=Saute à l'instant où un coup d'épée arrive : le bot recule moins et riposte plus vite.
 kira.setting.idleGuard=Parer sans frapper

@@ -22,6 +22,9 @@ object KitItems {
         /** Un monstre qui se bat. */
         HATCH,
 
+        /** Une monture, qui ne se bat pas. */
+        RIDE,
+
         /** De quoi bloquer le passage : ici, seul l'adversaire s'en sert. */
         BUILD,
 
@@ -48,8 +51,10 @@ object KitItems {
         // Certains kits frappent avec un objet enchanté
         Use.FIGHT to "ghastTear stick fish",
         Use.BUILD to "wood",
-        // Cochon, vache, vache champignon, ocelot, cheval, lapin
-        Use.NOTHING to "egg:90 egg:92 egg:96 egg:98 egg:100 egg:101 bowl boat cake flower2 saddle minecart minecartChest rail goldenRail notGate " +
+        // Chez le Dompteur d'ânes, l'âne sort d'un œuf qui porte le numéro d'un autre monstre
+        Use.RIDE to "egg:67 egg:100 saddle",
+        // Cochon, vache, vache champignon, ocelot, lapin
+        Use.NOTHING to "egg:90 egg:92 egg:96 egg:98 egg:101 bowl boat cake flower2 minecart minecartChest rail goldenRail notGate " +
             "carrotOnAStick expBottle wheat rottenFlesh glassBottle"
     ).flatMap { (use, keys) -> keys.split(" ").map { it to use } }.toMap()
 

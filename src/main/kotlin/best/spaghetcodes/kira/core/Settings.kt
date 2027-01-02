@@ -20,6 +20,7 @@ interface Settings {
     var tauntSneak: Boolean
     var rodDefence: Boolean
     var recoilJump: Boolean
+    var rideDonkey: Boolean
     var idleGuard: Boolean
     var bowSpin: Boolean
     var jumpSpin: Boolean
@@ -222,6 +223,7 @@ open class DefaultSettings : Settings {
     override var tauntSneak = true
     override var rodDefence = true
     override var recoilJump = true
+    override var rideDonkey = true
     override var idleGuard = false
     override var bowSpin = true
     override var jumpSpin = true
