@@ -1,6 +1,7 @@
 package best.spaghetcodes.kira.bot.features
 
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class FlaskThrowTest {
@@ -29,6 +30,13 @@ class FlaskThrowTest {
     @Test
     fun `right next to him the bot takes part of its own flask`() {
         assertTrue(best(2.5, closing = 0.0).onMe >= 0.2)
+    }
+
+    @Test
+    fun `a longer flight is waited for longer`() {
+        assertEquals(500, FlaskThrow.answerMs(20, 80) - FlaskThrow.answerMs(10, 80))
+        assertEquals(200, FlaskThrow.answerMs(10, 280) - FlaskThrow.answerMs(10, 80))
+        assertTrue(FlaskThrow.answerMs(17, 80) > 17 * 50 + 80)
     }
 
     @Test

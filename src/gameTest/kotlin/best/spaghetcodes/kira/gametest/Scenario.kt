@@ -112,7 +112,8 @@ object Scenario {
             Chapter("Monstres du Blitz") { blitzMonsters() },
             Chapter("Lait du Laitier") { blitzMilkman() },
             Chapter("Faiblesse du Rogue") { blitzRogue() },
-            Chapter("Potions du Paladin") { blitzPaladin() }
+            Chapter("Potions du Paladin") { blitzPaladin() },
+            Chapter("Vitesse du Guerrier") { blitzWarrior() }
         ),
         "options" to listOf(
             Chapter("Salle d'attente") { waitingRoom() },

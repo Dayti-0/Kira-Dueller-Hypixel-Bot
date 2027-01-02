@@ -33,22 +33,22 @@ object BlitzStock {
         "KNIGHT" -> Stock(11, 0.84, ItemStack(Items.iron_sword))
         "MILKMAN" -> Stock(9, 0.84, ItemStack(Items.stone_sword), ItemStack(Items.iron_axe), splash(4, 16398, 6 to (0 to 1)).setStackDisplayName("Potion de lait"), ItemStack(Items.milk_bucket))
         "PALADIN" -> Stock(13, 0.9, ItemStack(Items.iron_sword), splash(3, 16453, 6 to (0 to 1)))
-        "GUARDIAN" -> Stock(12, 1.0, ItemStack(Items.stone_sword), splash(2, 16421, 6 to (1 to 1)), drink(1, 8193, 21 to (0 to 24000)))
+        "GUARDIAN" -> Stock(12, 1.0, ItemStack(Items.stone_sword), drink(2, 8197, 6 to (1 to 1)), drink(1, 8195, 21 to (0 to 24000)))
         "ROGUE" -> Stock(8, 0.96, ItemStack(Items.iron_sword), ItemStack(Items.bow), splash(3, 16392, 18 to (2 to 200)), splash(3, 24587, 14 to (1 to 300), 1 to (0 to 300)), ItemStack(Items.arrow, 4))
         "REAPER" -> Stock(11, 0.84, ItemStack(Items.stone_sword), ItemStack(Items.diamond_hoe).enchanted(Enchantment.sharpness, 4), splash(3, 16396, 20 to (2 to 80)))
-        "WARLOCK" -> Stock(13, 1.0, ItemStack(Items.stone_sword), drink(3, 8201, 5 to (0 to 140), 2 to (0 to 140)))
-        "TOXICOLOGIST" -> Stock(12, 1.0, ItemStack(Items.stone_sword), splash(3, 16388, 19 to (1 to 120)), splash(2, 16385, 10 to (1 to 160)))
-        "SHADOW_KNIGHT" -> Stock(9, 0.8, ItemStack(Items.iron_sword), splash(2, 16396, 15 to (0 to 140)))
+        "WARLOCK" -> Stock(13, 1.0, ItemStack(Items.stone_sword), splash(3, 16393, 5 to (0 to 140), 2 to (0 to 140)))
+        "TOXICOLOGIST" -> Stock(12, 1.0, ItemStack(Items.stone_sword), splash(4, 16484, 19 to (1 to 100)), drink(2, 1, 10 to (1 to 160)))
+        "SHADOW_KNIGHT" -> Stock(9, 0.8, ItemStack(Items.iron_sword), splash(3, 24588, 15 to (0 to 140)))
         "SHARK" -> Stock(9, 0.76, ItemStack(Items.stone_sword), ItemStack(Items.ghast_tear).enchanted(Enchantment.sharpness, 5), splash(3, 16394, 17 to (19 to 120)), drink(1, 8193, 23 to (0 to 24000)))
         "SCOUT" -> Stock(7, 1.0, ItemStack(Items.stone_sword), splash(2, 16386, 1 to (1 to 400)), splash(2, 16394, 2 to (1 to 160)), splash(2, 16398, 14 to (1 to 200)), splash(2, 16385, 10 to (1 to 200)))
         "RED_DRAGON" -> Stock(13, 0.96, ItemStack(Items.stone_sword), splash(3, 16387, 12 to (1 to 340)), ItemStack(Items.flint_and_steel))
         "ASTRONAUT" -> Stock(11, 1.0, ItemStack(Items.stone_sword), splash(4, 16389, 11 to (0 to 320)))
-        "BAKER" -> Stock(8, 0.96, ItemStack(Items.iron_sword), splash(2, 16389, 11 to (0 to 200), 10 to (0 to 200)), ItemStack(Items.golden_apple))
+        "BAKER" -> Stock(8, 0.96, ItemStack(Items.iron_sword), splash(3, 16385, 11 to (0 to 200)), ItemStack(Items.golden_apple))
         "GOLEM" -> Stock(6, 0.92, ItemStack(Items.stone_sword), ItemStack(Items.iron_axe).enchanted(Enchantment.sharpness, 1), drink(2, 8193, 22 to (0 to 140)), ItemStack(Items.golden_apple))
         "HUNTER" -> Stock(9, 1.0, ItemStack(Items.stone_sword), ItemStack(Items.bow), splash(2, 16386, 1 to (1 to 200)), ItemStack(Items.arrow, 20))
         "WARRIOR" -> Stock(8, 0.96, ItemStack(Items.stone_sword).enchanted(Enchantment.sharpness, 1), splash(3, 16386, 1 to (0 to 200), 10 to (0 to 200)))
         "TROLL" -> Stock(7, 0.84, ItemStack(Items.stone_sword), ItemStack(Items.stick).enchanted(Enchantment.sharpness, 5), splash(2, 16398, 14 to (1 to 400)), splash(1, 16396, 9 to (0 to 200)), ItemStack(Items.snowball, 64), ItemStack(Items.fire_charge, 3))
-        "SLIMEY_SLIME" -> Stock(8, 1.0, ItemStack(Items.stone_sword), splash(2, 16394, 2 to (1 to 160)))
+        "SLIMEY_SLIME" -> Stock(8, 1.0, ItemStack(Items.stone_sword), ItemStack(Items.diamond_axe), splash(4, 16394, 2 to (1 to 160)))
         "PIGMAN" -> Stock(8, 0.92, ItemStack(Items.golden_sword).enchanted(Enchantment.sharpness, 2), splash(2, 16396, 7 to (0 to 1)))
         "CREEPERTAMER" -> Stock(10, 0.96, ItemStack(Items.stone_sword), ItemStack(Blocks.tnt, 10))
         "HYPE_TRAIN" -> Stock(8, 0.9, ItemStack(Items.iron_sword), ItemStack(Blocks.tnt, 3))
@@ -215,6 +215,8 @@ class BlitzBody(private val self: ServerPlayer, private val armor: Double) {
                 val length = (share * ticks + 0.5).toInt()
                 if (length <= 20) return
                 val known = effects[id]
+                // Une potion sur un joueur qui en avait encore l'effet est gâchée, pour lui ou pour celui qui l'a jetée
+                if (known != null && known.duration > 20) if (id in HARMFUL) self.other.tally.wasted++ else if (id in HELPFUL) self.tally.wasted++
                 if (known == null || amp > known.amplifier || amp == known.amplifier && length > known.duration) effects[id] = PotionEffect(id, length, amp)
                 if (id == 22) { self.absorption = 4.0 * (amp + 1); server.showLife(self) }
                 if (id == 21) maxHealth = 20.0 + 4 * (amp + 1)
@@ -271,6 +273,8 @@ class BlitzBody(private val self: ServerPlayer, private val armor: Double) {
         /** Ticks passés dans une flamme avant de brûler : d'un à quatre d'après les vrais duels d'OP. « -Dignition=10 » pour la règle du jeu. */
         val IGNITION_TICKS = System.getProperty("ignition")?.toInt() ?: 2
         const val BURNING_TICKS = 160
+        val HARMFUL = setOf(2, 9, 15, 17, 18, 19, 20)
+        val HELPFUL = setOf(1, 5, 11)
         val COLORS = mapOf(
             1 to 0x7CAFC6, 2 to 0x5A6C81, 5 to 0x932423, 9 to 0x551D4A, 10 to 0xCD5CAB, 11 to 0x99453A, 12 to 0xE49A3A, 14 to 0x7F8392, 15 to 0x1F1F23,
             17 to 0x587653, 18 to 0x484D48, 19 to 0x4E9331, 20 to 0x352A27, 21 to 0xF87D23, 22 to 0x2552A5, 23 to 0xF82423

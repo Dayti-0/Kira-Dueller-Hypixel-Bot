@@ -6,6 +6,7 @@ import net.minecraft.client.multiplayer.WorldClient
 import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.entity.item.EntityTNTPrimed
 import net.minecraft.entity.projectile.EntityArrow
+import net.minecraft.entity.projectile.EntityPotion
 import net.minecraft.entity.projectile.EntityFishHook
 import net.minecraft.init.Blocks
 import net.minecraft.init.Items
@@ -36,6 +37,7 @@ abstract class Client(protected val server: Server, val self: ServerPlayer, val 
 
     private val hooks = HashMap<Int, EntityFishHook>()
     private val arrows = HashMap<Int, EntityArrow>()
+    private val flasks = HashMap<Flask, EntityPotion>()
     private val blasts = HashMap<Blast, EntityTNTPrimed>()
     private var sentSlot = 0
     private var sentSprint = false
@@ -108,6 +110,7 @@ abstract class Client(protected val server: Server, val self: ServerPlayer, val 
         val block = lookedAt(me, him, 1f)?.takeIf { it.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK }
         if (block != null) send { clicksBlock(self, block.blockPos, block.sideHit) }
         send { rightClicks(self) }
+        spendThrown()
         when (stack.item) {
             is ItemSword, is ItemFood, Items.milk_bucket -> me.setItemInUse(stack, stack.maxItemUseDuration)
             is ItemPotion -> if (!ItemPotion.isSplash(stack.itemDamage)) me.setItemInUse(stack, stack.maxItemUseDuration)
@@ -203,6 +206,15 @@ abstract class Client(protected val server: Server, val self: ServerPlayer, val 
 
     fun slotIs(slot: Int, stack: ItemStack?) { me.inventory.mainInventory[slot] = stack }
 
+    /** Ce qui se jette quitte la main tout de suite, sans attendre la réponse du serveur. */
+    private fun spendThrown() {
+        val slot = me.inventory.currentItem
+        val stack = me.inventory.mainInventory[slot] ?: return
+        val item = stack.item
+        if (item !== Items.snowball && item !== Items.egg && !(item is ItemPotion && ItemPotion.isSplash(stack.itemDamage))) return
+        me.inventory.mainInventory[slot] = if (stack.stackSize <= 1) null else stack.copy().also { it.stackSize-- }
+    }
+
     fun itemUsed(slot: Int, left: ItemStack?) {
         me.inventory.mainInventory[slot] = left
         me.clearItemInUse()
@@ -266,6 +278,19 @@ abstract class Client(protected val server: Server, val self: ServerPlayer, val 
         val arrow = arrows.remove(id) ?: return
         arrow.isDead = true
         world.loadedEntityList -= arrow
+    }
+
+    /** Une potion en vol, vue de ce joueur. */
+    fun flaskAt(flask: Flask, x: Double, y: Double, z: Double, mx: Double, my: Double, mz: Double) {
+        val body = flasks.getOrPut(flask) { EntityPotion(world).also { world.loadedEntityList += it } }
+        body.setPosition(x, y, z)
+        body.motionX = mx; body.motionY = my; body.motionZ = mz
+    }
+
+    fun flaskGone(flask: Flask) {
+        val body = flasks.remove(flask) ?: return
+        body.isDead = true
+        world.loadedEntityList -= body
     }
 
     /** Une TNT s'allume, puis explose. */

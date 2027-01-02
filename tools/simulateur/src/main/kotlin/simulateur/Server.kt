@@ -112,6 +112,8 @@ class Tally {
     var regenLost = 0
     var borderDamage = 0.0
     var flasks = 0
+    /** Ses potions tombées sur un joueur qui en avait encore l'effet. */
+    var wasted = 0
     var flaskHealing = 0.0
     var onMe = 0.0
     var onHim = 0.0
@@ -260,6 +262,10 @@ class Server(val world: World, val a: ServerPlayer, val b: ServerPlayer) {
         players.forEach { it.blitz?.tick(this) }
         blasts.toList().forEach { it.tick(this) }
         thrown.toList().forEach { it.tick(this) }
+        for (flask in thrown.filterIsInstance<Flask>()) {
+            val x = flask.x; val y = flask.y; val z = flask.z; val mx = flask.mx; val my = flask.my; val mz = flask.mz
+            if (flask.isGone) tellBoth { flaskGone(flask) } else tellBoth { flaskAt(flask, x, y, z, mx, my, mz) }
+        }
         thrown.removeAll { it.isGone }
         players.forEach { it.hook?.tick(this) }
         arrows.toList().forEach { it.tick(this) }

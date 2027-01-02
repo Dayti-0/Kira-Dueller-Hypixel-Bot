@@ -37,7 +37,7 @@ class BlitzPlan private constructor(
 
         private fun planOf(kit: BlitzKit): BlitzPlan = when (kit) {
             // --- Ceux qui se renforcent avant le contact
-            BlitzKit.WARLOCK -> BlitzPlan("Boit sa force à plus de 14 blocs et fonce : elle ne dure que sept secondes.")
+            BlitzKit.WARLOCK -> BlitzPlan("Jette sa force devant lui de loin, saute dedans et fonce : elle ne dure que sept secondes.")
             BlitzKit.ROGUE -> BlitzPlan("Vitesse et invisibilité sur lui de loin, faiblesse en plein sur l'adversaire de 6 à 18 blocs, et ses flèches dans les temps morts.")
             BlitzKit.SCOUT -> BlitzPlan("Invisibilité sur lui de loin, lenteur sur l'adversaire, régénération dès qu'il est blessé et hors de portée, et vitesse pour rattraper un adversaire qui ne vient pas.")
             BlitzKit.WARRIOR -> BlitzPlan("Vitesse et régénération juste avant chaque contact.")
@@ -45,7 +45,7 @@ class BlitzPlan private constructor(
             BlitzKit.BAKER -> BlitzPlan("Résistance et régénération juste avant le contact, pomme en or quand la vie baisse.")
             BlitzKit.GOLEM -> BlitzPlan("Boit son absorption à plus de 14 blocs, garde la pomme en or pour quand la vie baisse.")
             BlitzKit.TROLL -> BlitzPlan("Invisible dès le départ, tient l'adversaire à distance à coups de boules de neige, lui jette sa nausée, et met le feu sous lui s'il s'arrête.", boostDistance = AT_START)
-            BlitzKit.GUARDIAN -> BlitzPlan("Boit ses cœurs en plus dès le départ, et jette chaque grosse potion de soin quand elle sert en entier.")
+            BlitzKit.GUARDIAN -> BlitzPlan("Boit ses cœurs en plus dès le départ, et chaque grosse potion de soin en reculant, dès qu'elle sert en entier et que l'adversaire est loin.")
 
             // --- Ceux qui soignent ou lavent
             BlitzKit.PALADIN -> BlitzPlan("Armure solide : se bat au contact et jette une potion de soin dès qu'il manque deux cœurs et que l'adversaire est repoussé.")

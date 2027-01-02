@@ -13,7 +13,7 @@ import net.minecraft.nbt.NBTTagString
 import net.minecraft.potion.Potion
 
 /** Quatre des kits du Blitz, avec leurs vrais objets. [title] : leur nom dans le menu du serveur. */
-enum class FakeKit(val title: String, private val hotbar: List<ItemStack>, private val armor: List<Item>) {
+enum class FakeKit(val title: String, private val hotbar: List<ItemStack>, private val armor: List<Item?>) {
     ARMORER(
         "Armurier",
         listOf(
@@ -48,14 +48,33 @@ enum class FakeKit(val title: String, private val hotbar: List<ItemStack>, priva
             ItemStack(Item.getItemFromBlock(Blocks.planks), 64), ItemStack(Items.cooked_beef, 5)
         ),
         listOf(Items.iron_helmet, Items.iron_chestplate)
+    ),
+    WARRIOR(
+        "Guerrier",
+        listOf(
+            ItemStack(Items.stone_axe), ItemStack(Items.stone_sword), splashOfSpeed(3), ItemStack(Item.getItemFromBlock(Blocks.planks), 64),
+            ItemStack(Items.cooked_beef, 16)
+        ),
+        listOf(null, Items.iron_chestplate, null, Items.iron_boots)
     );
 
     fun equip(player: EntityPlayerMP) {
         player.inventory.clear()
         hotbar.forEachIndexed { slot, item -> player.inventory.setInventorySlotContents(slot, item.copy()) }
-        armor.forEachIndexed { slot, item -> player.inventory.armorInventory[3 - slot] = ItemStack(item) }
+        armor.forEachIndexed { slot, item -> player.inventory.armorInventory[3 - slot] = item?.let(::ItemStack) }
         player.inventory.currentItem = 0
     }
+}
+
+/** Vitesse et régénération pendant dix secondes, comme sur le serveur. */
+private fun splashOfSpeed(count: Int) = ItemStack(Items.potionitem, count, SPLASH_SPEED).apply {
+    val effects = NBTTagList()
+    for (potion in listOf(Potion.moveSpeed, Potion.regeneration)) effects.appendTag(NBTTagCompound().apply {
+        setByte("Id", potion.id.toByte())
+        setByte("Amplifier", 0)
+        setInteger("Duration", 200)
+    })
+    tagCompound = NBTTagCompound().apply { setTag("CustomPotionEffects", effects) }
 }
 
 /** Comme sur le serveur : une potion à jeter dont l'effet de soin n'est qu'une façade. Elle enlève en fait tous les effets. */
@@ -180,6 +199,7 @@ class KitMenu(private val player: EntityPlayerMP) {
 private const val SPLASH_WEAKNESS = 16424
 private const val SPLASH_INVISIBILITY = 16430
 private const val SPLASH_HEALING = 16453
+private const val SPLASH_SPEED = 16386
 
 /** Le numéro vu dans les duels enregistrés. */
 private const val SPLASH_MILK = 16398

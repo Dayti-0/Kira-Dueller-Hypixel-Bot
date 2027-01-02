@@ -36,6 +36,12 @@ object FlaskThrow {
     /** Part de ce lancer que recevrait le bot s'il courait vers l'adversaire, à [pace] blocs par tick, dès la potion partie. */
     fun onMeIfRushing(pitch: Float, distance: Double, closing: Double, pace: Double): Double = fly(pitch, distance, closing, -pace).onMe
 
+    /**
+     * Millisecondes entre le départ d'une potion et le moment où ses volutes se voient sur l'adversaire, ou jamais si elle l'a
+     * manqué : elle vole [ticks], part avec le retard du serveur, et tombe plus longtemps vers un adversaire plus bas.
+     */
+    fun answerMs(ticks: Int, serverDelayMs: Long): Long = ticks * 50L + serverDelayMs + SHOW_MS
+
     private fun fly(pitch: Float, distance: Double, closing: Double, backing: Double): Throw {
         val ahead = cos(Math.toRadians(pitch.toDouble()))
         val up = -sin(Math.toRadians(pitch - RAISED))
@@ -78,6 +84,9 @@ object FlaskThrow {
     private const val MARGIN = 0.1
     private const val BODY = 2.0
     private const val MAX_TICKS = 24
+
+    /** Le temps que le jeu montre les volutes, et un peu de marge sur le vol. */
+    private const val SHOW_MS = 500L
 
     /** Prendre sa propre potion coûte plus que de la manquer, et un vol long laisse à l'adversaire le temps de tourner. */
     private const val SELF_COST = 1.3

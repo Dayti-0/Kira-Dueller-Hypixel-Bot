@@ -58,14 +58,17 @@ class SplashHealing(
     val isActive: Boolean
         get() = gesture.isRunning
 
-    /** Une potion vient de partir : la vie va remonter d'ici un instant. */
+    /** Une potion vient de partir : la vie va remonter, ou l'effet se montrer, d'ici un instant. */
     val isHealing: Boolean
-        get() = Clock.now() - thrownAt < ARRIVAL_MS + if (isHasty) Bot.serverDelayMs else 0
+        get() = if (isLeaping) Clock.now() < landsAt + SHOW_MS + Bot.serverDelayMs else Clock.now() - thrownAt < ARRIVAL_MS + if (isHasty) Bot.serverDelayMs else 0
 
     fun has(): Boolean = findPotion() >= 0
 
     /** Nombre de ces potions dans la barre. */
     fun count(): Int = Potions.count(Inventory.HOTBAR, *effects, accepts = accepts)
+
+    /** Toutes, même celles dont le bot ne veut plus : l'effet de la précédente peut arriver au milieu du geste. */
+    private fun countAll(): Int = Potions.count(Inventory.HOTBAR, *effects)
 
     /**
      * L'adversaire ne peut pas frapper avant que la potion éclate et que l'épée revienne en main,
@@ -122,13 +125,15 @@ class SplashHealing(
                 fun isInDanger() = opponent != null && !canFinish(player, opponent, isTowards, Clock.now() - heldSince)
                 if (!waitUntil(MAX_LEAP_MS) { isInDanger() || isReady(player, opponent, direction) } || isInDanger()) break
             } else waitUntil(MAX_TURN_MS) { isReady(player, opponent, direction) && Clock.now() - thrownAt >= CLICK_GAP_MS }
+            // La précédente vient d'agir : celle-ci servira plus tard
+            if (!has()) break
             // Tourner encore l'éloignerait de sa potion
             if (!isHasty) Aim.heldYaw = player.prevRotationYaw
             // Le jeu impose un délai entre deux clics droits : tenir le bouton jusqu'à ce que la potion parte
-            val before = count()
+            val before = countAll()
             Mouse.rightClick(MAX_CLICK_MS)
             if (next.isJumping && !isLeaping) Movement.singleJump(JUMP_MS)
-            if (!waitUntil(MAX_CLICK_MS) { count() < before }) break
+            if (!waitUntil(MAX_CLICK_MS) { countAll() < before }) break
             Mouse.releaseRight()
             thrownAt = Clock.now()
             landsAt = Clock.now() + next.ticks * 50L + LANDING_MARGIN_MS
@@ -270,5 +275,8 @@ class SplashHealing(
         /** Chute de la potion, et réponse du serveur. */
         const val ARRIVAL_MS = 450L
         const val LANDING_MARGIN_MS = 50L
+
+        /** Le temps que le serveur annonce l'effet d'une potion qui renforce : dans les duels de Nix, parfois près d'une seconde après le lancer. */
+        const val SHOW_MS = 900L
     }
 }

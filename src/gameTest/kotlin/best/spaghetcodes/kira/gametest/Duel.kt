@@ -250,6 +250,10 @@ class Duel(
         private set
     private var milkTicks = 0
 
+    /** Potions jetées alors que la vitesse de la précédente dure encore. */
+    @Volatile var earlyPotions = 0
+        private set
+
     /** Ticks où chacun est affaibli, pendant [Scene.ROGUE]. */
     @Volatile var weakRivalTicks = 0
         private set
@@ -604,6 +608,7 @@ class Duel(
             Scene.PALADIN -> FakeKit.PALADIN.equip(player)
             Scene.MILKMAN -> FakeKit.MILKMAN.equip(player)
             Scene.ROGUE -> FakeKit.ROGUE.equip(player)
+            Scene.WARRIOR -> FakeKit.WARRIOR.equip(player)
             Scene.MONSTERS -> {
                 for ((slot, item) in player.inventory.mainInventory.withIndex()) {
                     if (item?.item === Items.arrow) player.inventory.setInventorySlotContents(slot, null)
@@ -669,7 +674,7 @@ class Duel(
             hasLeapt = true
             leaps++
         }
-        for ((potion, full) in FULL_TICKS) {
+        for ((potion, full) in if (scene == Scene.WARRIOR) WARRIOR_TICKS else FULL_TICKS) {
             val left = player.getActivePotionEffect(potion)?.takeIf { it.amplifier == 0 }?.duration ?: 0
             if (left > (effectsLeft[potion.id] ?: 0)) splashes += Splash(potion, left / full)
             effectsLeft[potion.id] = left
@@ -941,7 +946,7 @@ class Duel(
         followPlayer()
         if (!rules.healsWithTime) stopHealing()
         if (scene == Scene.FLASKS && fightTicks == EMPTY_TICK) endEffects()
-        if (rules == Rules.OP) watchEffects()
+        if (rules == Rules.OP || scene == Scene.WARRIOR) watchEffects()
         when (scene) {
             Scene.FIRE -> lightFire()
             Scene.WEAK -> weakTick()
@@ -1074,6 +1079,7 @@ class Duel(
             is EntityEnderPearl -> if (entity.thrower === player) pearls++
             is EntityPotion -> if (entity.thrower === player) {
                 potions++
+                if (player.isPotionActive(Potion.moveSpeed)) earlyPotions++
                 flaskAt = fightTicks
                 hasLeapt = false
             }
@@ -1219,6 +1225,7 @@ class Duel(
         const val POTION_TICKS = 900
 
         /** Durée de chaque potion jetée, reçue en entier. */
+        val WARRIOR_TICKS = mapOf(Potion.moveSpeed to 200.0)
         val FULL_TICKS = mapOf(Potion.moveSpeed to 2700.0, Potion.regeneration to 675.0)
 
         /** Pour [Scene.FLASKS] : quand les effets s'arrêtent, et ce qui reste alors de vitesse. */
