@@ -88,11 +88,20 @@ class KitMenu(private val player: EntityPlayerMP) {
         private set
     @Volatile var timesOpened = 0
         private set
+
+    /** Ticks où le joueur a bougé alors qu'un menu était ouvert, et où il était ouvert. */
+    @Volatile var movedTicks = 0
+        private set
+    @Volatile var openTicks = 0
+        private set
+    private var openFor = 0
+    private var lastPlace = player.positionVector
     private var page: InventoryBasic? = null
     private var isSecondPage = false
 
     /** À appeler à chaque tick du serveur. */
     fun tick() {
+        watch()
         val page = page ?: return
         val clicked = icons().keys.firstOrNull { page.getStackInSlot(it) == null } ?: return
         this.page = null
@@ -110,6 +119,20 @@ class KitMenu(private val player: EntityPlayerMP) {
             }
         }
     }
+
+    private fun watch() {
+        val place = player.positionVector
+        openFor = if (player.openContainer === player.inventoryContainer) 0 else openFor + 1
+        // Le joueur n'apprend l'ouverture qu'un peu après le serveur
+        if (openFor > OPENING_TICKS) {
+            openTicks++
+            if (place.squareDistanceTo(lastPlace) > 1e-4) movedTicks++
+        }
+        lastPlace = place
+    }
+
+    /** L'ouvre sans que le bot ait rien demandé, comme si le joueur avait cliqué lui-même. */
+    fun show() = open(isSecond = false)
 
     /** Vrai si cet objet ouvre le menu. */
     fun use(held: ItemStack?): Boolean {
@@ -140,6 +163,8 @@ class KitMenu(private val player: EntityPlayerMP) {
     }
 
     companion object {
+        private const val OPENING_TICKS = 3
+
         private const val PREVIOUS = 45
         private const val CLOSE = 48
         private const val CURRENT = 49

@@ -16,6 +16,7 @@ import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.item.ItemMonsterPlacer
 import net.minecraft.item.ItemPotion
 import net.minecraft.item.ItemStack
+import kotlin.math.hypot
 
 /**
  * Prend un kit de Blitz dans la salle d'attente, comme un joueur : il s'arrête, clique avec l'objet qui ouvre le menu des
@@ -55,6 +56,8 @@ class KitPicker(private val onDone: () -> Unit) {
             if (menu != null || waitUntil(ITEM_TIMEOUT_MS) { menu != null || mc.currentScreen == null && selector() >= 0 }) {
                 LobbyMovement.stop()
                 isBusy = true
+                // Lancé en plein saut, il glisserait encore derrière le menu
+                if (menu == null) waitUntil(STAND_TIMEOUT_MS) { isStill() }
                 if (menu != null || openMenu()) pick(kits) else KiraLog.warn("Le menu des kits ne s'ouvre pas")
                 finish()
                 onDone()
@@ -88,6 +91,8 @@ class KitPicker(private val onDone: () -> Unit) {
         if (isBusy && menu != null) mc.thePlayer?.closeScreen()
         isBusy = false
     }
+
+    private fun isStill(): Boolean = mc.thePlayer?.let { it.onGround && hypot(it.motionX, it.motionZ) < STILL_SPEED } == true
 
     private suspend fun ScriptScope.openMenu(): Boolean {
         repeat(MAX_TRIES) {
@@ -171,9 +176,13 @@ class KitPicker(private val onDone: () -> Unit) {
         private val COLOR = Regex("§.")
 
         private const val ITEM_TIMEOUT_MS = 4000
+        private const val STAND_TIMEOUT_MS = 1500
         private const val OPEN_TIMEOUT_MS = 900
         private const val FILL_TIMEOUT_MS = 1000
         private const val CLOSE_TIMEOUT_MS = 500
+
+        /** En blocs par tick. */
+        private const val STILL_SPEED = 0.01
         private const val CLICK_MS = 100
         private const val MAX_TRIES = 3
         private const val MAX_PAGES = 5

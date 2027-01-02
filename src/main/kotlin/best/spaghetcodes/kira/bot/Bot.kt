@@ -50,6 +50,7 @@ import best.spaghetcodes.kira.utils.RandomUtils
 import best.spaghetcodes.kira.utils.Tasks
 import best.spaghetcodes.kira.utils.tr
 import net.minecraft.client.entity.EntityPlayerSP
+import net.minecraft.client.gui.inventory.GuiChest
 import net.minecraft.client.network.NetHandlerPlayClient
 import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.item.ItemBow
@@ -270,6 +271,9 @@ object Bot {
 
         Keys.reapply()
         val fight = fight
+        if (!isEndOfTick) {
+            if (fight == null) LobbyMovement.pauseBehindMenu() else closeServerMenu(player)
+        }
         if (fight != null && isEndOfTick) Inventory.takeBack()
         val opponent = match?.opponent
         if (fight != null && opponent != null && !isEndOfTick) {
@@ -381,6 +385,11 @@ object Bot {
             match.kit = kitPicker.picked
             KiraLog.warn("Kit inconnu : ${items.sorted().joinToString(" ")}")
         }
+    }
+
+    /** Le menu des kits peut être resté ouvert, ou s'ouvrir en retard : personne ne se bat derrière un menu. */
+    private fun closeServerMenu(player: EntityPlayerSP) {
+        if (mc.currentScreen is GuiChest) player.closeScreen()
     }
 
     private fun updateOpponent(player: EntityPlayer) {
