@@ -115,6 +115,17 @@ class RodTactics(
         return shouldCast
     }
 
+    /**
+     * Lance la canne sur un adversaire qui bande son arc, même de plus loin que d'habitude et sans pause : l'hameçon ne détend
+     * pas la corde, mais il le repousse pendant qu'il vise. Pas s'il recule encore du coup d'avant, qui le protège.
+     */
+    fun castAtArcher(opponent: EntityPlayer, distance: Float): Boolean {
+        if (isBusy || bow.isBusy || Mouse.isRightDown || !Inventory.has("rod")) return false
+        if (distance !in ARCHER_DISTANCE || opponent.hurtTime > distance / HOOK_SPEED + 1) return false
+        cast(opponent, distance)
+        return true
+    }
+
     /** Lance la canne sans se demander si c'est le bon moment. */
     fun cast(opponent: EntityPlayer, distance: Float) {
         bow.cancel()
@@ -127,5 +138,12 @@ class RodTactics(
         rod.cast(opponent)
         reentryUntil = 0L
         antiSpamUntil = Clock.now() + RandomUtils.randomIntInRange(pause)
+    }
+
+    private companion object {
+        val ARCHER_DISTANCE = 4f..9f
+
+        /** En blocs par tick : plus que la vraie vitesse, pour que l'hameçon arrive au plus tôt après la fin de la protection. */
+        const val HOOK_SPEED = 2f
     }
 }

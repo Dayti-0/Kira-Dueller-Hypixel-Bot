@@ -551,6 +551,10 @@ class Blitz(match: Match, values: ParamValues) : RodBowFighter(match, values) {
         return detour.tick(player, opponent, distance)
     }
 
+    /** La plupart des kits n'ont pas d'arc pour répondre au sien. */
+    override val castsAtArcher: Boolean
+        get() = true
+
     override val freeShotDistance: ClosedFloatingPointRange<Float>
         get() = when {
             Inventory.count("arrow") <= SPARE_ARROWS -> FREE_SHOT_DISTANCE
