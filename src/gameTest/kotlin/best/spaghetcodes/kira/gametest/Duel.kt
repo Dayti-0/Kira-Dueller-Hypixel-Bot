@@ -263,6 +263,15 @@ class Duel(
         private set
     @Volatile var snowballs = 0
         private set
+
+    /** Dont celles lancées sur un adversaire qui s'éloignait en courant depuis un moment, et ticks d'affilée avec une boule en main. */
+    @Volatile var ballsAtRunner = 0
+        private set
+    @Volatile var longestBallInHand = 0
+        private set
+    private var ballInHandTicks = 0
+    private var leavingTicks = 0
+    private var lastDistance = 0.0
     @Volatile var eggsLeft = 0
         private set
 
@@ -604,6 +613,7 @@ class Duel(
             Scene.PALADIN -> FakeKit.PALADIN.equip(player)
             Scene.MILKMAN -> FakeKit.MILKMAN.equip(player)
             Scene.ROGUE -> FakeKit.ROGUE.equip(player)
+            Scene.TROLL -> FakeKit.TROLL.equip(player)
             Scene.MONSTERS -> {
                 for ((slot, item) in player.inventory.mainInventory.withIndex()) {
                     if (item?.item === Items.arrow) player.inventory.setInventorySlotContents(slot, null)
@@ -910,6 +920,13 @@ class Duel(
         return abs(MathHelper.wrapAngleTo180_double(who.rotationYaw - yaw))
     }
 
+    private fun trollTick() {
+        leavingTicks = if (rival.isRunningAway && distance > lastDistance + 0.05) leavingTicks + 1 else 0
+        lastDistance = distance
+        ballInHandTicks = if (player.heldItem?.item === Items.snowball) ballInHandTicks + 1 else 0
+        longestBallInHand = maxOf(longestBallInHand, ballInHandTicks)
+    }
+
     /** De loin, le feu s'allume sur le chemin du joueur ; de près, sous ses pieds. Comme avec un vrai briquet. */
     private fun lightFire() {
         val isBurning = world.isFlammableWithin(player.entityBoundingBox.contract(0.001, 0.001, 0.001))
@@ -951,6 +968,7 @@ class Duel(
                 if (rival.isPotionActive(Potion.weakness)) weakRivalTicks++
                 if (player.isPotionActive(Potion.weakness)) weakPlayerTicks++
             }
+            Scene.TROLL -> trollTick()
             Scene.ABLAZE -> setAlight()
             Scene.LAVA_ASSAULT -> pourOnPlayer()
             Scene.PUSHED_OUT -> pushOut()
@@ -1076,7 +1094,10 @@ class Duel(
                 flaskAt = fightTicks
                 hasLeapt = false
             }
-            is EntitySnowball -> if (entity.thrower === player) snowballs++
+            is EntitySnowball -> if (entity.thrower === player) {
+                snowballs++
+                if (leavingTicks >= LEAVING_TICKS) ballsAtRunner++
+            }
         }
     }
 
@@ -1209,6 +1230,9 @@ class Duel(
         /** Le sol met plus longtemps à disparaître. */
         const val SPLEEF_SECONDS = 180
         const val FIRE_PERIOD = 60
+
+        /** Le temps que le joueur voie partir l'adversaire, et qu'une boule déjà en main s'en aille. */
+        const val LEAVING_TICKS = 8
 
         /** Quatre cœurs, puis six : assez blessé pour manger en même temps que l'adversaire, sans être en danger. */
         const val WEAK_HEALTH = 8f

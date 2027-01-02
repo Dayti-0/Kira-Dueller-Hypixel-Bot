@@ -8,6 +8,7 @@ import net.minecraft.util.Vec3
 import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.sin
 
 object EntityUtils {
@@ -48,6 +49,19 @@ object EntityUtils {
     fun get2dLookVec(entity: Entity): Vec3 {
         val yaw = ((entity.rotationYaw + 90) * Math.PI) / 180
         return Vec3(cos(yaw), 0.0, sin(yaw))
+    }
+
+    /** Vitesse à laquelle [target] s'éloigne de [entity], en blocs par tick. Négative s'il s'en rapproche. */
+    fun speedAway(entity: Entity, target: Entity): Double {
+        val x = target.posX - entity.posX
+        val z = target.posZ - entity.posZ
+        return ((target.posX - target.lastTickPosX) * x + (target.posZ - target.lastTickPosZ) * z) / hypot(x, z).coerceAtLeast(0.1)
+    }
+
+    /** Vrai si [target] regarde à l'opposé de [entity], comme quelqu'un qui s'enfuit en courant. */
+    fun hasTurnedBack(entity: Entity, target: Entity): Boolean {
+        val look = get2dLookVec(target)
+        return look.xCoord * (entity.posX - target.posX) + look.zCoord * (entity.posZ - target.posZ) < 0
     }
 
     /** Vrai si [target] tourne le dos : il s'enfuit, ou regarde ailleurs. */

@@ -54,6 +54,10 @@ class Rival(room: WorldServer, private val rules: Rules, private val scene: Scen
 
     private var refuge: Vec3? = null
 
+    /** Il court se réfugier à l'autre bout du terrain. */
+    val isRunningAway: Boolean
+        get() = refuge != null
+
     /** En NoDebuff, il a aussi de quoi se soigner. */
     private var flasks = if (rules == Rules.NODEBUFF) 4 else 0
     private var meal = 0
@@ -117,7 +121,7 @@ class Rival(room: WorldServer, private val rules: Rules, private val scene: Scen
             target == null || scene in WAITING -> waitThere()
             rules == Rules.BOW_SPLEEF -> spleef(target)
             scene == Scene.AFAR -> surprise(target)
-            scene == Scene.RUNNER || scene == Scene.POTION -> runAway(target)
+            scene == Scene.RUNNER || scene == Scene.POTION || scene == Scene.TROLL -> runAway(target)
             scene == Scene.EATER && (meal > 0 || ticksExisted % SNACK_PERIOD == 0 && getDistanceToEntity(target) < 5) -> snack()
             scene == Scene.FUGITIVE || scene == Scene.KITER -> avoid(target)
             scene == Scene.RODDER || scene == Scene.WATER_HOOK -> press(target)

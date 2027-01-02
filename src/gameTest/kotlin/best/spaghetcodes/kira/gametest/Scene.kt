@@ -180,5 +180,8 @@ enum class Scene {
     MILKMAN,
 
     /** En Blitz, le joueur a le kit Rogue : trois potions de faiblesse pour l'adversaire, trois de vitesse pour lui. */
-    ROGUE
+    ROGUE,
+
+    /** En Blitz, le joueur a le kit Troll et ses boules de neige. L'adversaire vient au contact, s'enfuit pour manger, et revient. */
+    TROLL
 }

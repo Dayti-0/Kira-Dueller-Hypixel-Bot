@@ -14,6 +14,7 @@ import best.spaghetcodes.kira.bot.features.Side
 import best.spaghetcodes.kira.bot.features.SideShot
 import best.spaghetcodes.kira.bot.features.Strafe
 import best.spaghetcodes.kira.bot.features.SwordParry
+import best.spaghetcodes.kira.bot.features.Thrower
 import best.spaghetcodes.kira.bot.player.Aim
 import best.spaghetcodes.kira.bot.player.Inventory
 import best.spaghetcodes.kira.bot.player.Mouse
@@ -46,7 +47,7 @@ abstract class RodBowFighter(
     protected val opponentWatch = OpponentWatch(values)
     protected val bow = BowShooter()
     protected val parry = SwordParry()
-    protected val rod = RodTactics(rodParams, opponentWatch, bow)
+    protected val rod = RodTactics(rodParams, opponentWatch, bow) { thrower }
     private val arrows = ArrowDefence(bow, opponentWatch, parry)
     private val approach = Approach(opponentWatch)
     private val sideShot = SideShot(bow, opponentWatch, sideShotFrom)
@@ -110,8 +111,12 @@ abstract class RodBowFighter(
     protected open val freeShotDistance: ClosedFloatingPointRange<Float>
         get() = FREE_SHOT_DISTANCE
 
+    /** Ce qui repousse l'adversaire de loin, ou null. */
+    protected open val thrower: Thrower?
+        get() = Thrower.ROD.ifHeld()
+
     protected val isRodReady: Boolean
-        get() = rod.isReady && Inventory.has("rod")
+        get() = rod.isReady && thrower != null
 
     protected fun castRod(opponent: EntityPlayer, distance: Float) = rod.cast(opponent, distance)
 
@@ -243,7 +248,7 @@ abstract class RodBowFighter(
         when {
             turnsAway -> Strafe.towards(Side.left(WorldUtils.leftOrRightToPoint(player, WorldUtils.CENTER)))
             // Sans canne, comme avec beaucoup de kits du Blitz, l'épée décide de tout : se décaler fait perdre
-            distance < Strafe.MIN_DISTANCE && !Inventory.has("rod") -> Strafe.stop()
+            distance < Strafe.MIN_DISTANCE && thrower == null -> Strafe.stop()
             else -> Strafe.around(opponent, distance)
         }
     }

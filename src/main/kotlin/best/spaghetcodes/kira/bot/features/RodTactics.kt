@@ -2,9 +2,7 @@ package best.spaghetcodes.kira.bot.features
 
 import best.spaghetcodes.kira.bot.Bot
 import best.spaghetcodes.kira.bot.player.Aim
-import best.spaghetcodes.kira.bot.player.Inventory
 import best.spaghetcodes.kira.bot.player.Mouse
-import best.spaghetcodes.kira.bot.player.Projectile
 import best.spaghetcodes.kira.bot.tuning.ParamList
 import best.spaghetcodes.kira.bot.tuning.ParamValues
 import best.spaghetcodes.kira.utils.Clock
@@ -42,11 +40,16 @@ fun ParamList.fixedRodTimings() {
     fixed("rodAntiSpamFarActiveMax", 560)
 }
 
-/** Décide quand lancer la canne, d'après la distance et ce que fait l'adversaire. */
+/**
+ * Décide quand lancer la canne, d'après la distance et ce que fait l'adversaire.
+ *
+ * @param findThrower ce qui sert de canne en ce moment, ou null si le bot n'a rien à lancer
+ */
 class RodTactics(
     private val params: RodParams,
     private val opponentWatch: OpponentWatch,
-    private val bow: BowShooter
+    private val bow: BowShooter,
+    private val findThrower: () -> Thrower? = { Thrower.ROD.ifHeld() }
 ) {
     private val rod = RodCaster(params.rodCdCloseMsBase, params.rodCdBiasMax)
     private var antiSpamUntil = 0L
@@ -72,8 +75,10 @@ class RodTactics(
         // Hors de portée d'épée, garder le viseur là où l'hameçon doit partir évite d'attendre pour lancer. Même
         // pendant le vol du précédent : tourner la tête ne le dévie pas
         if (!rod.isAiming && !bow.isBusy) {
-            val isRodRange = distance > params.rodBanMeleeDist && distance <= params.rodMaxRangeHard + 1f && Inventory.has("rod")
-            Aim.projectile = if (isRodRange) Projectile.FISHING_HOOK else null
+            val thrower = findThrower()
+            val isInRange = if (thrower == Thrower.BALL) distance in BallTiming.RANGE
+                else distance > params.rodBanMeleeDist && distance <= params.rodMaxRangeHard + 1f
+            Aim.projectile = if (isInRange) thrower?.projectile else null
         }
         isClosing = previousDistance > 0f && previousDistance - distance >= 0.15f
         previousDistance = distance
@@ -94,7 +99,9 @@ class RodTactics(
         val isReentry = now < reentryUntil
         val areHandsTaken = bow.isBusy || (Mouse.isRightDown && !Bot.isBlocking)
         if (isBusy || areHandsTaken && !isReentry) return false
-        if (distance <= params.rodBanMeleeDist || !Inventory.has("rod")) return false
+        val thrower = findThrower() ?: return false
+        if (thrower == Thrower.BALL) return tryBall(player, opponent, distance)
+        if (distance <= params.rodBanMeleeDist) return false
 
         val rodSeen = opponentWatch.usedRodWithin(2500)
         val antiSpamOver = now >= antiSpamUntil || isReentry || rodSeen
@@ -115,8 +122,18 @@ class RodTactics(
         return shouldCast
     }
 
+    /** Une boule, puis une autre quand la première a fait son effet. */
+    private fun tryBall(player: EntityPlayer, opponent: EntityPlayer, distance: Float): Boolean {
+        if (Clock.now() < antiSpamUntil) return false
+        if (!BallTiming.isRight(distance, opponent.hurtTime, EntityUtils.speedAway(player, opponent), EntityUtils.hasTurnedBack(player, opponent))) return false
+        cast(opponent, distance)
+        antiSpamUntil = Clock.now() + BallTiming.PAUSE_MS
+        return true
+    }
+
     /** Lance la canne sans se demander si c'est le bon moment. */
     fun cast(opponent: EntityPlayer, distance: Float) {
+        val thrower = findThrower() ?: return
         bow.cancel()
         val isFar = distance > 6.2f
         val pause = if (opponentWatch.usedRodWithin(5000)) {
@@ -124,7 +141,7 @@ class RodTactics(
         } else {
             if (isFar) params.rodAntiSpamFarPassive else params.rodAntiSpamMidPassive
         }
-        rod.cast(opponent)
+        rod.cast(opponent, thrower)
         reentryUntil = 0L
         antiSpamUntil = Clock.now() + RandomUtils.randomIntInRange(pause)
     }

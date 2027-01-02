@@ -1,6 +1,7 @@
 package best.spaghetcodes.kira.bot.player
 
 import best.spaghetcodes.kira.Kira
+import best.spaghetcodes.kira.bot.features.Thrower
 import best.spaghetcodes.kira.core.Simulation
 import best.spaghetcodes.kira.core.mc
 import best.spaghetcodes.kira.utils.Clock
@@ -10,7 +11,6 @@ import best.spaghetcodes.kira.utils.Task
 import best.spaghetcodes.kira.utils.Tasks
 import net.minecraft.client.settings.KeyBinding
 import net.minecraft.entity.player.EntityPlayer
-import net.minecraft.item.ItemFishingRod
 import net.minecraft.item.ItemStack
 import kotlin.math.roundToInt
 
@@ -152,9 +152,9 @@ object Mouse {
         if (leftHoldTicks > 0) leftHoldTicks-- else if (!isDigging) Keys.release(Key.ATTACK)
     }
 
-    /** La canne en main, un clic ne ferait presque pas mal, et protégerait l'adversaire du coup d'épée suivant. */
+    /** La canne ou une boule de neige en main, un clic ne ferait presque pas mal, et protégerait l'adversaire du coup d'épée suivant. */
     private fun canReach(player: EntityPlayer, target: EntityPlayer): Boolean =
-        Kira.settings.kiraHit && !player.isUsingItem && player.heldItem?.item !is ItemFishingRod &&
+        Kira.settings.kiraHit && !player.isUsingItem && player.heldItem?.let { held -> Thrower.values().any { it.isIt(held) } } != true &&
             EntityUtils.getDistanceNoY(player, target) <= Kira.settings.maxDistanceAttack
 
     /** La cadence monte au début d'une attaque, au lieu d'atteindre sa cible d'un coup. */

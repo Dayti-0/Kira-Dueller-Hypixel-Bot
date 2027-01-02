@@ -12,13 +12,16 @@ package best.spaghetcodes.kira.bot
  * @property harmsIdleOnly ne jette ses potions d'attaque que sur un adversaire qui ne vient pas : elles rapportent moins qu'un
  * bon premier coup
  * @property trapDistance où poser sa TNT pour que l'adversaire arrive dessus quand elle explose, ou null
+ * @property throwsLikeRod lance ses boules de neige une par une, comme une canne, et frappe aussitôt. Les autres kits les
+ * lancent en rafale : en simulation, ils y gagnent
  */
 class BlitzPlan private constructor(
     val strategy: String,
     val boostDistance: ClosedFloatingPointRange<Float> = BEFORE_CONTACT,
     val isArcherFirst: Boolean = false,
     val harmsIdleOnly: Boolean = false,
-    val trapDistance: ClosedFloatingPointRange<Float>? = null
+    val trapDistance: ClosedFloatingPointRange<Float>? = null,
+    val throwsLikeRod: Boolean = false
 ) {
 
     companion object {
@@ -44,7 +47,7 @@ class BlitzPlan private constructor(
             BlitzKit.ASTRONAUT -> BlitzPlan("Résistance juste avant chaque contact, une potion à la fois.")
             BlitzKit.BAKER -> BlitzPlan("Résistance et régénération juste avant le contact, pomme en or quand la vie baisse.")
             BlitzKit.GOLEM -> BlitzPlan("Boit son absorption à plus de 14 blocs, garde la pomme en or pour quand la vie baisse.")
-            BlitzKit.TROLL -> BlitzPlan("Invisible dès le départ, tient l'adversaire à distance à coups de boules de neige, lui jette sa nausée, et met le feu sous lui s'il s'arrête.", boostDistance = AT_START)
+            BlitzKit.TROLL -> BlitzPlan("Invisible dès le départ, arrête l'adversaire qui vient d'une boule de neige, comme avec une canne, et le frappe aussitôt. Lui jette sa nausée, et met le feu sous lui s'il s'arrête.", boostDistance = AT_START, throwsLikeRod = true)
             BlitzKit.GUARDIAN -> BlitzPlan("Boit ses cœurs en plus dès le départ, et jette chaque grosse potion de soin quand elle sert en entier.")
 
             // --- Ceux qui soignent ou lavent

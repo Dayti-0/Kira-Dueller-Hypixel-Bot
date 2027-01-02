@@ -6,6 +6,7 @@ import best.spaghetcodes.kira.bot.Bot
 import best.spaghetcodes.kira.bot.Match
 import best.spaghetcodes.kira.bot.Script
 import best.spaghetcodes.kira.bot.ScriptScope
+import best.spaghetcodes.kira.bot.features.BallTiming
 import best.spaghetcodes.kira.bot.features.Beasts
 import best.spaghetcodes.kira.bot.features.Breach
 import best.spaghetcodes.kira.bot.features.Cover
@@ -20,6 +21,7 @@ import best.spaghetcodes.kira.bot.features.PotionSwirls
 import best.spaghetcodes.kira.bot.features.Potions
 import best.spaghetcodes.kira.bot.features.SplashHealing
 import best.spaghetcodes.kira.bot.features.Standoff
+import best.spaghetcodes.kira.bot.features.Thrower
 import best.spaghetcodes.kira.bot.features.consume
 import best.spaghetcodes.kira.bot.features.lookDown
 import best.spaghetcodes.kira.bot.pause
@@ -32,6 +34,7 @@ import best.spaghetcodes.kira.bot.tuning.ParamValues
 import best.spaghetcodes.kira.bot.waitUntil
 import best.spaghetcodes.kira.core.mc
 import best.spaghetcodes.kira.utils.Clock
+import best.spaghetcodes.kira.utils.EntityUtils
 import best.spaghetcodes.kira.utils.Extensions.getVelocity
 import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.init.Blocks
@@ -271,7 +274,7 @@ class Blitz(match: Match, values: ParamValues) : RodBowFighter(match, values) {
             distance >= SETUP_DISTANCE && setup.isIncomplete() -> begin { setup.start { distanceToOpponent() < SETUP_CLOSE_DISTANCE } }
             !isPerched && distance in eggDistance && eggFailures < MAX_EGG_FAILURES && eggSlot() >= 0 -> begin { hatch() }
             now() >= retryAt && isSteakTime(player, distance) -> begin { eatSteak() }
-            distance in BALL_DISTANCE && ballSlot() >= 0 && canShoot(player, opponent) -> begin { throwBalls() }
+            !plan.throwsLikeRod && distance in BALL_DISTANCE && Thrower.BALL.slot() >= 0 && canShoot(player, opponent) && !isRunningAway(player, opponent) -> begin { throwBalls() }
             else -> return false
         }
         return true
@@ -436,18 +439,25 @@ class Blitz(match: Match, values: ParamValues) : RodBowFighter(match, values) {
     private val eggDistance: ClosedFloatingPointRange<Float>
         get() = if (Inventory.count("arrow") > 0) LATE_EGG_DISTANCE else EGG_DISTANCE
 
-    private fun ballSlot(): Int = Inventory.find { it.item === Items.snowball || it.item === Items.egg }
+    override val thrower: Thrower?
+        get() = super.thrower ?: if (plan.throwsLikeRod) Thrower.BALL.ifHeld() else null
+
+    /** Le repousser l'aiderait à partir, et userait les boules pour rien. */
+    private fun isRunningAway(player: EntityPlayer, opponent: EntityPlayer): Boolean =
+        EntityUtils.hasTurnedBack(player, opponent) && EntityUtils.speedAway(player, opponent) > BallTiming.LEAVING
 
     /** Une boule de neige ou un œuf ne blesse pas, mais repousse comme la canne, cinq fois par seconde. */
     private fun throwBalls() = action.run {
         Mouse.stopClicking()
         Mouse.releaseRight()
-        if (!Inventory.selectSlot(ballSlot())) return@run
+        val player = mc.thePlayer ?: return@run
+        val opponent = match.opponent ?: return@run
+        if (!Inventory.selectSlot(Thrower.BALL.slot())) return@run
         Aim.projectile = Projectile.SNOWBALL
         waitUntil(AIM_MS) { Aim.isSettled }
-        Inventory.selectSlot(ballSlot())
+        Inventory.selectSlot(Thrower.BALL.slot())
         Mouse.rightClick(BALLS_MS)
-        waitUntil(BALLS_MS) { ballSlot() < 0 || distanceToOpponent() !in BALL_DISTANCE }
+        waitUntil(BALLS_MS) { Thrower.BALL.slot() < 0 || distanceToOpponent() !in BALL_DISTANCE || isRunningAway(player, opponent) }
         Mouse.releaseRight()
         Aim.projectile = null
         Inventory.select("sword")

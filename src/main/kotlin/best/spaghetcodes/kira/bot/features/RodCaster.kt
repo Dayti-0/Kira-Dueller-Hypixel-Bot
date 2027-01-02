@@ -6,7 +6,6 @@ import best.spaghetcodes.kira.bot.pause
 import best.spaghetcodes.kira.bot.player.Aim
 import best.spaghetcodes.kira.bot.player.Inventory
 import best.spaghetcodes.kira.bot.player.Mouse
-import best.spaghetcodes.kira.bot.player.Projectile
 import best.spaghetcodes.kira.bot.waitUntil
 import best.spaghetcodes.kira.core.mc
 import best.spaghetcodes.kira.utils.Clock
@@ -15,7 +14,7 @@ import best.spaghetcodes.kira.utils.RandomUtils
 import net.minecraft.entity.player.EntityPlayer
 
 /**
- * Lance la canne à pêche pour repousser l'adversaire, puis reprend l'épée.
+ * Lance la canne à pêche pour repousser l'adversaire, puis reprend l'épée. Sans canne, une boule de neige : voir [Thrower].
  *
  * Quand les derniers lancers ont manqué leur cible, les suivants sont espacés ; quand ils touchent,
  * ils se rapprochent.
@@ -55,21 +54,30 @@ class RodCaster(private val cooldownMs: Int, private val maxBias: Float) {
     val isReady: Boolean
         get() = Clock.now() - castAt >= (cooldownMs * bias).toLong()
 
-    fun cast(opponent: EntityPlayer) = gesture.run {
+    fun cast(opponent: EntityPlayer, thrower: Thrower) = gesture.run {
         isSwordBack = false
         Mouse.releaseRight()
-        Aim.projectile = Projectile.FISHING_HOOK
+        Aim.projectile = thrower.projectile
         isAiming = true
         // L'hameçon part là où le serveur a vu le bot regarder au tick d'avant : lancer trop tôt le perd à côté
         waitUntil(MAX_AIM_MS) { Aim.isSettled }
-        Inventory.select("rod")
+        Inventory.selectSlot(thrower.slot())
         castAt = Clock.now()
         isWatching = true
         hurtTimeAtCast = opponent.hurtTime
         flightAtCast = Aim.flightMs
         // Celui du lancer d'avant est peut-être encore affiché : il fausserait la mesure
-        awaitsHook = mc.thePlayer?.fishEntity == null
+        awaitsHook = thrower == Thrower.ROD && mc.thePlayer?.fishEntity == null
+        val before = thrower.count()
         Mouse.rightClick(RandomUtils.randomIntInRange(70, 95))
+        if (thrower == Thrower.BALL) {
+            // Une seule : la suivante n'aurait aucun effet tant que l'adversaire recule de celle-ci
+            waitUntil(MAX_THROW_MS) { thrower.count() < before }
+            isAiming = false
+            if (thrower.isChosen()) Inventory.select("sword")
+            isSwordBack = true
+            return@run
+        }
         yield(CLICK_MS)
         isAiming = false
         // Changer d'objet fait disparaître l'hameçon : on attend qu'il soit arrivé
@@ -118,6 +126,9 @@ class RodCaster(private val cooldownMs: Int, private val maxBias: Float) {
 
         /** Le jeu ne lit les clics qu'une fois par tick. */
         const val CLICK_MS = 50L
+
+        /** Une boule part au tick qui suit le clic. Au-delà, le jeu ne l'a pas lu. */
+        const val MAX_THROW_MS = 150
 
         /**
          * Temps minimal passé l'épée en main. Si le serveur n'a pas le temps de la voir, l'hameçon reste lancé :
