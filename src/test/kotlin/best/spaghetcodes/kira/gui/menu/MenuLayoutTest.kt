@@ -140,6 +140,17 @@ class MenuLayoutTest {
     }
 
     @Test
+    fun `dropped kits fit every screen`() {
+        val now = System.currentTimeMillis()
+        for (kit in BlitzKit.values()) repeat(3) { Stats.record(GameRecord(now, "Blitz", false, 45_000L, FakeHost.OPPONENT, kit = kit.displayName)) }
+        assertLayout {
+            it.settings.choose(BotMode.BLITZ)
+            it.settings.randomBlitzKit = true
+            it.settings.smartBlitzKit = true
+        }
+    }
+
+    @Test
     fun `the texture holds everything, even on a 4K screen`() {
         TestTexts.use("fr_FR")
         playSomeGames()

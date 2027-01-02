@@ -3,6 +3,7 @@ package best.spaghetcodes.kira.gui.menu
 import best.spaghetcodes.kira.bot.BlitzKit
 import best.spaghetcodes.kira.bot.BotMode
 import best.spaghetcodes.kira.bot.Phase
+import best.spaghetcodes.kira.bot.control.KitTrials
 import best.spaghetcodes.kira.gui.icon
 import best.spaghetcodes.kira.gui.render.Align
 import best.spaghetcodes.kira.gui.render.Box
@@ -155,12 +156,15 @@ class HomePage(private val openStats: () -> Unit, private val openRotation: () -
 
     private var kitResults = emptyMap<String?, WinLoss>()
     private var kitResultsVersion = -1
+    private var trials = KitTrials(emptyList())
 
     /** Les kits ne servent qu'en Blitz : ils n'apparaissent que si ce mode est choisi. */
     private fun kits(menu: MenuContext, column: Box, top: Float): Float {
         if (kitResultsVersion != Stats.version) {
             kitResultsVersion = Stats.version
-            kitResults = Stats.recentGames().filter { it.byBot }.groupBy { it.kit }
+            val games = Stats.kitGames()
+            trials = KitTrials(games)
+            kitResults = games.groupBy { it.kit }
                 .mapValues { (_, games) -> games.fold(WinLoss()) { total, game -> total.plus(game.won) } }
         }
         val isRandom = menu.settings.randomBlitzKit
@@ -169,7 +173,7 @@ class HomePage(private val openStats: () -> Unit, private val openRotation: () -
         val hint = tr(if (isRandom) "kira.home.kits.exclude" else if (circled.isEmpty()) "kira.home.kits.none" else "kira.home.kits.some")
         menu.canvas.text(hint, column.right, top + 9f, Theme.SMALL, Theme.TEXT_FAINT, Align.RIGHT)
         var y = heading(menu, column, top, tr("kira.home.kits"))
-        randomTile(menu, Box(column.x, y, column.width, RANDOM_HEIGHT))
+        row(column, y, RANDOM_HEIGHT, 2, gap = KIT_GAP) { i, box -> randomTile(menu, box, isSmart = i == 1) }
         y += RANDOM_HEIGHT + KIT_GAP
         val perRow = ((column.width + KIT_GAP) / (KIT_MIN_WIDTH + KIT_GAP)).toInt()
         for (line in BlitzKit.values().toList().chunked(perRow)) {
@@ -179,28 +183,38 @@ class HomePage(private val openStats: () -> Unit, private val openRotation: () -
         return y - KIT_GAP
     }
 
-    /** Un clic passe du choix du joueur au hasard, ou en revient. Chacun retrouve les kits qu'il avait. */
-    private fun randomTile(menu: MenuContext, box: Box) {
+    /**
+     * Un clic passe du choix du joueur au hasard, ou en revient. Chacun retrouve les kits qu'il avait. Les deux hasards
+     * ont les mêmes kits désactivés.
+     */
+    private fun randomTile(menu: MenuContext, box: Box, isSmart: Boolean) {
         val canvas = menu.canvas
         val ui = menu.ui
         val settings = menu.settings
-        val touch = ui.touch("home.kits.random", box)
-        val chosen = ui.animate("home.kits.random.chosen", settings.randomBlitzKit)
-        val hover = ui.animate("home.kits.random.hover", touch.isHovered)
+        val id = if (isSmart) "home.kits.smart" else "home.kits.random"
+        val isOn = settings.randomBlitzKit && settings.smartBlitzKit == isSmart
+        val touch = ui.touch(id, box)
+        val chosen = ui.animate("$id.chosen", isOn)
+        val hover = ui.animate("$id.hover", touch.isHovered)
         canvas.roundRect(box, Theme.RADIUS, mix(Theme.CARD, Theme.CARD_HOVER, maxOf(hover, chosen)))
         if (chosen > 0f) canvas.outline(box, Theme.RADIUS, Theme.ACCENT.fade(chosen))
 
-        canvas.icon(Icon.DICE, box.x + 20f, box.centerY, 17f, mix(Theme.TEXT_SOFT, Theme.ACCENT, chosen))
-        canvas.text(tr("kira.home.kits.random"), box.x + 38f, box.centerY, Theme.LABEL, Theme.TEXT)
-        val detail = if (settings.randomBlitzKit) {
-            tr("kira.home.kits.random.count", settings.randomKits.size, BlitzKit.values().size)
-        } else {
-            tr("kira.home.kits.random.info")
+        canvas.icon(if (isSmart) Icon.BRAIN else Icon.DICE, box.x + 20f, box.centerY, 17f, mix(Theme.TEXT_SOFT, Theme.ACCENT, chosen))
+        canvas.text(tr("kira.$id"), box.x + 38f, box.centerY, Theme.LABEL, Theme.TEXT)
+        val kits = settings.randomKits
+        val tried = kits.count(trials::isTried)
+        val detail = when {
+            !isOn -> tr("kira.$id.info")
+            !isSmart -> tr("kira.home.kits.random.count", kits.size, BlitzKit.values().size)
+            tried < kits.size -> tr("kira.home.kits.smart.tried", tried, kits.size)
+            else -> tr("kira.home.kits.smart.dropped", kits.count(trials::isDropped))
         }
         canvas.text(detail, box.right - 14f, box.centerY, Theme.SMALL, Theme.TEXT_SOFT, Align.RIGHT)
+        if (touch.isHovered && isSmart) ui.tooltip(tr("kira.home.kits.smart.how", KitTrials.TRIALS).replace("|", "\n"))
         if (touch.isClicked) {
             ui.clickSound()
-            settings.randomBlitzKit = !settings.randomBlitzKit
+            settings.randomBlitzKit = !isOn
+            settings.smartBlitzKit = isSmart
             menu.settingChanged()
         }
     }
@@ -229,19 +243,21 @@ class HomePage(private val openStats: () -> Unit, private val openRotation: () -
         val results = kitResults[kit.displayName]
         val isRecommended = kit in BlitzKit.RECOMMENDED
         val name = tr("kira.kit.${kit.key}")
-        val color = if (isCircled && menu.settings.randomBlitzKit) Theme.TEXT_FAINT else Theme.TEXT
+        val settings = menu.settings
+        val isDropped = settings.randomBlitzKit && settings.smartBlitzKit && !isCircled && trials.isDropped(kit)
+        val color = if (isDropped || isCircled && settings.randomBlitzKit) Theme.TEXT_FAINT else Theme.TEXT
         canvas.text(name, box.x + 10f, box.centerY, Theme.BODY, color, maxWidth = box.width - 18f)
         // À côté d'un nom long, le résultat ne se lit qu'en passant la souris
         val room = box.width - 24f - canvas.textWidth(name, Theme.BODY)
         if (results != null) {
-            val rate = Format.percent(results.winRate)
+            val rate = if (isDropped) tr("kira.home.kits.dropped") else Format.percent(results.winRate)
             if (canvas.textWidth(rate, Theme.SMALL) <= room) canvas.text(rate, box.right - 9f, box.centerY, Theme.SMALL, Theme.TEXT_SOFT, Align.RIGHT)
         } else if (isRecommended) {
             canvas.icon(Icon.CROWN, box.right - 15f, box.centerY, 13f, Theme.ACCENT)
         }
         if (touch.isHovered) {
             val record = results?.let { tr("kira.home.record", it.wins, it.losses) }
-            val advice = if (isRecommended) tr("kira.home.kits.recommended") else null
+            val advice = if (isDropped) tr("kira.home.kits.dropped.info") else if (isRecommended) tr("kira.home.kits.recommended") else null
             listOfNotNull(record, advice).takeIf { it.isNotEmpty() }?.let { ui.tooltip(it.joinToString(" · ")) }
         }
         if (touch.isClicked) {

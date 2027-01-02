@@ -22,6 +22,9 @@ object ChatParser {
     private val joined = Regex("^$TAGS($NAME) (?:has joined|a rejoint) \\((\\d{1,2})/(\\d{1,2})\\) ?!$")
     private val left = Regex("^$TAGS$NAME (?:has quit|a quitté) ?!$")
 
+    // Seul le message français a été relevé sur le serveur
+    private val kitSelected = Regex("^(?:Vous avez sélectionné le kit (.+?)|You (?:have )?selected the (.+?) kit) ?!$", RegexOption.IGNORE_CASE)
+
     private val summaryTitle = Regex("^(.*\\bduel\\b.*?) ?- (\\d{1,2}):(\\d{2})$", RegexOption.IGNORE_CASE)
     private val winnerFirst = Regex("^($NAME) (?:WINNER|GAGNANT) ?!? ($NAME)$")
     private val winnerLast = Regex("^($NAME) ($NAME) (?:WINNER|GAGNANT) ?!?$")
@@ -72,6 +75,7 @@ object ChatParser {
             val (name, count, capacity) = match.destructured
             return Joined(name, count.toInt(), capacity.toInt())
         }
+        kitSelected.matchEntire(line)?.let { match -> return KitSelected(match.groupValues.drop(1).first(String::isNotEmpty)) }
         return if (left.matches(line)) Left else null
     }
 

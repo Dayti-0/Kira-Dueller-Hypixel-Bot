@@ -103,6 +103,12 @@ class PreviewTest {
         host.settings.randomKits = BlitzKit.values().toList() - BlitzKit.SHARK - BlitzKit.TROLL - BlitzKit.SCOUT
         menu.frame()
         save("home-kits-random", menu.canvas.list)
+        host.settings.smartBlitzKit = true
+        for ((i, kit) in BlitzKit.values().withIndex()) for (game in 0..3) {
+            Stats.record(GameRecord(System.currentTimeMillis(), "Blitz", i % 9 != 4 && (i + game) % 3 != 0, kit = kit.displayName))
+        }
+        menu.frame()
+        save("home-kits-smart", menu.canvas.list)
     }
 
     @Test

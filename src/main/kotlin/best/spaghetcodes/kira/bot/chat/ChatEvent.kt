@@ -11,6 +11,9 @@ sealed class ChatEvent {
     /** « Rival a quitté ! » */
     object Left : ChatEvent()
 
+    /** « Vous avez sélectionné le kit Blaze! » : le serveur a bien pris ce choix, en Blitz. */
+    data class KitSelected(val name: String) : ChatEvent()
+
     /** Annonce de l'adversaire : le duel commence. */
     data class MatchStarted(val opponent: String?) : ChatEvent()
 

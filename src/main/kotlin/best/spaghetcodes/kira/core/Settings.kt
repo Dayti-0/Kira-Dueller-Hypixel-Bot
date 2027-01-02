@@ -67,6 +67,9 @@ interface Settings {
     /** Kit du Blitz au hasard, parmi [randomKits]. [blitzKits] garde alors sa valeur, pour le jour où le hasard est coupé. */
     var randomBlitzKit: Boolean
 
+    /** Avec [randomBlitzKit] : le hasard teste chaque kit, puis préfère ceux qui gagnent et écarte ceux qui perdent toujours. */
+    var smartBlitzKit: Boolean
+
     /** Noms des kits que le hasard ne doit pas donner, séparés par des virgules. */
     var excludedBlitzKits: String
 
@@ -261,6 +264,7 @@ open class DefaultSettings : Settings {
     override var rotationModes = "Classic,ClassicV2,OP"
     override var blitzKits = ""
     override var randomBlitzKit = false
+    override var smartBlitzKit = false
     override var excludedBlitzKits = ""
 
     override var disconnectAfterGames = 0

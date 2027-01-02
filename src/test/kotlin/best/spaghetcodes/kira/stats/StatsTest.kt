@@ -47,6 +47,18 @@ class StatsTest {
     }
 
     @Test
+    fun `games with a kit are kept longer, and survive a restart`() {
+        Stats.load(folder.root)
+        Stats.record(game("Blitz", won = true).copy(kit = "Rogue"))
+        Stats.record(game("Blitz", won = true, byBot = false).copy(kit = "Archer"))
+        repeat(600) { Stats.record(game("OP", won = true)) }
+        assertTrue(Background.flush())
+        assertEquals("Rogue", Stats.kitGames().last().kit)
+        assertEquals("Rogue", MatchHistory(File(folder.root, "history.csv")).load().first().kit)
+        assertEquals(500, Stats.recentGames().size)
+    }
+
+    @Test
     fun `rates are safe without any game`() {
         assertNull(WinLoss().winRate)
         assertEquals(0f, WinLoss().ratio)

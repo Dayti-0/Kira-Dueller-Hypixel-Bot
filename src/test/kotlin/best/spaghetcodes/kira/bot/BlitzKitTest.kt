@@ -48,6 +48,9 @@ class BlitzKitTest {
         // Seules les pièces d'armure et l'épée restent : Rogue, Boulanger et Train de la Hype ont les mêmes
         val half = "swordIron helmetCloth chestplateCloth leggingsCloth bootsIron"
         for (kit in values()) recognize(half, expected = kit)?.let { assertEquals(true, it == kit || it == recognize(half)) }
+        for (kit in listOf(ROGUE, BAKER)) assertEquals(kit, recognize(half, expected = kit))
+        // Le serveur a fini par donner tout autre chose
+        assertEquals(PALADIN, recognize("swordIron helmetIron chestplateIron potion:6", expected = WARLOCK))
         assertEquals(BAKER, recognize("$half cake", expected = BAKER))
     }
 

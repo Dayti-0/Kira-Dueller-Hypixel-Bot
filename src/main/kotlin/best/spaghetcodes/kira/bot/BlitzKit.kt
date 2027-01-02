@@ -93,17 +93,17 @@ enum class BlitzKit(val displayName: String, signature: String, private vararg v
         }
 
         /**
-         * Le kit qui a ces objets, ou null si aucun ne sort du lot. [expected], le kit demandé au serveur, suffit à trancher
-         * quand il ressemble assez.
+         * Le kit qui a ces objets, ou null si aucun ne sort du lot. [expected], le kit que le serveur dit avoir donné,
+         * l'emporte dès qu'il ressemble assez.
          */
         fun recognize(items: Set<String>, expected: BlitzKit? = null): BlitzKit? {
             val own = items - COMMON
             if (own.isEmpty()) return null
+            if (expected != null && expected.likeness(own) >= MIN_LIKENESS) return expected
             val ranking = all.map { it to it.likeness(own) }.sortedByDescending { it.second }
             val (best, likeness) = ranking.first()
             if (likeness < MIN_LIKENESS) return null
-            if (likeness - ranking[1].second >= MIN_LEAD) return best
-            return expected?.takeIf { it.likeness(own) > likeness - MIN_LEAD }
+            return best.takeIf { likeness - ranking[1].second >= MIN_LEAD }
         }
 
         /** Minuscules, sans couleurs ni accents, un seul espace entre les mots. */

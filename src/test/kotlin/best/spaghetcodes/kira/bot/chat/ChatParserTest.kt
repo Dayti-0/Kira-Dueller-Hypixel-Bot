@@ -24,6 +24,14 @@ class ChatParserTest {
     }
 
     @Test
+    fun `the server tells which kit was taken`() {
+        assertEquals(KitSelected("Blaze"), parse("§aVous avez sélectionné le kit §r§6Blaze§r§a!"))
+        assertEquals(KitSelected("Maître de la Viande"), parse("Vous avez sélectionné le kit Maître de la Viande!"))
+        assertEquals(KitSelected("Blaze"), parse("You have selected the Blaze kit!"))
+        assertEquals(PlayerMessage("Rival", "Vous avez sélectionné le kit Blaze!"), parse("Rival: Vous avez sélectionné le kit Blaze!"))
+    }
+
+    @Test
     fun `the announcement of the opponent starts the duel`() {
         assertEquals(MatchStarted("Rival"), parse("                      Opponent: [MVP++] Rival"))
         assertEquals(MatchStarted("Rival"), parse("Adversaire : Rival"))

@@ -2,6 +2,7 @@ package best.spaghetcodes.kira.gui.menu
 
 import best.spaghetcodes.kira.bot.BlitzKit
 import best.spaghetcodes.kira.bot.BotMode
+import best.spaghetcodes.kira.bot.control.KitTrials
 import best.spaghetcodes.kira.gui.TestTexts
 import best.spaghetcodes.kira.stats.GameRecord
 import best.spaghetcodes.kira.stats.Stats
@@ -115,6 +116,30 @@ class MenuTest {
         menu.click("Rogue")
         assertEquals(setOf(BlitzKit.SHARK), BlitzKit.values().toSet() - settings.randomKits)
         assertEquals(8, settings.saves)
+    }
+
+    @Test
+    fun `smart random is another choice, with the same disabled kits, and shows what it dropped`() {
+        // Assez pour effacer ce que les autres tests ont joué avec ce kit
+        repeat(20) { Stats.record(GameRecord(System.currentTimeMillis(), "Blitz", false, kit = "Phoenix")) }
+        settings.choose(BotMode.BLITZ)
+        menu.click("Aléatoire")
+        menu.click("Rogue")
+        assertFalse(tr("kira.home.kits.dropped") in menu.screen)
+        menu.click("Aléatoire intelligent")
+        assertTrue(settings.randomBlitzKit && settings.smartBlitzKit)
+        val trials = KitTrials(Stats.kitGames())
+        val kits = BlitzKit.values().toList() - BlitzKit.ROGUE
+        val tried = kits.count(trials::isTried)
+        menu.find(if (tried < 41) tr("kira.home.kits.smart.tried", tried, 41) else tr("kira.home.kits.smart.dropped", kits.count(trials::isDropped)))
+        menu.find(tr("kira.home.kits.dropped"))
+        assertEquals(setOf(BlitzKit.ROGUE), BlitzKit.values().toSet() - settings.randomKits)
+
+        menu.click("Aléatoire")
+        assertTrue(settings.randomBlitzKit && !settings.smartBlitzKit)
+        menu.click("Aléatoire intelligent")
+        menu.click("Aléatoire intelligent")
+        assertFalse(settings.randomBlitzKit)
     }
 
     @Test
